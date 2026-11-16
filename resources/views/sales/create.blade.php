@@ -57,7 +57,7 @@
                                 x-model="scanCode" @keydown.enter.prevent="scan(scanCode)">
                             <button type="button" class="btn btn-light" x-show="cameraSupported" @click="openCamera()">Câmera</button>
                         </div>
-                        <div class="form-text" :class="scanError ? 'text-negative' : 'text-positive'" x-show="scanMessage" x-text="scanMessage"></div>
+                        <div class="form-text" role="status" aria-live="polite" :class="scanError ? 'text-negative' : 'text-positive'" x-show="scanMessage" x-text="scanMessage"></div>
                         <div class="scan-camera mt-2" x-show="cameraOpen">
                             <video x-ref="video" playsinline muted></video>
                             <button type="button" class="btn btn-sm btn-light mt-2" @click="closeCamera()">Fechar câmera</button>
@@ -68,8 +68,8 @@
                         <div class="line-item">
                             <div class="row g-2 align-items-end">
                                 <div class="col-md-5">
-                                    <label class="form-label">Produto do estoque</label>
-                                    <select class="form-select form-select-sm" :name="`items[${index}][product_id]`" x-model="item.product_id" @change="pickProduct(item)">
+                                    <span class="form-label d-block" aria-hidden="true">Produto do estoque</span>
+                                    <select class="form-select form-select-sm" :aria-label="`Produto do item ${index + 1}`" :name="`items[${index}][product_id]`" x-model="item.product_id" @change="pickProduct(item)">
                                         <option value="">Item avulso (digitar)</option>
                                         <template x-for="p in products" :key="p.id">
                                             <option :value="String(p.id)" x-text="`${p.name} · ${brl(p.price)} · ${p.stock} em estoque`" :selected="String(p.id) === String(item.product_id)"></option>
@@ -77,19 +77,19 @@
                                     </select>
                                 </div>
                                 <div class="col-md-3" x-show="!item.product_id">
-                                    <label class="form-label">Descrição</label>
-                                    <input type="text" class="form-control form-control-sm" :name="`items[${index}][description]`" x-model="item.description" maxlength="255" placeholder="Ex.: capinha">
+                                    <span class="form-label d-block" aria-hidden="true">Descrição</span>
+                                    <input type="text" class="form-control form-control-sm" :aria-label="`Descrição do item ${index + 1}`" :name="`items[${index}][description]`" x-model="item.description" maxlength="255" placeholder="Ex.: capinha">
                                 </div>
                                 <div class="col-4 col-md-1">
-                                    <label class="form-label">Qtd.</label>
-                                    <input type="number" min="1" class="form-control form-control-sm" :name="`items[${index}][quantity]`" x-model.number="item.quantity" :max="maxQty(item)">
+                                    <span class="form-label d-block" aria-hidden="true">Qtd.</span>
+                                    <input type="number" min="1" class="form-control form-control-sm" :aria-label="`Quantidade do item ${index + 1}`" :name="`items[${index}][quantity]`" x-model.number="item.quantity" :max="maxQty(item)">
                                 </div>
                                 <div class="col-8 col-md-2">
-                                    <label class="form-label">Preço un.</label>
-                                    <input type="text" inputmode="decimal" class="form-control form-control-sm" :name="`items[${index}][unit_price]`" x-model="item.unit_price" placeholder="0,00">
+                                    <span class="form-label d-block" aria-hidden="true">Preço un.</span>
+                                    <input type="text" inputmode="decimal" class="form-control form-control-sm" :aria-label="`Preço unitário do item ${index + 1}`" :name="`items[${index}][unit_price]`" x-model="item.unit_price" placeholder="0,00">
                                 </div>
                                 <div class="col-md-1 text-end">
-                                    <button type="button" class="icon-btn icon-btn-danger line-item-remove" @click="removeItem(index)" x-show="items.length > 1" title="Remover item" aria-label="Remover item"><x-icon name="trash" width="16" height="16" /></button>
+                                    <button type="button" class="icon-btn icon-btn-danger line-item-remove" @click="removeItem(index)" x-show="items.length > 1" title="Remover item" :aria-label="`Remover item ${index + 1}`"><x-icon name="trash" width="16" height="16" /></button>
                                 </div>
                             </div>
                             <div class="line-item-foot" x-show="item.product_id">

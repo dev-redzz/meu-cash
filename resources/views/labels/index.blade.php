@@ -8,7 +8,7 @@
 <form method="GET" action="{{ route('labels.print') }}" target="_blank" class="row g-3" data-labels>
     <div class="col-xl-8">
         <div class="panel">
-            <div class="panel-toolbar">
+            <div class="panel-toolbar labels-toolbar">
                 <div class="pdv-search flex-grow-1">
                     <x-icon name="search" width="18" height="18" />
                     <input type="search" class="form-control" placeholder="Filtrar por nome ou código" data-labels-filter autocomplete="off">
@@ -20,20 +20,23 @@
                 </div>
             </div>
             <div class="table-responsive labels-table">
-                <table class="table align-middle mb-0">
-                    <thead><tr><th>Produto</th><th>Código</th><th class="num">Preço</th><th class="num">Estoque</th><th class="num">Etiquetas</th></tr></thead>
+                <table class="table align-middle mb-0 no-stack">
+                    <thead><tr><th>Produto</th><th class="num d-none d-sm-table-cell">Preço</th><th class="num d-none d-sm-table-cell">Estoque</th><th class="num">Etiquetas</th></tr></thead>
                     <tbody>
                         @forelse ($products as $product)
                             @php $pre = in_array($product->id, $selected, true) ? max(1, min(100, $product->quantity)) : 0; @endphp
                             <tr data-label-row data-search="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($product->fullName().' '.$product->barcode)) }}" data-stock="{{ max(0, $product->quantity) }}">
-                                <td class="fw-semibold">{{ $product->fullName() }}</td>
-                                <td class="small">{!! $product->barcode ? e($product->barcode) : '<span class="text-muted-2">será gerado</span>' !!}</td>
-                                <td class="num">{{ money($product->sale_price) }}</td>
-                                <td class="num">{{ $product->quantity }}</td>
+                                {{-- O nome quebra em linhas: nome comprido não pode empurrar o campo de quantidade para fora da tela. --}}
+                                <td class="wrap">
+                                    <div class="fw-semibold labels-name">{{ $product->fullName() }}</div>
+                                    <div class="labels-code">{{ $product->barcode ?: 'Sem código: será gerado ao imprimir' }}<span class="d-sm-none"> · {{ money($product->sale_price) }} · {{ $product->quantity }} em estoque</span></div>
+                                </td>
+                                <td class="num d-none d-sm-table-cell">{{ money($product->sale_price) }}</td>
+                                <td class="num d-none d-sm-table-cell">{{ $product->quantity }}</td>
                                 <td class="num"><input type="number" min="0" max="500" name="qty[{{ $product->id }}]" value="{{ $pre }}" class="form-control form-control-sm labels-qty" aria-label="Etiquetas de {{ $product->fullName() }}"></td>
                             </tr>
                         @empty
-                            <tr><td colspan="5"><x-empty message="Cadastre produtos para imprimir etiquetas." /></td></tr>
+                            <tr><td colspan="4"><x-empty message="Cadastre produtos para imprimir etiquetas." /></td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -43,20 +46,56 @@
     <div class="col-xl-4">
         <aside class="panel labels-aside">
             <div class="panel-body">
-                <x-select name="layout" label="Modelo da etiqueta" :options="collect($layouts)->map(fn ($l) => $l['label'])->all()" :value="$layout" />
-                <div class="form-check mb-2">
-                    <input type="hidden" name="price" value="0">
-                    <input class="form-check-input" type="checkbox" name="price" value="1" id="lp" checked>
-                    <label class="form-check-label" for="lp">Mostrar o preço</label>
+                <label class="form-label" for="layout">Modelo da etiqueta</label>
+                <select name="layout" id="layout" class="form-select mb-1" data-labels-layout aria-describedby="layout-hint">
+                    @foreach (collect($layouts)->groupBy('group', true) as $group => $items)
+                        <optgroup label="{{ $group }}">
+                            @foreach ($items as $key => $item)
+                                <option value="{{ $key }}" data-hint="{{ $item['hint'] }}" data-sheet="{{ ($item['sheet'] ?? false) ? $item['cols'] * $item['rows'] : 0 }}" @selected($key === $layout)>{{ $item['label'] }}</option>
+                            @endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+                <div class="form-text mb-3" id="layout-hint" data-labels-hint></div>
+
+                <div class="mb-3" data-labels-skip hidden>
+                    <label class="form-label" for="skip">Etiquetas já usadas nesta folha</label>
+                    <input type="number" name="skip" id="skip" class="form-control" min="0" max="64" value="0" inputmode="numeric" aria-describedby="skip-hint">
+                    <div class="form-text" id="skip-hint">Para aproveitar uma folha começada: essas posições ficam em branco.</div>
                 </div>
-                <div class="form-check mb-3">
-                    <input type="hidden" name="store" value="0">
-                    <input class="form-check-input" type="checkbox" name="store" value="1" id="ls" checked>
-                    <label class="form-check-label" for="ls">Mostrar o nome da loja</label>
-                </div>
-                <div class="labels-count"><strong data-labels-total>0</strong> etiquetas</div>
+
+                <fieldset class="mb-3">
+                    <legend class="form-label">O que aparece</legend>
+                    <div class="form-check mb-1">
+                        <input type="hidden" name="price" value="0">
+                        <input class="form-check-input" type="checkbox" name="price" value="1" id="lp" checked>
+                        <label class="form-check-label" for="lp">Preço</label>
+                    </div>
+                    <div class="form-check">
+                        <input type="hidden" name="store" value="0">
+                        <input class="form-check-input" type="checkbox" name="store" value="1" id="ls" checked>
+                        <label class="form-check-label" for="ls">Nome da loja</label>
+                    </div>
+                </fieldset>
+
+                <details class="labels-adjust mb-3" @if ($dx || $dy) open @endif>
+                    <summary>Ajuste fino (se imprimir deslocado)</summary>
+                    <div class="row g-2 mt-1">
+                        <div class="col-6">
+                            <label class="form-label small" for="dx">Para a direita (mm)</label>
+                            <input type="number" name="dx" id="dx" class="form-control form-control-sm" step="0.5" min="-15" max="15" value="{{ $dx }}">
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small" for="dy">Para baixo (mm)</label>
+                            <input type="number" name="dy" id="dy" class="form-control form-control-sm" step="0.5" min="-15" max="15" value="{{ $dy }}">
+                        </div>
+                    </div>
+                    <div class="form-text">Use número negativo para mover para a esquerda ou para cima. Fica salvo para as próximas vezes.</div>
+                </details>
+
+                <div class="labels-count" role="status" aria-live="polite"><strong data-labels-total>0</strong> etiquetas</div>
                 <button class="btn btn-cta w-100 justify-content-start mt-2" data-labels-submit><span class="btn-cta-icon"><x-icon name="printer" width="16" height="16" /></span>Gerar etiquetas</button>
-                <p class="small text-muted-2 mt-3 mb-0">Abre uma página pronta para imprimir. Na impressora térmica, escolha o tamanho do papel igual ao da etiqueta e margens "Nenhuma".</p>
+                <p class="small text-muted-2 mt-3 mb-0">Abre uma página pronta para imprimir, com as instruções do papel e das margens.</p>
             </div>
         </aside>
     </div>
@@ -76,7 +115,7 @@
         submit.disabled = n === 0;
     };
     root.addEventListener('input', sum);
-    var norm = function (s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); };
+    var norm = function (s) { return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
     root.querySelector('[data-labels-filter]').addEventListener('input', function (e) {
         var q = norm(e.target.value.trim());
         rows.forEach(function (r) { r.hidden = q && r.getAttribute('data-search').indexOf(q) === -1; });
@@ -91,6 +130,19 @@
             sum();
         });
     });
+    var layout = root.querySelector('[data-labels-layout]');
+    var syncLayout = function () {
+        var opt = layout.options[layout.selectedIndex];
+        var perSheet = parseInt(opt.getAttribute('data-sheet'), 10) || 0;
+        root.querySelector('[data-labels-hint]').textContent = opt.getAttribute('data-hint') || '';
+        var skip = root.querySelector('[data-labels-skip]');
+        skip.hidden = !perSheet;
+        var input = skip.querySelector('input');
+        input.max = Math.max(0, perSheet - 1);
+        if (!perSheet || parseInt(input.value, 10) >= perSheet) input.value = 0;
+    };
+    layout.addEventListener('change', syncLayout);
+    syncLayout();
     root.addEventListener('submit', function () {
         rows.forEach(function (r) { var i = r.querySelector('input'); i.disabled = !(parseInt(i.value, 10) > 0); });
         setTimeout(function () { rows.forEach(function (r) { r.querySelector('input').disabled = false; }); }, 50);

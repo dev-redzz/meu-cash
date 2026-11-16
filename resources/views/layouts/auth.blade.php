@@ -10,6 +10,7 @@
     <script>try{if(sessionStorage.getItem('mc-intro')==='1'){sessionStorage.removeItem('mc-intro');if(!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)){document.documentElement.classList.add('intro-run')}}}catch(e){}</script>
 </head>
 <body>
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 @include('partials.intro')
 <div class="auth-split">
     <section class="auth-brand">
@@ -18,7 +19,7 @@
             <p class="auth-brand-tagline">Vendas, estoque e financeiro da sua loja em um só lugar.</p>
         </div>
     </section>
-    <main class="auth-panel">
+    <main class="auth-panel" id="conteudo" tabindex="-1">
         <div class="auth-box">
             <img src="{{ asset('img/logo.png') }}" alt="Meu Cash" class="auth-mobile-logo">
             <h1 class="auth-title">@yield('heading')</h1>

@@ -10,6 +10,7 @@
     @include('partials.head-assets')
 </head>
 <body class="portal-body">
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 @isset($portalCustomer)
     <header class="portal-top">
         <div class="portal-wrap portal-top-inner">
@@ -28,7 +29,7 @@
     </header>
 @endisset
 
-<main class="@isset($portalCustomer) portal-wrap portal-main @else portal-center @endisset">
+<main id="conteudo" tabindex="-1" class="@isset($portalCustomer) portal-wrap portal-main @else portal-center @endisset">
     @isset($portalCustomer)
         @foreach (['success' => 'is-success', 'error' => 'is-error'] as $key => $cls)
             @if (session($key))<div class="portal-flash {{ $cls }}" role="status">{{ session($key) }}</div>@endif

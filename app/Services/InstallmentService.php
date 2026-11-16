@@ -71,6 +71,12 @@ class InstallmentService
         }
 
         return DB::transaction(function () use ($installment, $paidAt, $method, $notes) {
+            // Trava a parcela: dois cliques ao mesmo tempo (ou o Pix chegando junto com a baixa manual) não pagam duas vezes.
+            $installment = Installment::whereKey($installment->id)->lockForUpdate()->firstOrFail();
+            if (! $installment->isOpen()) {
+                throw new RuntimeException('Esta parcela não está em aberto.');
+            }
+
             $installment->update([
                 'status' => InstallmentStatus::Pago,
                 'paid_at' => Carbon::parse($paidAt)->toDateString(),

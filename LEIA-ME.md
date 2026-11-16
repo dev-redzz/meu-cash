@@ -77,20 +77,41 @@ Para devolver tudo, cancele a venda. Venda com NFC-e: a troca não altera a nota
 
 ## Etiquetas
 
-**Produtos > Etiquetas** (ou **Etiquetas** na página do produto): escolha a quantidade de cada produto e o modelo:
+**Produtos > Etiquetas** (ou **Etiquetas** na página do produto): escolha a quantidade de cada produto e o modelo.
 
-- térmica 50 × 30, 40 × 25 ou 33 × 22 mm (3 colunas);
-- folha A4 com 21 ou 65 etiquetas.
+| Modelo | Medida | Papel |
+|---|---|---|
+| Térmica | 50 × 30, 40 × 25 ou 60 × 40 mm | bobina de 1 coluna (cada etiqueta sai como uma página) |
+| Térmica 3 colunas | 33 × 22 mm | bobina de 105 mm |
+| Folha A4, 21 etiquetas | 63,5 × 38,1 mm | Pimaco A4356 ou igual |
+| Folha A4, 65 etiquetas | 38,1 × 21,2 mm | Pimaco A4351 ou igual |
+| Folha Carta, 30 etiquetas | 66,7 × 25,4 mm | Pimaco 6180 ou igual |
 
-Abre uma página pronta para imprimir com nome, preço e código de barras (Code 128, lido por qualquer leitor). Produto sem código ganha um **EAN-13 interno** (começa com 2), que já serve para bipar na venda e na troca. Na impressora térmica, escolha o papel do mesmo tamanho da etiqueta e margens "Nenhuma".
+- **Código de barras:** produto com EAN-13 (o código de 13 números das embalagens) sai em EAN-13; os outros saem em Code 128. Produto sem código ganha um **EAN-13 interno** (começa com 2), que já serve para bipar na venda e na troca.
+- **Folha já começada:** informe quantas etiquetas da folha já foram usadas e a impressão começa na seguinte.
+- **Ajuste fino:** se a impressora puxar o papel torto, desloque a impressão em milímetros (para a direita e para baixo). O ajuste fica guardado.
+- **Aviso de código comprido:** se o código não couber com barras legíveis na etiqueta escolhida, a página avisa antes de imprimir e sugere uma etiqueta maior.
+- **Na hora de imprimir:** margens **Nenhuma** e escala **100%** (nunca "Ajustar à página"). Na térmica, o tamanho do papel do driver deve ser o da etiqueta. Em folha, imprima antes numa folha comum e confira contra a luz.
 
-## Catálogo online
+As medidas foram conferidas gerando o PDF de cada modelo e lendo os códigos com um leitor na resolução de uma impressora térmica (203 dpi).
+
+## Catálogo online (loja)
 
 **Configurações > Catálogo online**: ligue, escolha o endereço (ex.: `SEU-DOMINIO/loja/boutique-da-ana`) e o WhatsApp que recebe os pedidos.
 
-- Aparecem só produtos em estoque, com preço e marcados com **Mostrar no catálogo online** (no cadastro do produto). Esgotou, sai sozinho.
-- O cliente busca, filtra por categoria, monta o pedido e toca em **Enviar pedido pelo WhatsApp**: chega uma mensagem pronta com itens, quantidades e total.
-- Custo, lucro e observações do produto nunca aparecem.
+- **Cara da loja:** logo, foto de capa, cor da marca, frase de boas-vindas, até 4 destaques (ex.: "Troca em até 7 dias"), Instagram, endereço, horário e formas de pagamento aceitas.
+- **Produtos:** aparecem só os que têm estoque, preço e estão marcados com **Mostrar no catálogo online**. Esgotou, sai sozinho. O campo **Descrição para a loja online** (no cadastro do produto) aparece na página do produto: tecido, medidas, o que acompanha.
+- **Para o cliente:** busca, categorias, ordenação por preço, página do produto com galeria de fotos, sugestões de outros produtos e link próprio para compartilhar (`?p=…`). A sacola fica guardada no aparelho.
+- **Pedido:** nome, entrega ou retirada, forma de pagamento e observação. Chega no WhatsApp da loja uma mensagem pronta com itens e total. O pagamento é combinado com a loja.
+- Custo, lucro e observações internas do produto nunca aparecem.
+
+## Acessibilidade
+
+- Contraste de texto de pelo menos 4,5:1 no tema claro e no escuro (conferido com axe-core em todas as telas).
+- Todos os campos têm rótulo, descrição de ajuda e mensagem de erro ligados ao campo para leitores de tela.
+- Navegação completa por teclado, com foco visível e o atalho **Pular para o conteúdo** (primeiro Tab da página).
+- Animações desligadas para quem ativa "reduzir movimento" no aparelho.
+- Páginas de erro (404, 403, 419, 429, 500 e 503) em linguagem simples, com botão para voltar.
 
 ## Nota fiscal (NFC-e)
 

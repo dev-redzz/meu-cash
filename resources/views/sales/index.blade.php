@@ -48,7 +48,7 @@
                     <th>Status</th>
                     <th class="num">Total</th>
                     <th class="num">Lucro</th>
-                    <th></th>
+                    <th><span class="visually-hidden">Ações</span></th>
                 </tr>
             </thead>
             <tbody>

@@ -28,7 +28,7 @@ class ResumoSemanalTest extends TestCase
 
         $this->actingAs($admin)->post('/sales', [
             'customer_id' => $customer->id,
-            'sale_date' => Carbon::today()->subWeek()->startOfWeek()->addDay()->toDateString(),
+            'sale_date' => Carbon::today()->subWeek()->startOfWeek(Carbon::MONDAY)->addDay()->toDateString(),
             'items' => [['product_id' => $product->id, 'quantity' => 3, 'unit_price' => '40']],
             'payment_method' => 'parcelado',
             'down_payment' => '0',

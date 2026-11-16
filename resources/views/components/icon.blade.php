@@ -62,6 +62,13 @@ $paths = [
     'pix' => '<path d="m12 3 3.2 3.2a2 2 0 0 0 1.4.6H18l3 3a3 3 0 0 1 0 4.4l-3 3h-1.4a2 2 0 0 0-1.4.6L12 21l-3.2-3.2a2 2 0 0 0-1.4-.6H6l-3-3a3 3 0 0 1 0-4.4l3-3h1.4a2 2 0 0 0 1.4-.6z"/><path d="M7.5 6.8 12 11.3l4.5-4.5M7.5 17.2l4.5-4.5 4.5 4.5"/>',
     'card' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h3"/>',
     'lock' => '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    'bag' => '<path d="M5 8h14l-1 12.2a1 1 0 0 1-1 .8H7a1 1 0 0 1-1-.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+    'minus' => '<path d="M5 12h14"/>',
+    'share' => '<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="m8.3 10.7 7.4-4.3M8.3 13.3l7.4 4.3"/>',
+    'instagram' => '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r=".6" fill="currentColor"/>',
+    'truck' => '<path d="M2 6h11v10H2z"/><path d="M13 9h4.5L21 12.5V16h-8"/><circle cx="6.5" cy="17.5" r="1.9"/><circle cx="17" cy="17.5" r="1.9"/>',
+    'chevron-left' => '<path d="m15 6-6 6 6 6"/>',
+    'accessibility' => '<circle cx="12" cy="4.5" r="1.8"/><path d="M4.5 8.5c2.5.9 5 1.3 7.5 1.3s5-.4 7.5-1.3"/><path d="M12 9.8V14l-3 6.5M12 14l3 6.5"/>',
     'arrow-left' => '<path d="M19 12H5M11 6l-6 6 6 6"/>',
 ];
 @endphp

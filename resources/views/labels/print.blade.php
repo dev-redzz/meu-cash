@@ -3,54 +3,106 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
     <title>Etiquetas · {{ $store }}</title>
     @php
-        $w = $layout['w']; $h = $layout['h']; $cols = $layout['cols']; $sheet = $layout['sheet'] ?? false;
-        $small = $h < 26;
+        [$pw, $ph] = $layout['page'];
+        $w = $layout['w']; $h = $layout['h'];
+        $sheet = $layout['sheet'];
+        // Tamanhos de letra conforme a altura da etiqueta (em pontos tipográficos).
+        [$fStore, $fName, $fPrice, $fDigits, $padY] = match (true) {
+            $h >= 38 => [6.5, 9, 16, 6.5, 2.2],
+            $h >= 28 => [6, 8, 12.5, 6, 1.8],
+            $h >= 24 => [5.5, 7, 10.5, 5.5, 1.4],
+            default => [5, 6.5, 9, 5, 1.1],
+        };
+        $nameLines = $h >= 24 || $w < 45 ? 2 : 1;
     @endphp
     <style>
-        @page { size: {{ $sheet ? 'A4' : ($w * $cols + ($cols - 1) * 2).'mm '.$h.'mm' }}; margin: {{ $sheet ? '10.7mm 7.2mm' : '0' }}; }
+        @page { size: {{ $pw }}mm {{ $ph }}mm; margin: 0; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #e9edf3; }
-        .bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; padding: 12px 16px; background: #0b1426; color: #fff; font-size: 14px; }
-        .bar button { border: 0; border-radius: 999px; padding: 9px 18px; font-weight: 700; font-size: 14px; background: #2563eb; color: #fff; cursor: pointer; }
-        .bar span { opacity: .8; }
-        .sheet { display: grid; grid-template-columns: repeat({{ $cols }}, {{ $w }}mm); gap: {{ $sheet ? '0 2.5mm' : '0 2mm' }}; justify-content: start; padding: 16px; }
-        .label { width: {{ $w }}mm; height: {{ $h }}mm; overflow: hidden; background: #fff; padding: {{ $small ? '1mm 1.5mm' : '1.8mm 2.4mm' }}; display: flex; flex-direction: column; justify-content: space-between; page-break-inside: avoid; break-inside: avoid; outline: 1px dashed #c7cfdb; }
-        .store { font-size: {{ $small ? '5.5pt' : '6.5pt' }}; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .name { font-size: {{ $small ? '6.5pt' : '8pt' }}; font-weight: 700; line-height: 1.12; max-height: 2.3em; overflow: hidden; }
-        .top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5mm; }
-        .min { min-width: 0; flex: 1; }
-        .price { font-size: {{ $small ? '8.5pt' : ($h > 35 ? '15pt' : '11.5pt') }}; font-weight: 800; white-space: nowrap; letter-spacing: -.02em; line-height: 1; }
-        .code { text-align: center; }
-        .barcode { display: block; width: 100%; height: {{ $small ? '6mm' : ($h > 35 ? '12mm' : '9mm') }}; }
-        .digits { font-size: {{ $small ? '5pt' : '6pt' }}; letter-spacing: .08em; margin-top: .3mm; }
+        html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #e8ecf3; }
+
+        .bar { position: sticky; top: 0; z-index: 2; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; padding: 12px 18px; background: #0b1426; color: #fff; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; }
+        .bar button { border: 0; border-radius: 999px; padding: 10px 20px; font: inherit; font-weight: 700; background: #2563eb; color: #fff; cursor: pointer; }
+        .bar button:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+        .bar strong { font-weight: 700; }
+        .bar .muted { color: #b6c2d9; }
+        .tips { max-width: 860px; margin: 14px auto 0; padding: 12px 16px; border-radius: 12px; background: #fff; border: 1px solid #d5dbe7; font: 13px/1.5 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: #1f2a44; }
+        .tips ul { padding-left: 18px; }
+        .tips .warn { color: #b42318; font-weight: 600; }
+
+        .pages { padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+        .page { position: relative; width: {{ $pw }}mm; height: {{ $ph }}mm; background: #fff; overflow: hidden; contain: size layout paint; box-shadow: 0 2px 10px rgba(15, 23, 42, .18); flex: none; }
+        .grid { position: absolute; top: {{ $layout['top'] + $dy }}mm; left: {{ $layout['left'] + $dx }}mm; display: grid; grid-template-columns: repeat({{ $layout['cols'] }}, {{ $w }}mm); grid-auto-rows: {{ $h }}mm; column-gap: {{ $layout['gapx'] }}mm; row-gap: {{ $layout['gapy'] }}mm; }
+        .label { width: {{ $w }}mm; height: {{ $h }}mm; overflow: hidden; padding: {{ $padY }}mm {{ $padX }}mm; display: flex; flex-direction: column; gap: {{ $h >= 28 ? 0.8 : 0.5 }}mm; outline: 1px dashed #c3ccda; outline-offset: -1px; }
+        .label.empty { outline-style: dotted; }
+        .top { display: flex; align-items: center; justify-content: space-between; gap: 1.2mm; flex: none; }
+        .info { min-width: 0; flex: 1; }
+        .store { font-size: {{ $fStore }}pt; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
+        /* line-clamp corta o nome de verdade: só com overflow, o Chrome deixa a linha sobrando vazar por cima das barras ao imprimir várias páginas. */
+        .name { font-size: {{ $fName }}pt; font-weight: 700; line-height: 1.12; max-height: {{ $nameLines * 1.12 }}em; overflow: hidden; overflow-wrap: anywhere; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: {{ $nameLines }}; line-clamp: {{ $nameLines }}; }
+        .price { font-size: {{ $fPrice }}pt; font-weight: 800; white-space: nowrap; letter-spacing: -.02em; line-height: 1; flex: none; }
+        .price small { font-size: .55em; font-weight: 700; letter-spacing: 0; margin-right: .1em; }
+        .code { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+        .barcode { display: block; flex: 1; min-height: {{ $h >= 28 ? 7 : 5.5 }}mm; max-height: {{ $h >= 38 ? 15 : 12 }}mm; }
+        .digits { font-size: {{ $fDigits }}pt; letter-spacing: .14em; line-height: 1; margin-top: .5mm; flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+
         @media print {
             body { background: #fff; }
-            .bar { display: none; }
-            .sheet { padding: 0; }
+            .bar, .tips { display: none; }
+            .pages { padding: 0; display: block; }
+            .page { box-shadow: none; break-after: page; page-break-after: always; }
+            .page:last-child { break-after: auto; page-break-after: auto; }
             .label { outline: none; }
         }
     </style>
 </head>
 <body>
 <div class="bar">
-    <button type="button" onclick="window.print()">Imprimir {{ count($labels) }} etiquetas</button>
-    <span>{{ $layout['label'] }}</span>
-    @if ($generated)<span>· {{ $generated }} produto(s) ganharam código de barras da loja</span>@endif
+    <button type="button" onclick="window.print()">Imprimir {{ $count }} {{ $count === 1 ? 'etiqueta' : 'etiquetas' }}</button>
+    <span><strong>{{ $layout['label'] }}</strong> <span class="muted">· {{ $layout['hint'] }} · {{ count($pages) }} {{ $sheet ? (count($pages) === 1 ? 'folha' : 'folhas') : (count($pages) === 1 ? 'linha' : 'linhas') }}</span></span>
 </div>
-<div class="sheet">
-    @foreach ($labels as $label)
-        @php $p = $label['product']; @endphp
-        <div class="label">
-            <div class="top">
-                <div class="min">
-                    @if ($showStore)<div class="store">{{ $store }}</div>@endif
-                    <div class="name">{{ $p->fullName() }}</div>
-                </div>
-                @if ($showPrice)<div class="price">{{ money($p->sale_price) }}</div>@endif
+<div class="tips">
+    <ul>
+        @if ($sheet)
+            <li>Na janela de impressão: papel <strong>{{ $pw == 210 ? 'A4' : 'Carta (Letter)' }}</strong>, margens <strong>Nenhuma</strong> (ou Padrão) e escala <strong>100%</strong>. Não use "Ajustar à página".</li>
+            <li>Imprima primeiro uma folha comum e coloque por cima da folha de etiquetas contra a luz para conferir o alinhamento.</li>
+        @else
+            <li>Na janela de impressão: escolha a impressora térmica, papel de <strong>{{ str_replace('.', ',', $pw) }} × {{ str_replace('.', ',', $ph) }} mm</strong>, margens <strong>Nenhuma</strong> e escala <strong>100%</strong>.</li>
+            <li>Se o tamanho não aparecer na lista, crie o papel nas preferências da impressora (driver) com essas medidas.</li>
+        @endif
+        <li>Saiu deslocado? Volte e use o <strong>ajuste fino</strong> (milímetros para a direita/baixo). @if ($dx || $dy)Ajuste atual: {{ str_replace('.', ',', $dx) }} mm horizontal, {{ str_replace('.', ',', $dy) }} mm vertical.@endif</li>
+        @if ($generated)<li>{{ $generated }} produto(s) não tinham código de barras e ganharam um código da loja.</li>@endif
+        @if ($tooDense)<li class="warn">Código de barras comprido demais para esta etiqueta (as barras ficam finas e o leitor pode não ler): {{ implode(', ', array_slice($tooDense, 0, 5)) }}{{ count($tooDense) > 5 ? ' e mais '.(count($tooDense) - 5) : '' }}. Use uma etiqueta maior ou um código mais curto nesses produtos.</li>@endif
+    </ul>
+</div>
+<div class="pages">
+    @foreach ($pages as $slots)
+        <div class="page">
+            <div class="grid">
+                @foreach ($slots as $label)
+                    @if (! $label)
+                        <div class="label empty"></div>
+                    @else
+                        @php $p = $label['product']; @endphp
+                        <div class="label">
+                            <div class="top">
+                                <div class="info">
+                                    @if ($showStore)<div class="store">{{ $store }}</div>@else<div class="name">{{ $p->fullName() }}</div>@endif
+                                </div>
+                                @if ($showPrice)<div class="price"><small>R$</small>{{ number_format((float) $p->sale_price, 2, ',', '.') }}</div>@endif
+                            </div>
+                            @if ($showStore)<div class="name">{{ $p->fullName() }}</div>@endif
+                            <div class="code">
+                                <div class="barcode" style="width: {{ $label['width'] }}mm">{!! str_replace('class="barcode"', 'width="100%" height="100%"', $label['svg']) !!}</div>
+                                <div class="digits">{{ $p->barcode }}</div>
+                            </div>
+                        </div>
+                    @endif
+                @endforeach
             </div>
-            <div class="code">{!! $label['svg'] !!}<div class="digits">{{ $p->barcode }}</div></div>
         </div>
     @endforeach
 </div>

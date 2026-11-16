@@ -11,9 +11,10 @@
     <meta property="og:description" content="@yield('description', 'Sistema de vendas, estoque, parcelas e financeiro para lojas.')">
     <meta property="og:image" content="{{ asset('img/logo-full.png') }}">
     @include('partials.head-assets')
-    <link href="{{ asset('css/site.css') }}?v=7" rel="stylesheet">
+    <link href="{{ asset('css/site.css') }}?v=8" rel="stylesheet">
 </head>
 <body class="site-body">
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 <header class="site-header">
     <div class="site-container site-header-inner">
         <a href="{{ route('home') }}" class="site-logo" aria-label="Meu Cash, página inicial">
@@ -39,7 +40,7 @@
     </div>
 </header>
 
-<main>@yield('content')</main>
+<main id="conteudo" tabindex="-1">@yield('content')</main>
 
 <footer class="site-footer">
     <div class="site-container">

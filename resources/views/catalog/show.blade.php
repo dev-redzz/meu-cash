@@ -3,89 +3,269 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    @include('partials.theme-head')
-    <title>{{ $company->name }} · Catálogo</title>
-    <meta name="description" content="{{ $settings['intro'] ?: 'Veja os produtos de '.$company->name.' e faça seu pedido pelo WhatsApp.' }}">
-    <meta property="og:title" content="{{ $company->name }}">
-    <meta property="og:description" content="{{ $settings['intro'] ?: 'Veja os produtos e faça seu pedido pelo WhatsApp.' }}">
-    @php $cover = collect($products)->first(fn ($p) => $p['photos'])['photos'][0] ?? null; @endphp
-    @if ($cover)<meta property="og:image" content="{{ $cover }}">@endif
-    <meta name="theme-color" content="#0b1426">
-    @include('partials.head-assets')
-    <link href="{{ asset('css/catalog.css') }}?v=2" rel="stylesheet">
+    <title>{{ $meta['title'] }}</title>
+    <meta name="description" content="{{ $meta['description'] }}">
+    <meta property="og:type" content="{{ $shared ? 'product' : 'website' }}">
+    <meta property="og:site_name" content="{{ $company->name }}">
+    <meta property="og:title" content="{{ $meta['title'] }}">
+    <meta property="og:description" content="{{ $meta['description'] }}">
+    <meta property="og:url" content="{{ route('catalog.show', $slug) }}{{ $shared ? '?p='.$shared['id'] : '' }}">
+    @if ($meta['image'])<meta property="og:image" content="{{ $meta['image'] }}">@endif
+    <meta name="twitter:card" content="{{ $meta['image'] ? 'summary_large_image' : 'summary' }}">
+    <link rel="canonical" href="{{ route('catalog.show', $slug) }}">
+    <meta name="theme-color" content="{{ $settings['color'] }}">
+    <meta name="color-scheme" content="light">
+    <link rel="icon" href="{{ $logo ?: asset('img/logo-icon.png') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="{{ asset('css/catalog.css') }}?v=4" rel="stylesheet">
+    <style>:root { --accent: {{ $settings['color'] }}; --on-accent: {{ $settings['on_color'] }}; }</style>
 </head>
-<body class="shop-body">
-<header class="shop-header">
-    <div class="shop-wrap shop-header-inner">
-        <div class="shop-avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($company->name, 0, 1)) }}</div>
-        <div class="min-w-0">
-            <h1 class="shop-title">{{ $company->name }}</h1>
-            @if ($settings['intro'])<p class="shop-intro">{{ $settings['intro'] }}</p>@endif
+<body>
+<a class="shop-skip" href="#produtos">Pular para os produtos</a>
+
+@if ($settings['highlights'])
+    <aside class="shop-strip" aria-label="Destaques da loja">
+        <ul class="shop-wrap">
+            @foreach ($settings['highlights'] as $highlight)<li>{{ $highlight }}</li>@endforeach
+        </ul>
+    </aside>
+@endif
+
+<header class="shop-top">
+    <div class="shop-wrap shop-top-in">
+        <a class="shop-brand" href="{{ route('catalog.show', $slug) }}">
+            @if ($logo)
+                <img class="shop-logo" src="{{ $logo }}" alt="" width="40" height="40">
+            @else
+                <span class="shop-logo shop-logo-letter" aria-hidden="true">{{ mb_strtoupper(mb_substr($company->name, 0, 1)) }}</span>
+            @endif
+            <span class="shop-brand-name">{{ $company->name }}</span>
+        </a>
+
+        <form class="shop-search" role="search" data-shop-search-form>
+            <label class="shop-sr" for="shop-q">Buscar na loja</label>
+            <x-icon name="search" width="18" height="18" />
+            <input type="search" id="shop-q" placeholder="O que você procura?" autocomplete="off" enterkeyhint="search" data-shop-search>
+        </form>
+
+        <div class="shop-top-actions">
+            @if ($whatsapp)
+                <a class="shop-top-link" href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode('Olá! Vi a loja '.$company->name.' e queria tirar uma dúvida.') }}" target="_blank" rel="noopener">
+                    <x-icon name="whatsapp" width="20" height="20" /><span>Fale conosco</span>
+                </a>
+            @endif
+            <button type="button" class="shop-bag-btn" data-shop-open aria-haspopup="dialog">
+                <x-icon name="bag" width="22" height="22" />
+                <span class="shop-sr">Abrir sacola</span>
+                <span class="shop-bag-count" data-shop-count hidden>0</span>
+            </button>
         </div>
-        @if ($whatsapp)
-            <a class="shop-wa" href="https://wa.me/{{ $whatsapp }}?text={{ rawurlencode('Olá! Vi o catálogo de '.$company->name.' e queria tirar uma dúvida.') }}" target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><x-icon name="whatsapp" width="20" height="20" /></a>
-        @endif
     </div>
 </header>
 
-<main class="shop-wrap shop-main" data-catalog data-store="{{ $company->name }}" data-wa="{{ $whatsapp }}" data-key="mc-cart-{{ $company->catalog_slug }}" data-stock="{{ $settings['show_stock'] ? 1 : 0 }}">
-    <div class="shop-tools">
-        <div class="shop-search">
-            <x-icon name="search" width="18" height="18" />
-            <input type="search" placeholder="Buscar produto" data-shop-search aria-label="Buscar produto" autocomplete="off">
-        </div>
-        @if ($categories->count() > 1)
-            <nav class="shop-chips" aria-label="Categorias">
-                <button type="button" class="shop-chip active" data-shop-filter="">Tudo</button>
-                @foreach ($categories as $category)
-                    <button type="button" class="shop-chip" data-shop-filter="{{ $category }}">{{ $category }}</button>
-                @endforeach
-            </nav>
+<section class="shop-hero {{ $cover ? 'has-cover' : '' }}" aria-label="Sobre a loja">
+    @if ($cover)<img class="shop-hero-img" src="{{ $cover }}" alt="" fetchpriority="high">@endif
+    <div class="shop-wrap shop-hero-in">
+        <h1 class="shop-hero-title">{{ $company->name }}</h1>
+        @if ($settings['intro'])<p class="shop-hero-text">{{ $settings['intro'] }}</p>@endif
+        @if ($settings['address'] || $settings['hours'] || $settings['instagram'])
+            <ul class="shop-hero-meta">
+                @if ($settings['address'])<li><x-icon name="map-pin" width="16" height="16" />{{ $settings['address'] }}</li>@endif
+                @if ($settings['hours'])<li><x-icon name="clock" width="16" height="16" />{{ $settings['hours'] }}</li>@endif
+                @if ($settings['instagram'])<li><x-icon name="instagram" width="16" height="16" /><a href="https://instagram.com/{{ $settings['instagram'] }}" target="_blank" rel="noopener">{{ '@'.$settings['instagram'] }}</a></li>@endif
+            </ul>
         @endif
     </div>
+</section>
 
-    <div class="shop-grid" data-shop-grid></div>
-    <p class="shop-empty" data-shop-empty hidden>Nenhum produto encontrado.</p>
+<main id="produtos" class="shop-wrap shop-main" tabindex="-1" data-shop>
+    @if ($categories->count() > 1)
+        <nav class="shop-cats" aria-label="Categorias">
+            <button type="button" class="shop-cat is-active" data-shop-cat="" aria-pressed="true">Tudo <span>{{ $products->count() }}</span></button>
+            @foreach ($categories as $category => $count)
+                <button type="button" class="shop-cat" data-shop-cat="{{ $category }}" aria-pressed="false">{{ $category }} <span>{{ $count }}</span></button>
+            @endforeach
+        </nav>
+    @endif
+
+    <div class="shop-toolbar">
+        <h2 class="shop-toolbar-count" data-shop-total aria-live="polite">{{ $products->count() }} {{ $products->count() === 1 ? 'produto' : 'produtos' }}</h2>
+        <label class="shop-sort">
+            <span>Ordenar</span>
+            <select data-shop-sort>
+                <option value="new">Novidades</option>
+                <option value="low">Menor preço</option>
+                <option value="high">Maior preço</option>
+                <option value="az">Nome (A a Z)</option>
+            </select>
+        </label>
+    </div>
+
+    <ul class="shop-grid" data-shop-grid>
+        @foreach ($products as $index => $p)
+            <li class="shop-card" data-id="{{ $p['id'] }}" data-order="{{ $index }}" data-price="{{ $p['price'] }}" data-cat="{{ $p['category'] }}" data-search="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($p['name'].' '.$p['brand'].' '.$p['category'])) }}">
+                <div class="shop-card-body">
+                    @if ($p['category'])<p class="shop-card-cat">{{ $p['category'] }}</p>@endif
+                    <h3 class="shop-card-name"><a href="{{ route('catalog.show', $slug) }}?p={{ $p['id'] }}" data-shop-detail="{{ $p['id'] }}">{{ $p['name'] }}</a></h3>
+                    <p class="shop-card-price">{{ money($p['price']) }}</p>
+                    @if ($settings['show_stock'])<p class="shop-card-stock">{{ $p['stock'] }} {{ $p['stock'] === 1 ? 'disponível' : 'disponíveis' }}</p>@endif
+                </div>
+                <div class="shop-card-top">
+                    <a class="shop-card-media" href="{{ route('catalog.show', $slug) }}?p={{ $p['id'] }}" data-shop-detail="{{ $p['id'] }}" tabindex="-1" aria-hidden="true">
+                        @if ($p['photos'])
+                            <img src="{{ $p['photos'][0] }}" alt="" loading="{{ $index < 4 ? 'eager' : 'lazy' }}" decoding="async" width="600" height="750">
+                        @else
+                            <span class="shop-noimg">{{ mb_strtoupper(mb_substr($p['name'], 0, 1)) }}</span>
+                        @endif
+                        @if ($p['stock'] === 1)
+                            <span class="shop-badge is-last">Última unidade</span>
+                        @elseif ($p['new'])
+                            <span class="shop-badge">Novo</span>
+                        @endif
+                    </a>
+                    <button type="button" class="shop-quick" data-shop-add="{{ $p['id'] }}" aria-label="Adicionar {{ $p['name'] }} à sacola">
+                        <x-icon name="plus" width="20" height="20" />
+                    </button>
+                </div>
+            </li>
+        @endforeach
+    </ul>
+
+    <div class="shop-empty" data-shop-empty @if ($products->isNotEmpty()) hidden @endif>
+        <p class="shop-empty-title">{{ $products->isEmpty() ? 'Em breve, novidades por aqui.' : 'Nenhum produto encontrado.' }}</p>
+        <p>{{ $products->isEmpty() ? 'A loja ainda está cadastrando os produtos.' : 'Tente outra palavra ou veja todas as categorias.' }}</p>
+        @if ($products->isNotEmpty())<button type="button" class="shop-btn shop-btn-outline" data-shop-reset>Ver todos os produtos</button>@endif
+    </div>
+
+    <section class="shop-how" aria-labelledby="shop-how-title">
+        <h2 id="shop-how-title">Como comprar</h2>
+        <ol>
+            <li><span>1</span><div><strong>Escolha</strong><p>Coloque na sacola o que você gostou.</p></div></li>
+            <li><span>2</span><div><strong>Envie o pedido</strong><p>Ele chega pronto no WhatsApp da loja.</p></div></li>
+            <li><span>3</span><div><strong>Combine com a loja</strong><p>Pagamento{{ $settings['delivery'] ? ', entrega ou retirada' : ' e retirada' }} direto com a gente.</p></div></li>
+        </ol>
+    </section>
 </main>
 
+<footer class="shop-footer">
+    <div class="shop-wrap shop-footer-in">
+        <div>
+            <p class="shop-footer-name">{{ $company->name }}</p>
+            @if ($settings['intro'])<p>{{ $settings['intro'] }}</p>@endif
+        </div>
+        @if ($whatsapp || $settings['instagram'] || $settings['hours'])
+            <div>
+                <p class="shop-footer-title">Atendimento</p>
+                <ul>
+                    @if ($whatsapp)<li><a href="https://wa.me/{{ $whatsapp }}" target="_blank" rel="noopener"><x-icon name="whatsapp" width="16" height="16" />WhatsApp</a></li>@endif
+                    @if ($settings['instagram'])<li><a href="https://instagram.com/{{ $settings['instagram'] }}" target="_blank" rel="noopener"><x-icon name="instagram" width="16" height="16" />{{ '@'.$settings['instagram'] }}</a></li>@endif
+                    @if ($settings['hours'])<li><x-icon name="clock" width="16" height="16" />{{ $settings['hours'] }}</li>@endif
+                </ul>
+            </div>
+        @endif
+        @if ($settings['address'] || $paymentLabels)
+            <div>
+                @if ($settings['address'])
+                    <p class="shop-footer-title">Onde estamos</p>
+                    <p>{{ $settings['address'] }}</p>
+                @endif
+                @if ($paymentLabels)
+                    <p class="shop-footer-title {{ $settings['address'] ? 'mt' : '' }}">Pagamento</p>
+                    <p>{{ implode(' · ', $paymentLabels) }}</p>
+                @endif
+            </div>
+        @endif
+    </div>
+    <div class="shop-wrap shop-footer-base">
+        <span>© {{ date('Y') }} {{ $company->name }}</span>
+        <a href="{{ route('home') }}" target="_blank" rel="noopener">Loja criada com Meu Cash</a>
+    </div>
+</footer>
+
+{{-- Barra da sacola no celular --}}
 <div class="shop-bar" data-shop-bar hidden>
-    <button type="button" class="shop-bar-btn" data-shop-open>
+    <button type="button" class="shop-btn shop-btn-accent" data-shop-open aria-haspopup="dialog">
         <span class="shop-bar-count" data-shop-count>0</span>
-        <span>Ver pedido</span>
-        <strong data-shop-total>R$ 0,00</strong>
+        <span>Ver sacola</span>
+        <strong data-shop-sum>R$ 0,00</strong>
     </button>
 </div>
 
-<div class="shop-sheet" data-shop-sheet hidden role="dialog" aria-modal="true" aria-labelledby="shop-sheet-title">
-    <div class="shop-sheet-backdrop" data-shop-close></div>
-    <div class="shop-sheet-panel">
-        <div class="shop-sheet-head">
-            <h2 id="shop-sheet-title">Seu pedido</h2>
-            <button type="button" class="shop-x" data-shop-close aria-label="Fechar">×</button>
-        </div>
-        <div class="shop-sheet-body" data-shop-items></div>
-        <div class="shop-sheet-foot">
-            <label class="form-label small fw-semibold" for="shop-name">Seu nome</label>
-            <input type="text" id="shop-name" class="form-control mb-2" maxlength="60" placeholder="Para a loja saber quem é" autocomplete="name">
-            <label class="form-label small fw-semibold" for="shop-note">Observação</label>
-            <input type="text" id="shop-note" class="form-control mb-3" maxlength="200" placeholder="Ex.: tamanho, cor, entrega ou retirada">
-            <div class="shop-sum"><span>Total</span><strong data-shop-total>R$ 0,00</strong></div>
-            <button type="button" class="shop-send" data-shop-send @disabled(! $whatsapp)><x-icon name="whatsapp" width="18" height="18" /> Enviar pedido pelo WhatsApp</button>
-            @unless ($whatsapp)<p class="small text-muted-2 mt-2 mb-0">A loja ainda não informou o WhatsApp.</p>@endunless
-        </div>
+{{-- Sacola --}}
+<dialog class="shop-dialog shop-drawer" data-shop-cart aria-labelledby="shop-cart-title">
+    <div class="shop-dialog-head">
+        <h2 id="shop-cart-title">Sua sacola</h2>
+        <button type="button" class="shop-x" data-shop-close aria-label="Fechar sacola"><x-icon name="x" width="20" height="20" /></button>
     </div>
-</div>
+    <div class="shop-dialog-body">
+        <ul class="shop-lines" data-shop-lines></ul>
+        <div class="shop-cart-empty" data-shop-cart-empty>
+            <x-icon name="bag" width="34" height="34" />
+            <p>Sua sacola está vazia.</p>
+            <button type="button" class="shop-btn shop-btn-outline" data-shop-close>Ver produtos</button>
+        </div>
 
-<div class="shop-sheet" data-shop-detail hidden role="dialog" aria-modal="true">
-    <div class="shop-sheet-backdrop" data-shop-close></div>
-    <div class="shop-sheet-panel shop-detail" data-shop-detail-body></div>
-</div>
+        <form class="shop-checkout" data-shop-checkout novalidate>
+            <div class="shop-field">
+                <label for="shop-name">Seu nome</label>
+                <input type="text" id="shop-name" maxlength="60" autocomplete="name" placeholder="Para a loja saber quem é">
+            </div>
+            @if ($settings['delivery'])
+                <fieldset class="shop-field">
+                    <legend>Como quer receber?</legend>
+                    <div class="shop-choices">
+                        <label><input type="radio" name="shop-receive" value="Retirar na loja" checked><span>Retirar na loja</span></label>
+                        <label><input type="radio" name="shop-receive" value="Entrega"><span>Entrega</span></label>
+                    </div>
+                </fieldset>
+                <div class="shop-field" data-shop-address hidden>
+                    <label for="shop-address">Endereço de entrega</label>
+                    <textarea id="shop-address" rows="2" maxlength="200" autocomplete="street-address" placeholder="Rua, número, bairro e ponto de referência"></textarea>
+                </div>
+            @endif
+            @if ($paymentLabels)
+                <div class="shop-field">
+                    <label for="shop-pay">Forma de pagamento</label>
+                    <select id="shop-pay">
+                        <option value="">A combinar</option>
+                        @foreach ($paymentLabels as $label)<option>{{ $label }}</option>@endforeach
+                    </select>
+                </div>
+            @endif
+            <div class="shop-field">
+                <label for="shop-note">Observação <span>(opcional)</span></label>
+                <input type="text" id="shop-note" maxlength="200" placeholder="Tamanho, cor, horário...">
+            </div>
+        </form>
+    </div>
+    <div class="shop-dialog-foot" data-shop-cart-foot>
+        <div class="shop-total"><span>Total</span><strong data-shop-sum>R$ 0,00</strong></div>
+        <button type="button" class="shop-btn shop-btn-wa" data-shop-send @disabled(! $whatsapp)><x-icon name="whatsapp" width="20" height="20" />Enviar pedido pelo WhatsApp</button>
+        <p class="shop-fine">{{ $whatsapp ? 'Você confere a mensagem antes de enviar. O pagamento é combinado direto com a loja.' : 'A loja ainda não informou o WhatsApp.' }}</p>
+    </div>
+</dialog>
 
-<footer class="shop-foot">
-    <span>Catálogo feito com</span> <a href="{{ route('home') }}" target="_blank" rel="noopener">Meu Cash</a>
-</footer>
+{{-- Produto --}}
+<dialog class="shop-dialog shop-product" data-shop-product aria-labelledby="shop-product-title">
+    <button type="button" class="shop-x shop-product-x" data-shop-close aria-label="Fechar produto"><x-icon name="x" width="20" height="20" /></button>
+    <div class="shop-product-in" data-shop-product-body></div>
+</dialog>
 
-<script>window.CATALOG = @json($products);</script>
-<script src="{{ asset('js/catalog.js') }}?v=2" defer></script>
+<div class="shop-toast" role="status" aria-live="polite" data-shop-toast></div>
+
+<script type="application/json" id="shop-data">{!! json_encode([
+    'store' => $company->name,
+    'url' => route('catalog.show', $slug),
+    'whatsapp' => $whatsapp,
+    'key' => 'mc-loja-'.$slug,
+    'showStock' => $settings['show_stock'],
+    'payments' => array_values($paymentLabels),
+    'delivery' => $settings['delivery'],
+    'open' => $shared['id'] ?? null,
+    'products' => $products,
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
+<script src="{{ asset('js/catalog.js') }}?v=4" defer></script>
 </body>
 </html>

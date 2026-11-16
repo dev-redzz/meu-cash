@@ -187,14 +187,56 @@ class LojaRoupaTest extends TestCase
         $this->actingAs($this->admin)->get('/etiquetas?ids='.$sem->id)->assertOk()->assertSee('Saia Jeans')->assertSee('será gerado');
 
         $res = $this->get('/etiquetas/imprimir?'.http_build_query(['qty' => [$com->id => 2, $sem->id => 1], 'layout' => 'a4-21', 'price' => 1, 'store' => 1]));
-        $res->assertOk()->assertSee('Imprimir 3 etiquetas')->assertSee('R$ 89,90')->assertSee('7891000100103')->assertSee('Boutique da Ana')->assertSee('1 produto(s) ganharam');
+        $res->assertOk()->assertSee('Imprimir 3 etiquetas')->assertSee('<small>R$</small>89,90', false)->assertSee('7891000100103')->assertSee('Boutique da Ana')->assertSee('1 produto(s) não tinham');
         $this->assertSame(3, substr_count($res->getContent(), 'class="label"'));
+        // Folha A4 de verdade, sem margem do navegador, com a margem da Pimaco A4356.
+        $res->assertSee('size: 210mm 297mm; margin: 0', false)->assertSee('top: 15.15mm; left: 7.21mm', false);
 
         $code = $this->in(fn () => $sem->fresh()->barcode);
         $this->assertMatchesRegularExpression('/^2\d{12}$/', $code);
         $res->assertSee($code);
 
         $this->get('/etiquetas/imprimir?'.http_build_query(['qty' => [$com->id => 0]]))->assertStatus(422);
+    }
+
+    public function test_etiqueta_termica_folha_comecada_ajuste_fino_e_aviso_de_codigo_longo(): void
+    {
+        $curto = $this->produto('Blusa Floral', 89.9, 3, ['barcode' => '7891000100103']);
+        $longo = $this->produto('Tênis', 349, 1, ['barcode' => 'TEN-000123-PRETO-42']);
+        $this->actingAs($this->admin);
+
+        // Térmica: cada etiqueta é uma página do tamanho da etiqueta.
+        $termica = $this->get('/etiquetas/imprimir?'.http_build_query(['qty' => [$curto->id => 2], 'layout' => 'termica-40x25']));
+        $termica->assertOk()->assertSee('size: 40mm 25mm; margin: 0', false)->assertDontSee('barras ficam finas');
+        $this->assertSame(2, substr_count($termica->getContent(), '<div class="page">'));
+
+        // Folha começada: 5 posições em branco antes das etiquetas; ajuste fino desloca a grade e fica salvo.
+        $folha = $this->get('/etiquetas/imprimir?'.http_build_query(['qty' => [$curto->id => 20], 'layout' => 'a4-21', 'skip' => 5, 'dx' => 1.5, 'dy' => -2]));
+        $folha->assertOk()->assertSee('top: 13.15mm; left: 8.71mm', false);
+        $this->assertSame(5, substr_count($folha->getContent(), 'class="label empty"'));
+        $this->assertSame(2, substr_count($folha->getContent(), '<div class="page">'));
+        $this->assertSame('1.5', $this->in(fn () => \App\Models\Setting::get('label_dx')));
+
+        // Código comprido demais para a etiqueta pequena: avisa em vez de imprimir algo que o leitor não lê.
+        $this->get('/etiquetas/imprimir?'.http_build_query(['qty' => [$longo->id => 1], 'layout' => 'termica-40x25', 'dx' => 0, 'dy' => 0]))
+            ->assertOk()->assertSee('barras ficam finas')->assertSee('Tênis');
+    }
+
+    public function test_ean13_e_desenhado_como_ean13(): void
+    {
+        $this->assertTrue(Barcode::isEan13('7891000100103'));
+        $this->assertFalse(Barcode::isEan13('7891000100104'));
+        $this->assertFalse(Barcode::isEan13('ABC-123'));
+
+        $ean = Barcode::encode('7891000100103');
+        $this->assertSame('ean13', $ean['type']);
+        $this->assertSame(11 + 95 + 7, strlen($ean['bits']));
+        // Guardas do EAN-13: 101 no começo e no fim, 01010 no meio.
+        $bars = substr($ean['bits'], 11, 95);
+        $this->assertSame(['101', '01010', '101'], [substr($bars, 0, 3), substr($bars, 45, 5), substr($bars, 92, 3)]);
+
+        $this->assertSame('code128', Barcode::encode('ABC-123')['type']);
+        $this->assertSame(Barcode::modules('ABC-123'), strlen(Barcode::encode('ABC-123')['bits']));
     }
 
     /* ---------- Catálogo ---------- */

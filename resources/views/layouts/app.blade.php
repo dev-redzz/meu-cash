@@ -12,6 +12,7 @@
     @stack('styles')
 </head>
 <body class="app-body">
+<a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 @php
     $user = auth()->user();
     $groups = [
@@ -148,7 +149,7 @@
         </div>
     </header>
 
-    <main class="app-content">
+    <main class="app-content" id="conteudo" tabindex="-1">
         <div class="page-head">
             <div class="min-w-0">
                 <h1 class="page-title">@hasSection('heading') @yield('heading') @else @yield('title') @endif</h1>
@@ -257,7 +258,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/pt.js"></script>
-<script src="{{ asset('js/app.js') }}?v=15"></script>
+<script src="{{ asset('js/app.js') }}?v=16"></script>
 @stack('scripts')
 @include('partials.cookie-notice')
 </body>

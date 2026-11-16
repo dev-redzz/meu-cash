@@ -67,26 +67,86 @@ class Barcode
         return $codes;
     }
 
-    public static function svg(string $text, int $height = 40, float $module = 1.0): string
-    {
-        $x = 10 * $module;
-        $rects = '';
+    private const EAN_L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
 
+    private const EAN_PARITY = ['LLLLLL', 'LLGLGG', 'LLGGLG', 'LLGGGL', 'LGLLGG', 'LGGLLG', 'LGGGLL', 'LGLGLG', 'LGLGGL', 'LGGLGL'];
+
+    public static function isEan13(string $text): bool
+    {
+        if (! preg_match('/^\d{13}$/', $text)) {
+            return false;
+        }
+
+        $sum = 0;
+        foreach (str_split(substr($text, 0, 12)) as $i => $d) {
+            $sum += (int) $d * ($i % 2 === 0 ? 1 : 3);
+        }
+
+        return (int) $text[12] === (10 - $sum % 10) % 10;
+    }
+
+    /**
+     * Desenho do código: sequência de módulos ('1' = barra, '0' = espaço), já com as margens brancas.
+     * Código de 13 números válido sai como EAN-13 (mais curto, cabe em etiqueta pequena); o resto, Code 128.
+     *
+     * @return array{type: string, bits: string}
+     */
+    public static function encode(string $text): array
+    {
+        if (self::isEan13($text)) {
+            $parity = self::EAN_PARITY[(int) $text[0]];
+            $bits = '101';
+            for ($i = 1; $i <= 6; $i++) {
+                $l = self::EAN_L[(int) $text[$i]];
+                $bits .= $parity[$i - 1] === 'L' ? $l : strrev(strtr($l, '01', '10'));
+            }
+            $bits .= '01010';
+            for ($i = 7; $i <= 12; $i++) {
+                $bits .= strtr(self::EAN_L[(int) $text[$i]], '01', '10');
+            }
+            $bits .= '101';
+
+            return ['type' => 'ean13', 'bits' => str_repeat('0', 11).$bits.str_repeat('0', 7)];
+        }
+
+        $bits = '';
         foreach (self::codes($text) as $code) {
             $bar = true;
             foreach (str_split(self::PATTERNS[$code]) as $width) {
-                $w = (int) $width * $module;
-                if ($bar) {
-                    $rects .= '<rect x="'.round($x, 2).'" y="0" width="'.round($w, 2).'" height="'.$height.'"/>';
-                }
-                $x += $w;
+                $bits .= str_repeat($bar ? '1' : '0', (int) $width);
                 $bar = ! $bar;
             }
         }
 
-        $total = round($x + 10 * $module, 2);
+        return ['type' => 'code128', 'bits' => str_repeat('0', 10).$bits.str_repeat('0', 10)];
+    }
 
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '.$total.' '.$height.'" preserveAspectRatio="none" class="barcode" role="img" aria-label="Código de barras '.e($text).'"><rect width="100%" height="100%" fill="#fff"/><g fill="#000">'.$rects.'</g></svg>';
+    /** Quantos módulos de largura o código ocupa (com as margens). */
+    public static function modules(string $text): int
+    {
+        return strlen(self::encode($text)['bits']);
+    }
+
+    /** SVG com 1 unidade por módulo: quem usa define a largura (módulos × largura do módulo). */
+    public static function svg(string $text, int $height = 40): string
+    {
+        $bits = self::encode($text)['bits'];
+        $rects = '';
+        $len = strlen($bits);
+
+        for ($x = 0; $x < $len; $x++) {
+            if ($bits[$x] !== '1') {
+                continue;
+            }
+            $w = 1;
+            while ($x + $w < $len && $bits[$x + $w] === '1') {
+                $w++;
+            }
+            $rects .= '<rect x="'.$x.'" y="0" width="'.$w.'" height="'.$height.'"/>';
+            $x += $w - 1;
+        }
+
+        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '.$len.' '.$height.'" preserveAspectRatio="none" shape-rendering="crispEdges" class="barcode" role="img" aria-label="Código de barras '.e($text).'"><g fill="#000">'.$rects.'</g></svg>';
     }
 
     /** Gera um EAN-13 de uso interno (prefixo 2, reservado para códigos da própria loja). */

@@ -46,6 +46,7 @@ Route::prefix('cliente')->name('portal.')->group(function () {
 Route::post('/webhooks/mercadopago/loja/{company}', [\App\Http\Controllers\MercadoPagoWebhookController::class, 'store'])->whereNumber('company')->middleware('throttle:120,1')->name('webhooks.mercadopago.store');
 Route::post('/webhooks/mercadopago/plataforma', [\App\Http\Controllers\MercadoPagoWebhookController::class, 'platform'])->middleware('throttle:120,1')->name('webhooks.mercadopago.platform');
 Route::get('/loja/{slug}', [\App\Http\Controllers\CatalogController::class, 'show'])->where('slug', '[a-z0-9-]+')->middleware('throttle:120,1')->name('catalog.show');
+Route::get('/loja/{slug}/imagem/{kind}', [\App\Http\Controllers\CatalogController::class, 'image'])->where('slug', '[a-z0-9-]+')->whereIn('kind', ['logo', 'capa'])->middleware('throttle:300,1')->name('catalog.image');
 Route::get('/loja/{slug}/foto/{product}/{index}', [\App\Http\Controllers\CatalogController::class, 'photo'])->where('slug', '[a-z0-9-]+')->whereNumber(['product', 'index'])->middleware('throttle:600,1')->name('catalog.photo');
 Route::get('/recibo/{sale}', [ReceiptController::class, 'public'])->middleware(['signed', 'throttle:30,1'])->whereNumber('sale')->name('receipts.public');
 

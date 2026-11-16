@@ -53,6 +53,7 @@ class ProductRequest extends MoneyRequest
             'origin' => ['nullable', 'integer', 'between:0,8'],
             'unit' => ['nullable', 'string', 'max:6'],
             'in_catalog' => ['nullable', 'boolean'],
+            'description' => ['nullable', 'string', 'max:1500'],
         ];
     }
 

@@ -16,7 +16,7 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'name', 'brand', 'model', 'barcode', 'purchase_date', 'purchase_price', 'expenses_total',
         'sale_price', 'initial_quantity', 'quantity', 'min_stock', 'status', 'notes', 'photos',
-        'ncm', 'cest', 'cfop', 'csosn', 'origin', 'unit', 'in_catalog',
+        'ncm', 'cest', 'cfop', 'csosn', 'origin', 'unit', 'in_catalog', 'description',
     ];
 
     protected function casts(): array

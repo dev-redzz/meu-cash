@@ -104,7 +104,7 @@
                     <th class="num">Faturado no mês</th>
                     <th>Último uso</th>
                     <th>Situação</th>
-                    <th></th>
+                    <th><span class="visually-hidden">Ações</span></th>
                 </tr>
             </thead>
             <tbody>

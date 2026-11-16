@@ -75,7 +75,7 @@
     </div>
     <div class="table-responsive">
         <table class="table align-middle">
-            <thead><tr><th>Data</th><th>Descrição</th><th>Origem</th><th>Categoria</th><th>Forma</th><th class="num">Valor</th><th></th></tr></thead>
+            <thead><tr><th>Data</th><th>Descrição</th><th>Origem</th><th>Categoria</th><th>Forma</th><th class="num">Valor</th><th><span class="visually-hidden">Ações</span></th></tr></thead>
             <tbody>
                 @forelse ($transactions as $t)
                     <tr>

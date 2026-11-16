@@ -5,8 +5,9 @@
 :root {
     --mc-ink: #0e1726;
     --mc-text: #2a3445;
-    --mc-muted: #667085;
-    --mc-faint: #98a2b3;
+    /* Texto secundário: os dois tons passam de 4,5:1 de contraste em fundo branco e nos fundos suaves. */
+    --mc-muted: #55627a;
+    --mc-faint: #626e84;
     --mc-bg: #f4f6fa;
     --mc-surface: #ffffff;
     --mc-soft: #f2f5fa;
@@ -648,6 +649,7 @@ kbd {
 }
 .tabbar-item:hover { text-decoration: none; color: var(--mc-ink); }
 .tabbar-item.active { color: var(--mc-brand); }
+[data-bs-theme="dark"] .tabbar-item.active { color: #8fb3ff; }
 @media (max-width: 991.98px) {
     .app-body { padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom)); }
     .app-body .cookie-notice { bottom: calc(var(--tabbar-height) + 12px + env(safe-area-inset-bottom)); }
@@ -731,12 +733,12 @@ kbd {
 }
 .input-password-toggle:hover { background: var(--mc-brand-soft); }
 
-.auth-divider { display: flex; align-items: center; gap: .9rem; margin: 1.4rem 0; color: #8a93a2; font-size: .8rem; }
+.auth-divider { display: flex; align-items: center; gap: .9rem; margin: 1.4rem 0; color: var(--mc-faint); font-size: .8rem; }
 .auth-divider::before, .auth-divider::after { content: ""; flex: 1; height: 1px; background: #dfe3ea; }
 .auth-switch { text-align: center; margin: 1.6rem 0 0; color: var(--mc-muted); font-size: .9rem; }
 .auth-switch a { font-weight: 600; }
 .auth-legal { display: flex; gap: 1.25rem; margin-top: 2rem; font-size: .78rem; }
-.auth-legal a { color: #8a93a2; }
+.auth-legal a { color: var(--mc-faint); text-decoration: underline; text-underline-offset: 2px; }
 
 /* Diversos ---------------------------------------------------------------- */
 @media print {
@@ -796,7 +798,7 @@ html[data-bs-theme="dark"] {
     --mc-ink: #f2f5f9;
     --mc-text: #d0d7e2;
     --mc-muted: #94a0b4;
-    --mc-faint: #6f7c92;
+    --mc-faint: #8793a8;
     --mc-bg: #0a101a;
     --mc-surface: #111927;
     --mc-soft: #172131;
@@ -868,7 +870,7 @@ html[data-bs-theme="dark"] {
 [data-bs-theme="dark"] .auth-panel { background: var(--mc-bg); }
 [data-bs-theme="dark"] .auth-box .form-control { background: var(--mc-surface); }
 [data-bs-theme="dark"] .auth-divider::before, [data-bs-theme="dark"] .auth-divider::after { background: var(--mc-line); }
-[data-bs-theme="dark"] .auth-legal a, [data-bs-theme="dark"] .auth-divider { color: #7d8899; }
+[data-bs-theme="dark"] .auth-legal a, [data-bs-theme="dark"] .auth-divider { color: var(--mc-faint); }
 [data-bs-theme="dark"] .input-password-toggle { color: #7aa5ff; }
 
 [data-bs-theme="dark"] .scan-bar { background: #0d1420; border-color: #2c394e; }
@@ -1356,7 +1358,8 @@ html[data-bs-theme="dark"] { --mc-field: #0d1420; }
     border-radius: 12px;
     font-size: .9rem;
 }
-.form-control::placeholder { color: #a2acbb; }
+.form-control::placeholder { color: #7a8597; }
+[data-bs-theme="dark"] .form-control::placeholder { color: #7f8ba0; }
 .form-control:focus, .form-select:focus { background-color: var(--mc-surface); }
 [data-bs-theme="dark"] .form-control:focus, [data-bs-theme="dark"] .form-select:focus { background-color: #0d1420; }
 .form-control-sm, .form-select-sm, .mc-select-sm .mc-select-trigger { min-height: 36px; border-radius: 10px; font-size: .82rem; }
@@ -1563,6 +1566,7 @@ input[type="file"].form-control:hover { border-color: var(--mc-brand-line); back
 .status-chip.active { background: var(--mc-ink); border-color: var(--mc-ink); color: #fff; }
 .status-chip.active > span { background: rgba(255, 255, 255, .18); color: #fff; }
 [data-bs-theme="dark"] .status-chip.active { background: var(--mc-brand); border-color: var(--mc-brand); }
+[data-bs-theme="dark"] .status-chip.active > span { background: rgba(8, 16, 34, .35); }
 
 .view-toggle { display: inline-flex; padding: 3px; gap: 2px; border-radius: 12px; background: var(--mc-soft); border: 1px solid var(--mc-line); flex: none; }
 .view-toggle a { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 30px; border-radius: 9px; color: var(--mc-faint); }
@@ -1987,6 +1991,13 @@ a.dash2-line-title:hover { color: var(--mc-brand) !important; text-decoration: n
 .labels-table { max-height: 68vh; overflow-y: auto; }
 .labels-table thead th { position: sticky; top: 0; background: var(--mc-surface); z-index: 1; }
 .labels-qty { width: 76px; margin-left: auto; text-align: right; }
+.labels-table table { table-layout: fixed; width: 100%; }
+.labels-table th:nth-child(2) { width: 120px; } .labels-table th:nth-child(3) { width: 90px; } .labels-table th:last-child { width: 116px; }
+.labels-name { overflow-wrap: anywhere; line-height: 1.3; }
+.labels-code { font-size: .78rem; color: var(--mc-muted); overflow-wrap: anywhere; }
+@media (max-width: 575.98px) { .labels-table th:last-child { width: 100px; } }
+.labels-toolbar { flex-wrap: wrap; }
+.labels-toolbar .pdv-search { flex: 1 1 240px; }
 .labels-aside { position: sticky; top: 88px; }
 .labels-count { font-size: .9rem; color: var(--mc-muted); }
 .labels-count strong { font-size: 1.5rem; color: var(--mc-ink); }
@@ -1994,3 +2005,51 @@ a.dash2-line-title:hover { color: var(--mc-brand) !important; text-decoration: n
 [data-bs-theme="dark"] .xc-row.is-new { background: rgba(23, 178, 106, .1); border-color: rgba(23, 178, 106, .4); }
 [data-bs-theme="dark"] .xc-total.is-pay { background: rgba(23, 178, 106, .14); color: #75e0a7; }
 [data-bs-theme="dark"] .xc-total.is-back { background: rgba(240, 68, 56, .14); color: #fda29b; }
+.labels-adjust summary { cursor: pointer; font-size: .85rem; font-weight: 600; color: var(--mc-muted); }
+.labels-aside fieldset legend { float: none; width: auto; margin-bottom: .35rem; }
+
+/* ============ Configuração da loja online ============ */
+.color-picks { display: flex; flex-wrap: wrap; gap: 10px; }
+.color-pick { position: relative; cursor: pointer; margin: 0; }
+.color-pick input[type="radio"] { position: absolute; opacity: 0; inset: 0; }
+.color-pick > span:not(.visually-hidden), .color-pick input[type="color"] { display: block; width: 40px; height: 40px; border-radius: 50%; border: 3px solid var(--mc-surface); box-shadow: 0 0 0 1px var(--mc-line-strong); padding: 0; background: none; }
+.color-pick input[type="color"] { cursor: pointer; overflow: hidden; }
+.color-pick input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-pick input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 50%; }
+.color-pick input[type="radio"]:checked + span, .color-pick input[type="radio"]:checked + input[type="color"] { box-shadow: 0 0 0 3px var(--mc-brand); }
+.color-pick input[type="radio"]:focus-visible + span, .color-pick input[type="radio"]:focus-visible + input[type="color"] { outline: 3px solid var(--mc-brand); outline-offset: 3px; }
+.catalog-thumb { width: 72px; height: 72px; border-radius: 16px; overflow: hidden; border: 1px solid var(--mc-line); background: var(--mc-soft); margin-bottom: .5rem; }
+.catalog-thumb.is-cover { width: 100%; height: auto; aspect-ratio: 8 / 3; }
+.catalog-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ============ Acessibilidade ============ */
+/* Link no meio de um texto precisa de mais que a cor para ser reconhecido. */
+p a:not([class]), li a:not([class]), .form-text a, .form-section-desc a, .howto a { text-decoration: underline; text-underline-offset: 2px; }
+/* Foco bem visível para quem navega pelo teclado, no claro e no escuro. */
+:focus-visible { outline: 3px solid var(--mc-brand); outline-offset: 2px; }
+[data-bs-theme="dark"] :focus-visible { outline-color: #8fb3ff; }
+.btn:focus-visible, .form-control:focus-visible, .form-select:focus-visible, .form-check-input:focus-visible { outline: 3px solid var(--mc-brand); outline-offset: 2px; box-shadow: none; }
+[data-bs-theme="dark"] .btn:focus-visible, [data-bs-theme="dark"] .form-control:focus-visible, [data-bs-theme="dark"] .form-select:focus-visible, [data-bs-theme="dark"] .form-check-input:focus-visible { outline-color: #8fb3ff; }
+/* Atalho "pular para o conteúdo": aparece só ao navegar com Tab. */
+.skip-link { position: fixed; left: 12px; top: -80px; z-index: 2000; padding: 10px 16px; border-radius: 10px; background: var(--mc-ink); color: var(--mc-surface); font-weight: 700; text-decoration: none; }
+.skip-link:focus { top: 12px; color: var(--mc-surface); }
+/* Quem pediu menos movimento ao sistema não recebe animações. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+main:focus { outline: none; }
+
+/* ============ Páginas de erro ============ */
+.error-body { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(900px 420px at 50% -10%, var(--mc-brand-soft), transparent 70%), var(--mc-bg); }
+.error-card { width: 100%; max-width: 480px; text-align: center; background: var(--mc-surface); border: 1px solid var(--mc-line); border-radius: 24px; padding: 32px 28px 28px; box-shadow: var(--mc-shadow-lg); }
+.error-logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; letter-spacing: -.02em; color: var(--mc-ink); text-decoration: none; }
+.error-logo:hover { text-decoration: none; color: var(--mc-ink); }
+.error-logo img { border-radius: 10px; }
+.error-code { margin: 22px 0 6px; font-size: clamp(4rem, 18vw, 5.5rem); font-weight: 800; line-height: 1; letter-spacing: -.05em; color: transparent; background: linear-gradient(135deg, var(--mc-brand), #7c5cff); -webkit-background-clip: text; background-clip: text; font-variant-numeric: tabular-nums; }
+.error-title { font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; margin: 0 0 8px; }
+.error-text { color: var(--mc-muted); font-size: .95rem; line-height: 1.55; margin: 0 auto 22px; max-width: 36ch; }
+.error-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.error-actions .btn-light { display: inline-flex; align-items: center; gap: 6px; }
+.error-hint { margin: 20px 0 0; padding-top: 16px; border-top: 1px solid var(--mc-line); font-size: .82rem; color: var(--mc-muted); }
+
+.mc-select-list:focus { outline: none; }

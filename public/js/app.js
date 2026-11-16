@@ -282,6 +282,7 @@ document.addEventListener('click', function (event) {
     var SEARCH = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
     var enhanced = new Set();
     var openInstance = null;
+    var counter = 0;
 
     var splitLabel = function (option) {
         var text = (option.textContent || '').trim();
@@ -309,15 +310,15 @@ document.addEventListener('click', function (event) {
             var label = document.querySelector('label[for="' + select.id + '"]');
             if (label) {
                 label.addEventListener('click', function (e) { e.preventDefault(); self.trigger.focus(); });
-                this.trigger.setAttribute('aria-label', label.textContent.trim());
+                this.labelText = label.textContent.replace(/\s+/g, ' ').replace(/\s*\*\s*$/, '').trim();
             }
-        } else if (select.getAttribute('aria-label')) {
-            this.trigger.setAttribute('aria-label', select.getAttribute('aria-label'));
         }
+        if (!this.labelText) this.labelText = select.getAttribute('aria-label') || '';
+        this.uid = 'mc-select-' + (++counter);
+        this.trigger.setAttribute('aria-controls', this.uid);
         this.trigger.innerHTML = '<span class="mc-select-value"></span><span class="mc-select-caret">' + CHEVRON + '</span>';
         this.menu = document.createElement('div');
         this.menu.className = 'mc-select-menu';
-        this.menu.setAttribute('role', 'listbox');
 
         select.parentNode.insertBefore(this.wrap, select);
         this.wrap.appendChild(select);
@@ -362,9 +363,16 @@ document.addEventListener('click', function (event) {
         } else {
             value.textContent = '';
         }
+        // Leitor de tela: o nome do botão diz o campo e o que está escolhido ("Categoria: Vestidos").
+        var chosen = option ? option.textContent.replace(/\s+/g, ' ').trim() : '';
+        var name = [this.labelText, chosen].filter(Boolean).join(': ');
+        if (select.required) name += ' (obrigatório)';
+        if (select.classList.contains('is-invalid')) name += ' (com erro)';
+        if (name) this.trigger.setAttribute('aria-label', name);
         this.wrap.classList.toggle('is-placeholder', !option || option.value === '');
         this.wrap.classList.toggle('is-disabled', select.disabled);
         this.wrap.classList.toggle('is-invalid', select.classList.contains('is-invalid'));
+        if (select.getAttribute('aria-describedby')) this.trigger.setAttribute('aria-describedby', select.getAttribute('aria-describedby'));
         this.trigger.disabled = select.disabled;
         this.lastIndex = select.selectedIndex;
         this.lastCount = select.options.length;
@@ -380,9 +388,11 @@ document.addEventListener('click', function (event) {
         if (options.length > 7) {
             var box = document.createElement('div');
             box.className = 'mc-select-search';
-            box.innerHTML = SEARCH + '<input type="text" placeholder="Buscar..." autocomplete="off" spellcheck="false">';
+            box.innerHTML = SEARCH + '<input type="text" placeholder="Buscar..." autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-autocomplete="list">';
             this.menu.appendChild(box);
             this.search = box.querySelector('input');
+            this.search.setAttribute('aria-label', 'Buscar em ' + (this.labelText || 'opções'));
+            this.search.setAttribute('aria-controls', this.uid);
             this.search.addEventListener('input', function () { self.filter(self.search.value); });
             this.search.addEventListener('keydown', function (e) { self.keys(e); });
         } else {
@@ -391,6 +401,9 @@ document.addEventListener('click', function (event) {
 
         var list = document.createElement('div');
         list.className = 'mc-select-list';
+        list.id = this.uid;
+        list.setAttribute('role', 'listbox');
+        if (this.labelText) list.setAttribute('aria-label', this.labelText);
         this.menu.appendChild(list);
 
         options.forEach(function (option, index) {
@@ -399,8 +412,10 @@ document.addEventListener('click', function (event) {
             var item = document.createElement('div');
             item.className = 'mc-select-option';
             item.setAttribute('role', 'option');
-            if (index === select.selectedIndex) { item.classList.add('is-selected'); item.setAttribute('aria-selected', 'true'); }
-            if (option.disabled) item.classList.add('is-disabled');
+            item.id = self.uid + '-' + index;
+            item.setAttribute('aria-selected', index === select.selectedIndex ? 'true' : 'false');
+            if (index === select.selectedIndex) item.classList.add('is-selected');
+            if (option.disabled) { item.classList.add('is-disabled'); item.setAttribute('aria-disabled', 'true'); }
             item.innerHTML = '<span class="mc-select-option-text"><span class="mc-select-option-title"></span>' + (parts.sub ? '<span class="mc-select-option-sub"></span>' : '') + '</span><span class="mc-select-check">' + CHECK + '</span>';
             item.querySelector('.mc-select-option-title').textContent = parts.title;
             if (parts.sub) item.querySelector('.mc-select-option-sub').textContent = parts.sub;
@@ -415,9 +430,10 @@ document.addEventListener('click', function (event) {
 
         this.empty = document.createElement('div');
         this.empty.className = 'mc-select-empty';
+        this.empty.setAttribute('role', 'status');
         this.empty.textContent = 'Nada encontrado';
         this.empty.hidden = true;
-        list.appendChild(this.empty);
+        this.menu.appendChild(this.empty);
         this.list = list;
     };
 
@@ -441,6 +457,8 @@ document.addEventListener('click', function (event) {
         this.items.forEach(function (item) { item.classList.remove('is-active'); });
         this.active = i;
         var item = this.items[i];
+        var focused = this.search || this.list;
+        if (focused) { if (item) focused.setAttribute('aria-activedescendant', item.id); else focused.removeAttribute('aria-activedescendant'); }
         if (item) {
             item.classList.add('is-active');
             var list = this.list;
@@ -454,9 +472,23 @@ document.addEventListener('click', function (event) {
         var pos = visible.indexOf(this.items[this.active]);
         if (e.key === 'ArrowDown') { e.preventDefault(); var n = visible[Math.min(visible.length - 1, pos + 1)]; if (n) this.highlight(this.items.indexOf(n)); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); var p = visible[Math.max(0, pos - 1)]; if (p) this.highlight(this.items.indexOf(p)); }
+        else if (e.key === 'Home' && !this.search) { e.preventDefault(); if (visible[0]) this.highlight(this.items.indexOf(visible[0])); }
+        else if (e.key === 'End' && !this.search) { e.preventDefault(); if (visible.length) this.highlight(this.items.indexOf(visible[visible.length - 1])); }
+        else if (e.key === ' ' && !this.search) { e.preventDefault(); var sp = this.items[this.active]; if (sp && !sp.hidden) this.choose(Number(sp.dataset.index)); }
+        else if (e.key.length === 1 && !this.search && !e.ctrlKey && !e.metaKey && !e.altKey) { this.typeahead(e.key); }
         else if (e.key === 'Enter') { e.preventDefault(); var cur = this.items[this.active]; if (cur && !cur.hidden) this.choose(Number(cur.dataset.index)); }
         else if (e.key === 'Escape') { e.preventDefault(); this.close(true); }
         else if (e.key === 'Tab') { this.close(); }
+    };
+
+    // Sem campo de busca (listas curtas): digitar a letra pula para a opção, como num select comum.
+    McSelect.prototype.typeahead = function (ch) {
+        var self = this;
+        clearTimeout(this.typeTimer);
+        this.typed = (this.typed || '') + normalize(ch);
+        this.typeTimer = setTimeout(function () { self.typed = ''; }, 700);
+        var hit = this.visible().filter(function (item) { return item.dataset.search.indexOf(self.typed) === 0; })[0];
+        if (hit) this.highlight(this.items.indexOf(hit));
     };
 
     McSelect.prototype.open = function () {
@@ -477,9 +509,9 @@ document.addEventListener('click', function (event) {
         if (this.search) {
             setTimeout(function () { self.search.focus({ preventScroll: true }); }, 0);
         } else {
-            this.menu.tabIndex = -1;
-            this.menu.onkeydown = function (e) { self.keys(e); };
-            setTimeout(function () { self.menu.focus({ preventScroll: true }); }, 0);
+            this.list.tabIndex = 0;
+            this.list.onkeydown = function (e) { self.keys(e); };
+            setTimeout(function () { self.list.focus({ preventScroll: true }); }, 0);
         }
     };
 

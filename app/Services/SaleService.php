@@ -200,7 +200,9 @@ class SaleService
 
     private function nextCode(Sale $sale): string
     {
-        $last = Sale::where('id', '!=', $sale->id)->where('code', 'like', 'V%')->max('code');
+        // Ordena pelo tamanho antes do texto: senão "V99999" ficaria na frente de "V100000" e o código se repetiria.
+        $last = Sale::where('id', '!=', $sale->id)->where('code', 'like', 'V%')
+            ->orderByRaw('LENGTH(code) DESC')->orderByDesc('code')->value('code');
 
         return 'V'.str_pad((string) ((int) substr((string) $last, 1) + 1), 5, '0', STR_PAD_LEFT);
     }

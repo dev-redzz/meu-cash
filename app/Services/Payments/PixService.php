@@ -224,7 +224,18 @@ class PixService
 
             $installment = Installment::with(['customer', 'sale'])->find($payment->installment_id);
 
-            if ($installment && $installment->isOpen()) {
+            $sameValue = $installment && abs((float) $installment->amount - (float) $payment->amount) < 0.01;
+
+            if ($installment && $installment->isOpen() && ! $sameValue) {
+                // O valor da parcela mudou depois que o Pix foi gerado (uma troca, por exemplo): não dá baixa sozinho.
+                $this->notifications->notify(
+                    'pagamento_recebido',
+                    'Pix recebido com valor diferente da parcela',
+                    'O cliente pagou '.money($payment->amount).' pelo Pix (Mercado Pago nº '.$payment->provider_id.'), mas a parcela '.$installment->label().' agora é de '.money($installment->amount).'. Confira e dê a baixa manualmente.',
+                    $installment->originUrl(),
+                );
+                AuditService::log('pagamento_registrado', 'Pix com valor diferente da parcela · Mercado Pago nº '.$payment->provider_id, $installment);
+            } elseif ($installment && $installment->isOpen()) {
                 $this->installments->pay($installment, $paidAt, 'pix', 'Pago pelo cliente na área do cliente (Pix Mercado Pago nº '.$payment->provider_id.')');
             } else {
                 $this->notifications->notify(

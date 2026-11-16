@@ -28,14 +28,7 @@
                     <div class="col-md-6 col-xl-3"><x-select name="status" label="Status" :options="\App\Enums\ProductStatus::options()" :value="$product->status" required /></div>
                     <div class="col-6 col-xl-3"><x-input name="quantity" type="number" min="0" label="Quantidade" :value="$product->quantity ?? 1" required /></div>
                     <div class="col-6 col-xl-3"><x-input name="min_stock" type="number" min="0" label="Estoque mínimo" :value="$product->min_stock" placeholder="Ex.: 3" help="Avisamos quando chegar nisso." /></div>
-                    <div class="col-12">
-                        <div class="form-check form-switch mb-3">
-                            <input type="hidden" name="in_catalog" value="0">
-                            <input class="form-check-input" type="checkbox" role="switch" name="in_catalog" id="in_catalog" value="1" @checked(old('in_catalog', ($product->in_catalog ?? true) ? '1' : '0') === '1')>
-                            <label class="form-check-label" for="in_catalog">Mostrar no catálogo online</label>
-                        </div>
-                    </div>
-                    <div class="col-12"><x-textarea name="notes" label="Observações" :value="$product->notes" rows="3" placeholder="Estado, saúde da bateria, IMEI, detalhes..." /></div>
+                    <div class="col-12"><x-textarea name="notes" label="Observações internas" :value="$product->notes" rows="3" placeholder="Estado, saúde da bateria, IMEI, detalhes..." help="Só a sua equipe vê." /></div>
                 </div>
             </x-form-section>
 
@@ -68,6 +61,15 @@
                 </label>
                 @error('photos')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                 @error('photos.*')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+            </x-form-section>
+
+            <x-form-section title="Catálogo online" icon="store" accent="blue" description="Como este produto aparece na sua loja online.">
+                <div class="form-check form-switch mb-3">
+                    <input type="hidden" name="in_catalog" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" name="in_catalog" id="in_catalog" value="1" @checked(old('in_catalog', ($product->in_catalog ?? true) ? '1' : '0') === '1')>
+                    <label class="form-check-label" for="in_catalog">Mostrar no catálogo online</label>
+                </div>
+                <x-textarea name="description" label="Descrição para o cliente" :value="$product->description" rows="3" maxlength="1500" placeholder="Ex.: Tecido leve, forrado, veste do 38 ao 42. Modelo usa M." help="Aparece na página do produto no catálogo. As observações acima são só suas." />
             </x-form-section>
         </div>
 

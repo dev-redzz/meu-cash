@@ -244,3 +244,4 @@
 .legal-contact p { margin: .2rem 0 0; color: var(--mc-muted); }
 .site-logo .beta-pill { display: inline-flex; padding: .1rem .5rem; border-radius: 999px; background: var(--mc-brand-soft); color: var(--mc-brand); font-size: .66rem; font-weight: 800; letter-spacing: .04em; }
 [data-bs-theme="dark"] .site-logo .beta-pill { color: #8db0ff; }
+[data-bs-theme="dark"] .legal-toc a.active { color: #8fb3ff; border-left-color: #8fb3ff; }

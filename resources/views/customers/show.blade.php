@@ -31,12 +31,12 @@
                     <dt class="col-5 text-muted-2 fw-normal">WhatsApp</dt>
                     <dd class="col-7">
                         @if ($customer->whatsappNumber())
-                            <a href="https://wa.me/{{ app(\App\Services\WhatsAppService::class)->normalizePhone($customer->whatsappNumber()) }}" target="_blank" rel="noopener">{{ $customer->whatsapp ?: $customer->phone }}</a>
+                            <a href="https://wa.me/{{ app(\App\Services\WhatsAppService::class)->normalizePhone($customer->whatsappNumber()) }}" target="_blank" rel="noopener">{{ phone_br($customer->whatsapp ?: $customer->phone) }}</a>
                         @else
                             —
                         @endif
                     </dd>
-                    <dt class="col-5 text-muted-2 fw-normal">Telefone</dt><dd class="col-7">{{ $customer->phone ?: '—' }}</dd>
+                    <dt class="col-5 text-muted-2 fw-normal">Telefone</dt><dd class="col-7">{{ $customer->phone ? phone_br($customer->phone) : '—' }}</dd>
                     <dt class="col-5 text-muted-2 fw-normal">E-mail</dt><dd class="col-7 text-break">{{ $customer->email ?: '—' }}</dd>
                     <dt class="col-5 text-muted-2 fw-normal">Cidade</dt><dd class="col-7">{{ $customer->city ?: '—' }}</dd>
                     <dt class="col-5 text-muted-2 fw-normal">Endereço</dt><dd class="col-7">{{ $customer->address ?: '—' }}</dd>

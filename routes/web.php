@@ -83,6 +83,7 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::get('/etiquetas/imprimir', [\App\Http\Controllers\LabelController::class, 'print'])->name('labels.print');
     Route::resource('products', ProductController::class)->except('destroy');
     Route::post('/products/{product}/repor', [ProductController::class, 'restock'])->name('products.restock');
+    Route::post('/products/{product}/grade', [ProductController::class, 'addVariant'])->name('products.variants.store');
     Route::post('/products/{product}/expenses', [ProductExpenseController::class, 'store'])->name('products.expenses.store');
     Route::get('/estoque', StockController::class)->name('stock.index');
 

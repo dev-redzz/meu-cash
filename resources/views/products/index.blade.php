@@ -69,7 +69,7 @@
                     </div>
                     <div class="product-card-body">
                         <div class="product-card-meta">{{ $product->category?->name ?? 'Sem categoria' }}@if ($product->brand) · {{ $product->brand }}@endif</div>
-                        <div class="product-card-name">{{ $product->fullName() }}</div>
+                        <div class="product-card-name">{{ $product->baseName() }}@if ($product->variantLabel()) <span class="variant-tag">{{ $product->variantLabel() }}</span>@endif</div>
                         <div class="product-card-price">{{ money($product->sale_price) }}</div>
                         <div class="product-card-foot">
                             <span @class(['text-warning-strong' => $product->isLowStock()])>{{ $product->quantity }} {{ $product->quantity === 1 ? 'unidade' : 'unidades' }}@if ($product->isLowStock()) · repor @endif</span>
@@ -105,7 +105,7 @@
                                         <span class="thumb thumb-empty"><x-icon name="image" width="18" height="18" /></span>
                                     @endif
                                     <span class="min-w-0">
-                                        <span class="product-cell-name">{{ $product->fullName() }}</span>
+                                        <span class="product-cell-name">{{ $product->baseName() }}@if ($product->variantLabel()) <span class="variant-tag">{{ $product->variantLabel() }}</span>@endif</span>
                                         <span class="product-cell-meta">{{ $product->category?->name ?? 'Sem categoria' }}@if ($product->brand) · {{ $product->brand }}@endif · {{ date_br($product->purchase_date) }}</span>
                                     </span>
                                 </a>
@@ -118,10 +118,10 @@
                             <td class="text-end">
                                 <div class="row-actions">
                                     @if (in_array($product->status->value, ['disponivel', 'reservado']) && $product->quantity > 0)
-                                        <a href="{{ route('sales.create', ['product_id' => $product->id]) }}" class="icon-btn" title="Vender" aria-label="Vender {{ $product->name }}"><x-icon name="cart" width="16" height="16" /></a>
+                                        <a href="{{ route('sales.create', ['product_id' => $product->id]) }}" class="icon-btn" title="Vender" aria-label="Vender {{ $product->fullName() }}"><x-icon name="cart" width="16" height="16" /></a>
                                     @endif
-                                    <a href="{{ route('products.edit', $product) }}" class="icon-btn" title="Editar" aria-label="Editar {{ $product->name }}"><x-icon name="pencil" width="16" height="16" /></a>
-                                    <a href="{{ route('products.show', $product) }}" class="icon-btn" title="Abrir" aria-label="Abrir {{ $product->name }}"><x-icon name="chevron-right" width="16" height="16" /></a>
+                                    <a href="{{ route('products.edit', $product) }}" class="icon-btn" title="Editar" aria-label="Editar {{ $product->fullName() }}"><x-icon name="pencil" width="16" height="16" /></a>
+                                    <a href="{{ route('products.show', $product) }}" class="icon-btn" title="Abrir" aria-label="Abrir {{ $product->fullName() }}"><x-icon name="chevron-right" width="16" height="16" /></a>
                                 </div>
                             </td>
                         </tr>

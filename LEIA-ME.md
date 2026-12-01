@@ -261,3 +261,16 @@ app/Services/Payments/MercadoPago.php      conversa com a API do Mercado Pago
 app/Services/Payments/PixService.php       Pix das parcelas na área do cliente
 app/Services/Payments/SubscriptionService.php  assinatura das lojas
 ```
+
+## Grade de tamanho e cor
+
+Para roupa, calçado e tudo o que tem tamanho ou cor.
+
+- **Cadastrar**: em Produtos > Novo produto, ligue "Este produto tem tamanhos ou cores", escolha os tamanhos (há atalhos como P M G GG e 36 ao 44), digite as cores se tiver e preencha a quantidade de cada combinação. Cada combinação vira um item com estoque, código de barras e etiqueta próprios.
+- **Ver a grade**: na página de qualquer tamanho aparece o quadro "Tamanhos e cores" com o estoque de cada combinação (zerados ficam tracejados, os que estão no mínimo ficam amarelos). Clique num número para abrir aquele item.
+- **Acrescentar tamanho ou cor**: botão "Tamanho ou cor" no mesmo quadro. Um produto comum também pode virar grade por ali.
+- **Mudar preço de todos**: edite qualquer item da grade e deixe marcado "Aplicar ... aos outros itens da grade" (o estoque de cada um não muda).
+- **Venda e troca**: cada tamanho aparece separado ("Vestido · M · Preto") e o estoque baixa só dele.
+- **Etiquetas**: o botão Etiquetas na página do produto já traz a grade inteira, com a quantidade de cada tamanho. Na etiqueta, o tamanho/cor sai em destaque (fundo preto) antes do nome, e nunca é cortado.
+- **Loja online**: a grade aparece como um produto só, com os tamanhos no cartão (esgotados riscados). Na página do produto o cliente escolhe cor e tamanho; o que não tem estoque fica desativado. O pedido no WhatsApp sai com o tamanho e a cor.
+- **Fotos**: ficam no primeiro item cadastrado e aparecem em todos os tamanhos.

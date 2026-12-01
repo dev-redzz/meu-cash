@@ -35,7 +35,7 @@
                             <a href="{{ route('customers.show', $customer) }}" class="fw-semibold">{{ $customer->name }}</a>
                             @if ($customer->document)<div class="small text-muted-2">{{ $customer->document }}</div>@endif
                         </td>
-                        <td>{{ $customer->whatsapp ?: $customer->phone ?: '—' }}</td>
+                        <td>{{ ($customer->whatsapp ?: $customer->phone) ? phone_br($customer->whatsapp ?: $customer->phone) : '—' }}</td>
                         <td>{{ $customer->city ?: '—' }}</td>
                         <td class="num {{ $customer->open_amount > 0 ? 'text-negative fw-semibold' : 'text-muted-2' }}">{{ money($customer->open_amount) }}</td>
                     </tr>

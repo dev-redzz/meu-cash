@@ -23,6 +23,32 @@ class ProductRequest extends MoneyRequest
         $digits['origin'] = $this->filled('origin') ? $this->input('origin') : 0;
         $digits['in_catalog'] = $this->has('in_catalog') ? $this->boolean('in_catalog') : true;
 
+        // Grade de tamanho e cor (só no cadastro): cada linha vira um produto. A quantidade total é a soma.
+        if (! $this->route('product') && $this->boolean('has_grade')) {
+            $grade = collect($this->input('grade', []))
+                ->filter(fn ($row) => is_array($row))
+                ->map(fn ($row) => [
+                    'size' => filled($row['size'] ?? null) ? trim((string) $row['size']) : null,
+                    'color' => filled($row['color'] ?? null) ? trim((string) $row['color']) : null,
+                    'quantity' => (int) ($row['quantity'] ?? 0),
+                ])
+                ->filter(fn ($row) => $row['size'] !== null || $row['color'] !== null)
+                ->unique(fn ($row) => mb_strtolower($row['size'].'|'.$row['color']))
+                ->values()
+                ->all();
+            $digits['grade'] = $grade;
+            $digits['quantity'] = array_sum(array_column($grade, 'quantity'));
+            $digits['barcode'] = null;
+        } else {
+            $digits['grade'] = null;
+        }
+
+        foreach (['size', 'color'] as $field) {
+            if ($this->has($field)) {
+                $digits[$field] = filled($this->input($field)) ? trim((string) $this->input($field)) : null;
+            }
+        }
+
         $this->merge($digits);
     }
 
@@ -54,6 +80,36 @@ class ProductRequest extends MoneyRequest
             'unit' => ['nullable', 'string', 'max:6'],
             'in_catalog' => ['nullable', 'boolean'],
             'description' => ['nullable', 'string', 'max:1500'],
+            'grade' => ['nullable', 'array', 'max:120'],
+            'grade.*.size' => ['nullable', 'string', 'max:20'],
+            'grade.*.color' => ['nullable', 'string', 'max:30'],
+            'grade.*.quantity' => ['integer', 'min:0', 'max:100000'],
+            'size' => ['nullable', 'string', 'max:20'],
+            'color' => ['nullable', 'string', 'max:30'],
+            'apply_to_grade' => ['nullable', 'boolean'],
+        ];
+    }
+
+    public function after(): array
+    {
+        return [
+            function (\Illuminate\Validation\Validator $validator) {
+                if (! $this->route('product') && $this->boolean('has_grade') && empty($this->input('grade'))) {
+                    $validator->errors()->add('grade', 'Informe pelo menos um tamanho ou uma cor para montar a grade.');
+                }
+
+                $product = $this->route('product');
+                if ($product instanceof \App\Models\Product && $product->isVariant()) {
+                    $same = $product->siblings()->get(['size', 'color'])->first(fn ($o) => mb_strtolower((string) $o->size) === mb_strtolower((string) $this->input('size'))
+                        && mb_strtolower((string) $o->color) === mb_strtolower((string) $this->input('color')));
+                    if ($same) {
+                        $validator->errors()->add('size', 'Já existe esse tamanho e cor nesta grade.');
+                    }
+                    if (blank($this->input('size')) && blank($this->input('color'))) {
+                        $validator->errors()->add('size', 'Informe o tamanho ou a cor deste item da grade.');
+                    }
+                }
+            },
         ];
     }
 
@@ -63,6 +119,7 @@ class ProductRequest extends MoneyRequest
             'ncm.regex' => 'O NCM tem 8 números (ex.: 8517.13.00).',
             'cest.regex' => 'O CEST tem 7 números.',
             'cfop.regex' => 'Use um CFOP de venda dentro do estado (começa com 5, ex.: 5102).',
+            'grade.max' => 'A grade pode ter no máximo 120 combinações de tamanho e cor.',
         ];
     }
 }

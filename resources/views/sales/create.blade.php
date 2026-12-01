@@ -22,7 +22,7 @@
                             <select name="customer_id" id="customer_id" class="form-select @error('customer_id') is-invalid @enderror" x-model="customer">
                                 <option value="">Consumidor final (sem cadastro)</option>
                                 @foreach ($customers as $customer)
-                                    <option value="{{ $customer->id }}" @selected((string) old('customer_id', $selectedCustomer) === (string) $customer->id)>{{ $customer->name }}{{ $customer->whatsapp ? ' · '.$customer->whatsapp : '' }}</option>
+                                    <option value="{{ $customer->id }}" @selected((string) old('customer_id', $selectedCustomer) === (string) $customer->id)>{{ $customer->name }}{{ $customer->whatsapp ? ' · '.phone_br($customer->whatsapp) : '' }}</option>
                                 @endforeach
                             </select>
                             @error('customer_id')<div class="invalid-feedback">{{ $message }}</div>@enderror

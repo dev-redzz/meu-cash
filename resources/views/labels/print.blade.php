@@ -43,6 +43,8 @@
         .store { font-size: {{ $fStore }}pt; text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.15; }
         /* line-clamp corta o nome de verdade: só com overflow, o Chrome deixa a linha sobrando vazar por cima das barras ao imprimir várias páginas. */
         .name { font-size: {{ $fName }}pt; font-weight: 700; line-height: 1.12; max-height: {{ $nameLines * 1.12 }}em; overflow: hidden; overflow-wrap: anywhere; flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: {{ $nameLines }}; line-clamp: {{ $nameLines }}; }
+        /* Tamanho/cor vem antes do nome e em destaque: mesmo com nome comprido cortado, ele sempre aparece. */
+        .vt { display: inline-block; background: #000; color: #fff; border-radius: .25em; padding: 0 .35em; margin-right: .35em; font-weight: 800; letter-spacing: .02em; }
         .price { font-size: {{ $fPrice }}pt; font-weight: 800; white-space: nowrap; letter-spacing: -.02em; line-height: 1; flex: none; }
         .price small { font-size: .55em; font-weight: 700; letter-spacing: 0; margin-right: .1em; }
         .code { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
@@ -90,11 +92,11 @@
                         <div class="label">
                             <div class="top">
                                 <div class="info">
-                                    @if ($showStore)<div class="store">{{ $store }}</div>@else<div class="name">{{ $p->fullName() }}</div>@endif
+                                    @if ($showStore)<div class="store">{{ $store }}</div>@else<div class="name">@if ($p->variantLabel())<span class="vt">{{ $p->variantLabel() }}</span>@endif{{ $p->baseName() }}</div>@endif
                                 </div>
                                 @if ($showPrice)<div class="price"><small>R$</small>{{ number_format((float) $p->sale_price, 2, ',', '.') }}</div>@endif
                             </div>
-                            @if ($showStore)<div class="name">{{ $p->fullName() }}</div>@endif
+                            @if ($showStore)<div class="name">@if ($p->variantLabel())<span class="vt">{{ $p->variantLabel() }}</span>@endif{{ $p->baseName() }}</div>@endif
                             <div class="code">
                                 <div class="barcode" style="width: {{ $label['width'] }}mm">{!! str_replace('class="barcode"', 'width="100%" height="100%"', $label['svg']) !!}</div>
                                 <div class="digits">{{ $p->barcode }}</div>

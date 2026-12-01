@@ -11,7 +11,7 @@
         <a href="{{ route('sales.create', ['product_id' => $product->id]) }}" class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="cart" width="16" height="16" /></span>Vender</a>
     @endif
     <button type="button" class="btn btn-cta btn-cta-light" data-bs-toggle="modal" data-bs-target="#restockModal"><span class="btn-cta-icon"><x-icon name="box" width="16" height="16" /></span>Repor estoque</button>
-    <a href="{{ route('labels.index', ['ids' => $product->id]) }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="barcode" width="16" height="16" /></span>Etiquetas</a>
+    <a href="{{ route('labels.index', ['ids' => $product->isVariant() ? $grade->pluck('id')->join(',') : $product->id]) }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="barcode" width="16" height="16" /></span>Etiquetas</a>
     <a href="{{ route('products.edit', $product) }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="pencil" width="16" height="16" /></span>Editar</a>
     @can('admin')
         <form method="POST" action="{{ route('products.destroy', $product) }}" data-confirm="Excluir este produto e suas despesas?">
@@ -22,7 +22,7 @@
 @endsection
 
 @php
-    $photos = $product->photoUrls();
+    $photos = $product->displayPhotoUrls();
     $profit = $product->expectedProfit();
     $margin = $product->totalInvested() > 0 ? $profit / $product->totalInvested() * 100 : null;
     $sold = max(0, $product->initial_quantity - $product->quantity);
@@ -85,6 +85,12 @@
         </div>
 
         <dl class="spec-grid">
+            @if ($product->size || $product->color)
+                {{-- Com tamanho e cor são 9 quadros: a grade de 3 colunas fecha certinho. --}}
+                <div><dt>Tamanho</dt><dd>{{ $product->size ?: '—' }}</dd></div>
+                <div><dt>Cor</dt><dd>{{ $product->color ?: '—' }}</dd></div>
+                <div><dt>Estoque mínimo</dt><dd>{{ $product->min_stock ?? '—' }}</dd></div>
+            @endif
             <div><dt>Marca</dt><dd>{{ $product->brand ?: '—' }}</dd></div>
             <div><dt>Modelo</dt><dd>{{ $product->model ?: '—' }}</dd></div>
             <div><dt>Código de barras</dt><dd>{{ $product->barcode ?: '—' }}</dd></div>
@@ -101,6 +107,8 @@
         @endif
     </div>
 </section>
+
+@include('products._grade')
 
 <div class="row g-3 mb-3">
     <div class="col-6 col-xl-3"><x-stat label="Total investido" icon="arrow-out" accent="amber" :value="money($product->totalInvested())" :hint="'Compra '.money((float) $product->purchase_price * max(1, $product->initial_quantity)).' + despesas '.money($product->expenses_total)" /></div>

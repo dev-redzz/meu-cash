@@ -78,6 +78,11 @@ class SaleRequest extends MoneyRequest
                 if ($total - (float) $this->input('down_payment', 0) > 0.009 && blank($this->input('first_due_date'))) {
                     $validator->errors()->add('first_due_date', 'Informe o vencimento da primeira parcela.');
                 }
+
+                // Fiado sem cliente: as parcelas ficariam sem ninguém para cobrar.
+                if ($total - (float) $this->input('down_payment', 0) > 0.009 && blank($this->input('customer_id'))) {
+                    $validator->errors()->add('customer_id', 'Para vender parcelado, escolha o cliente que vai pagar as parcelas.');
+                }
             },
         ];
     }

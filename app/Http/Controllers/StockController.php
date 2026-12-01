@@ -17,9 +17,13 @@ class StockController extends Controller
 
         $products = Product::with('category')->filter($filters)
             ->when(empty($filters['status']), fn ($q) => $q->where('status', '!=', ProductStatus::Cancelado->value))
-            ->orderByRaw("CASE status WHEN 'disponivel' THEN 1 WHEN 'reservado' THEN 2 WHEN 'manutencao' THEN 3 WHEN 'vendido' THEN 4 ELSE 5 END")
-            ->orderBy('name')
-            ->get();
+            ->get()
+            // Status, nome e, dentro da grade, cor e tamanho em ordem (P, M, G... e 36, 38, 40...).
+            ->sortBy(fn (Product $p) => [
+                match ($p->status) { ProductStatus::Disponivel => 1, ProductStatus::Reservado => 2, ProductStatus::Manutencao => 3, ProductStatus::Vendido => 4, default => 5 },
+                mb_strtolower($p->name), mb_strtolower((string) $p->color), Product::sizeRank($p->size),
+            ])
+            ->values();
 
         $byStatus = [];
         foreach (ProductStatus::cases() as $status) {

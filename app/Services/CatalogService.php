@@ -91,6 +91,98 @@ class CatalogService
             ->values();
     }
 
+    /**
+     * Itens da vitrine: produto comum é um item; a grade (tamanhos/cores) vira um item só,
+     * com as combinações em "variants" (as esgotadas vão com estoque 0 para aparecerem riscadas).
+     *
+     * @param  callable(Product, int): string  $photoUrl
+     */
+    public function items(callable $photoUrl, int $newDays = 14): Collection
+    {
+        $sellable = $this->products();
+        $newSince = now()->subDays($newDays);
+        $groups = $sellable->pluck('variant_group')->filter()->unique()->values();
+        $members = $groups->isEmpty() ? collect() : Product::whereIn('variant_group', $groups)
+            ->where('in_catalog', true)
+            ->where('status', '!=', \App\Enums\ProductStatus::Cancelado->value)
+            ->get()
+            ->groupBy('variant_group');
+        $available = $sellable->keyBy('id');
+
+        $photos = function (Collection $products) use ($photoUrl) {
+            $seen = [];
+            $out = [];
+            foreach ($products as $p) {
+                foreach (array_values($p->photos ?? []) as $i => $path) {
+                    if (! isset($seen[$path]) && count($out) < 8) {
+                        $seen[$path] = true;
+                        $out[] = $photoUrl($p, $i);
+                    }
+                }
+            }
+
+            return $out;
+        };
+
+        $items = collect();
+        $done = [];
+        foreach ($sellable as $product) {
+            if (! $product->variant_group) {
+                $items->push([
+                    'id' => $product->id,
+                    'name' => $product->fullName(),
+                    'brand' => $product->brand,
+                    'category' => $product->category?->name,
+                    'price' => (float) $product->sale_price,
+                    'max_price' => (float) $product->sale_price,
+                    'stock' => (int) $product->quantity,
+                    'description' => $product->description,
+                    'new' => $product->created_at?->gte($newSince) ?? false,
+                    'photos' => $photos(collect([$product])),
+                    'variants' => [],
+                    'sizes' => [],
+                    'colors' => [],
+                ]);
+
+                continue;
+            }
+
+            if (isset($done[$product->variant_group])) {
+                continue;
+            }
+            $done[$product->variant_group] = true;
+
+            $all = Product::sortVariants($members->get($product->variant_group, collect([$product])));
+            $inStock = $all->filter(fn (Product $p) => $available->has($p->id));
+            // Fotos: primeiro as dos que têm estoque, depois as outras (a foto pode estar num tamanho esgotado).
+            $ordered = $inStock->concat($all->reject(fn (Product $p) => $available->has($p->id)));
+
+            $items->push([
+                'id' => $inStock->first()->id,
+                'name' => $product->baseName(),
+                'brand' => $product->brand,
+                'category' => $product->category?->name,
+                'price' => (float) $inStock->min('sale_price'),
+                'max_price' => (float) $inStock->max('sale_price'),
+                'stock' => (int) $inStock->sum('quantity'),
+                'description' => $all->pluck('description')->first(fn ($d) => filled($d)),
+                'new' => $all->contains(fn (Product $p) => $p->created_at?->gte($newSince)),
+                'photos' => $photos($ordered),
+                'variants' => $all->map(fn (Product $p) => [
+                    'id' => $p->id,
+                    'size' => $p->size,
+                    'color' => $p->color,
+                    'price' => (float) $p->sale_price,
+                    'stock' => $available->has($p->id) ? (int) $p->quantity : 0,
+                ])->values()->all(),
+                'sizes' => Product::sortSizes($all->pluck('size')),
+                'colors' => $all->pluck('color')->filter()->unique(fn ($c) => mb_strtolower($c))->values()->all(),
+            ]);
+        }
+
+        return $items;
+    }
+
     public function whatsappNumber(?string $raw): ?string
     {
         $digits = preg_replace('/\D/', '', (string) $raw);

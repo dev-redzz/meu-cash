@@ -22,22 +22,11 @@ class CatalogController extends Controller
             abort_unless(Setting::get('catalog_enabled', '0') === '1', 404);
 
             $settings = $catalog->settings();
-            $newSince = now()->subDays(14);
-
-            $products = $catalog->products()->map(fn (Product $p) => [
-                'id' => $p->id,
-                'name' => $p->fullName(),
-                'brand' => $p->brand,
-                'category' => $p->category?->name,
-                'price' => (float) $p->sale_price,
-                'stock' => (int) $p->quantity,
-                'description' => $p->description,
-                'new' => $p->created_at?->gte($newSince) ?? false,
-                'photos' => collect($p->photos ?? [])->keys()->map(fn ($i) => route('catalog.photo', [$slug, $p->id, $i]))->all(),
-            ])->values();
+            $products = $catalog->items(fn (Product $p, int $i) => route('catalog.photo', [$slug, $p->id, $i]))->values();
 
             // Link direto de um produto (?p=12): a prévia no WhatsApp mostra a foto e o preço dele.
-            $shared = $products->firstWhere('id', (int) $request->query('p'));
+            $wanted = (int) $request->query('p');
+            $shared = $products->first(fn ($p) => $p['id'] === $wanted || collect($p['variants'])->contains('id', $wanted));
 
             return response(view('catalog.show', [
                 'company' => $company,
@@ -67,7 +56,8 @@ class CatalogController extends Controller
 
         return tenant()->run($company, function () use ($product, $index) {
             abort_unless(Setting::get('catalog_enabled', '0') === '1', 404);
-            $item = Product::sellable()->where('in_catalog', true)->findOrFail($product);
+            // Qualquer produto do catálogo (a foto da grade pode estar num tamanho que esgotou).
+            $item = Product::where('in_catalog', true)->where('status', '!=', \App\Enums\ProductStatus::Cancelado->value)->findOrFail($product);
 
             return $this->file(($item->photos ?? [])[$index] ?? null);
         });

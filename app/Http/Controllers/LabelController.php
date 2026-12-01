@@ -36,7 +36,8 @@ class LabelController extends Controller
         $selected = collect(explode(',', (string) $request->query('ids')))->filter(fn ($id) => ctype_digit($id))->map(fn ($id) => (int) $id)->all();
 
         return view('labels.index', [
-            'products' => Product::orderBy('name')->limit(1000)->get(['id', 'name', 'model', 'barcode', 'sale_price', 'quantity', 'status']),
+            'products' => Product::orderBy('name')->limit(1000)->get(['id', 'name', 'model', 'size', 'color', 'variant_group', 'barcode', 'sale_price', 'quantity', 'status'])
+                ->sortBy(fn (Product $p) => [mb_strtolower($p->name), mb_strtolower((string) $p->color), Product::sizeRank($p->size)])->values(),
             'selected' => $selected,
             'layouts' => self::LAYOUTS,
             'layout' => $this->savedLayout(),

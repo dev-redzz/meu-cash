@@ -5,8 +5,22 @@
     var dataEl = document.getElementById('shop-data');
     if (!dataEl) return;
     var SHOP = JSON.parse(dataEl.textContent);
-    var byId = {};
-    SHOP.products.forEach(function (p) { byId[p.id] = p; });
+    var byId = {};    // item da vitrine (pelo id dele ou de qualquer tamanho/cor da grade)
+    var units = {};   // o que vai para a sacola: produto comum ou um tamanho/cor específico
+    var vlabel = function (v) { return [v.size, v.color].filter(Boolean).join(' · '); };
+    SHOP.products.forEach(function (p) {
+        byId[p.id] = p;
+        if (!p.variants.length) {
+            units[p.id] = { id: p.id, item: p, name: p.name, variant: '', price: p.price, stock: p.stock };
+            return;
+        }
+        p.variants.forEach(function (v) {
+            byId[v.id] = p;
+            if (v.stock > 0) units[v.id] = { id: v.id, item: p, name: p.name, variant: vlabel(v), price: v.price, stock: v.stock };
+        });
+    });
+    var unitIds = function (p) { return p.variants.length ? p.variants.map(function (v) { return String(v.id); }) : [String(p.id)]; };
+    var fullName = function (u) { return u.variant ? u.name + ' (' + u.variant + ')' : u.name; };
 
     var $ = function (sel, root) { return (root || document).querySelector(sel); };
     var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
@@ -53,13 +67,14 @@
     /* ---------- Sacola ---------- */
     var cart = store.get('-cart', {});
     Object.keys(cart).forEach(function (id) {
-        var p = byId[id];
-        var q = Math.min(parseInt(cart[id], 10) || 0, p ? p.stock : 0);
+        var u = units[id];
+        var q = Math.min(parseInt(cart[id], 10) || 0, u ? u.stock : 0);
         if (q > 0) cart[id] = q; else delete cart[id];
     });
 
     var count = function () { return Object.keys(cart).reduce(function (s, id) { return s + cart[id]; }, 0); };
-    var total = function () { return Object.keys(cart).reduce(function (s, id) { return s + cart[id] * byId[id].price; }, 0); };
+    var total = function () { return Object.keys(cart).reduce(function (s, id) { return s + cart[id] * units[id].price; }, 0); };
+    var inCartOf = function (p) { return unitIds(p).reduce(function (s, id) { return s + (cart[id] || 0); }, 0); };
 
     var thumb = function (p, cls) {
         return p.photos.length
@@ -79,13 +94,16 @@
         if (bagBtn) bagBtn.textContent = n ? 'Abrir sacola, ' + plural(n, 'item', 'itens') : 'Abrir sacola, vazia';
 
         $('[data-shop-lines]').innerHTML = ids.map(function (id) {
-            var p = byId[id];
-            return '<li class="shop-line">' + thumb(p, 'shop-line-img') +
-                '<div class="shop-line-info"><p class="shop-line-name">' + esc(p.name) + '</p><p class="shop-line-price">' + money(p.price * cart[id]) + '</p></div>' +
-                '<div class="shop-qty" role="group" aria-label="Quantidade de ' + esc(p.name) + '">' +
-                    '<button type="button" data-shop-dec="' + id + '" aria-label="' + (cart[id] === 1 ? 'Remover ' + esc(p.name) : 'Diminuir') + '">' + icon(cart[id] === 1 ? ICONS.trash : ICONS.minus, 16) + '</button>' +
+            var u = units[id];
+            var label = esc(fullName(u));
+            return '<li class="shop-line">' + thumb(u.item, 'shop-line-img') +
+                '<div class="shop-line-info"><p class="shop-line-name">' + esc(u.name) + '</p>' +
+                    (u.variant ? '<span class="shop-line-variant">' + esc(u.variant) + '</span>' : '') +
+                    '<p class="shop-line-price">' + money(u.price * cart[id]) + '</p></div>' +
+                '<div class="shop-qty" role="group" aria-label="Quantidade de ' + label + '">' +
+                    '<button type="button" data-shop-dec="' + id + '" aria-label="' + (cart[id] === 1 ? 'Remover ' + label : 'Diminuir') + '">' + icon(cart[id] === 1 ? ICONS.trash : ICONS.minus, 16) + '</button>' +
                     '<span aria-live="polite">' + cart[id] + '</span>' +
-                    '<button type="button" data-shop-inc="' + id + '" aria-label="Aumentar"' + (cart[id] >= p.stock ? ' disabled' : '') + '>' + icon(ICONS.plus, 16) + '</button>' +
+                    '<button type="button" data-shop-inc="' + id + '" aria-label="Aumentar"' + (cart[id] >= u.stock ? ' disabled' : '') + '>' + icon(ICONS.plus, 16) + '</button>' +
                 '</div></li>';
         }).join('');
 
@@ -94,29 +112,31 @@
         $('[data-shop-cart-foot]').hidden = ids.length === 0;
 
         $$('.shop-card').forEach(function (card) {
-            var id = card.getAttribute('data-id');
+            var p = byId[card.getAttribute('data-id')];
             var btn = $('.shop-quick', card);
-            var full = (cart[id] || 0) >= byId[id].stock;
-            card.classList.toggle('in-cart', !!cart[id]);
+            var n = inCartOf(p);
+            var full = n >= p.stock;
+            card.classList.toggle('in-cart', n > 0);
             btn.disabled = full;
-            btn.innerHTML = cart[id] ? '<span class="shop-quick-n">' + cart[id] + '</span>' : icon(ICONS.plus);
-            btn.setAttribute('aria-label', full ? byId[id].name + ': todas as unidades já estão na sacola' : 'Adicionar ' + byId[id].name + ' à sacola' + (cart[id] ? ' (' + cart[id] + ' na sacola)' : ''));
+            btn.innerHTML = n ? '<span class="shop-quick-n">' + n + '</span>' : icon(ICONS.plus);
+            var what = p.variants.length ? 'Escolher tamanho de ' + p.name : 'Adicionar ' + p.name + ' à sacola';
+            btn.setAttribute('aria-label', full ? p.name + ': todas as unidades já estão na sacola' : what + (n ? ' (' + n + ' na sacola)' : ''));
         });
     };
 
     var change = function (id, delta, quiet) {
-        var p = byId[id];
-        if (!p) return false;
+        var u = units[id];
+        if (!u) return false;
         var before = cart[id] || 0;
-        var q = Math.max(0, Math.min(before + delta, p.stock));
+        var q = Math.max(0, Math.min(before + delta, u.stock));
         if (q === before) {
-            if (delta > 0) toast('Só temos ' + plural(p.stock, 'unidade', 'unidades') + ' de ' + p.name + '.');
+            if (delta > 0) toast('Só temos ' + plural(u.stock, 'unidade', 'unidades') + ' de ' + fullName(u) + '.');
             return false;
         }
         if (q === 0) delete cart[id]; else cart[id] = q;
         store.set('-cart', cart);
         renderCart();
-        if (!quiet) toast(delta > 0 ? p.name + ' na sacola.' : (q === 0 ? p.name + ' removido da sacola.' : 'Quantidade atualizada.'));
+        if (!quiet) toast(delta > 0 ? fullName(u) + ' na sacola.' : (q === 0 ? fullName(u) + ' removido da sacola.' : 'Quantidade atualizada.'));
         return true;
     };
 
@@ -189,12 +209,54 @@
     var current = null;
     var photoIndex = 0;
     var pick = 1;
+    var sel = { size: null, color: null };
+
+    var same = function (a, b) { return String(a || '').toLowerCase() === String(b || '').toLowerCase(); };
+    /* Tamanho/cor escolhidos: devolve a combinação (ou null se ainda falta escolher). */
+    var chosen = function (p) {
+        if (!p.variants.length) return units[p.id];
+        if (p.sizes.length && !sel.size) return null;
+        if (p.colors.length && !sel.color) return null;
+        var v = p.variants.filter(function (x) { return (!p.sizes.length || same(x.size, sel.size)) && (!p.colors.length || same(x.color, sel.color)); })[0];
+        return v ? (units[v.id] || { id: v.id, item: p, name: p.name, variant: vlabel(v), price: v.price, stock: 0 }) : null;
+    };
+    var hasStock = function (p, size, color) {
+        return p.variants.some(function (v) { return v.stock > 0 && (size === null || same(v.size, size)) && (color === null || same(v.color, color)); });
+    };
+    var variantPicker = function (p) {
+        if (!p.variants.length) return '';
+        var html = '';
+        if (p.colors.length) {
+            html += '<fieldset class="shop-variant"><legend>Cor' + (sel.color ? ': <span>' + esc(sel.color) + '</span>' : '') + '</legend><div class="shop-options">' +
+                p.colors.map(function (c) {
+                    var ok = hasStock(p, null, c);
+                    return '<button type="button" class="shop-option" data-shop-color="' + esc(c) + '" aria-pressed="' + (same(sel.color, c) ? 'true' : 'false') + '"' + (ok ? '' : ' disabled aria-label="' + esc(c) + ', esgotado"') + '>' + esc(c) + '</button>';
+                }).join('') + '</div></fieldset>';
+        }
+        if (p.sizes.length) {
+            html += '<fieldset class="shop-variant"><legend>Tamanho' + (sel.size ? ': <span>' + esc(sel.size) + '</span>' : '') + '</legend><div class="shop-options">' +
+                p.sizes.map(function (sz) {
+                    var ok = hasStock(p, sz, p.colors.length && sel.color ? sel.color : null);
+                    return '<button type="button" class="shop-option" data-shop-size="' + esc(sz) + '" aria-pressed="' + (same(sel.size, sz) ? 'true' : 'false') + '"' + (ok ? '' : ' disabled aria-label="' + esc(sz) + ', esgotado' + (sel.color ? ' nesta cor' : '') + '"') + '>' + esc(sz) + '</button>';
+                }).join('') + '</div></fieldset>';
+        }
+        return html;
+    };
+    var missing = function (p) {
+        if (p.colors.length && !sel.color) return 'Escolha a cor';
+        if (p.sizes.length && !sel.size) return 'Escolha o tamanho';
+        return '';
+    };
 
     var renderProduct = function () {
         var p = current;
-        var inCart = cart[p.id] || 0;
-        var left = p.stock - inCart;
+        var u = chosen(p);
+        var stock = u ? u.stock : p.stock;
+        var inCart = u ? (cart[u.id] || 0) : inCartOf(p);
+        var left = stock - inCart;
+        var need = missing(p);
         pick = Math.max(1, Math.min(pick, Math.max(1, left)));
+        var priceText = u ? money(u.price) : (p.max_price > p.price ? '<small>a partir de</small> ' + money(p.price) : money(p.price));
 
         var gallery = p.photos.length
             ? '<div class="shop-gallery-main"><img src="' + esc(p.photos[photoIndex]) + '" alt="' + esc(p.name) + (p.photos.length > 1 ? ', foto ' + (photoIndex + 1) + ' de ' + p.photos.length : '') + '">' +
@@ -209,24 +271,29 @@
                     : '')
             : '<div class="shop-gallery-main"><span class="shop-noimg" aria-hidden="true">' + esc(p.name.charAt(0).toUpperCase()) + '</span></div>';
 
-        var stockLine = p.stock === 1 ? 'Última unidade' : (SHOP.showStock ? plural(p.stock, 'unidade disponível', 'unidades disponíveis') : 'Disponível');
+        var stockLine = u && u.stock === 0 ? 'Esgotado nesta combinação'
+            : (stock === 1 ? 'Última unidade' : (SHOP.showStock ? plural(stock, 'unidade disponível', 'unidades disponíveis') : 'Disponível'));
+        var addLabel = need || (u && u.stock === 0 ? 'Esgotado' : (left <= 0 ? 'Tudo na sacola' : 'Adicionar à sacola'));
+        var canAdd = !need && u && left > 0;
 
         $('[data-shop-product-body]').innerHTML =
             '<div class="shop-gallery">' + gallery + '</div>' +
             '<div class="shop-product-info">' +
                 (p.category ? '<p class="shop-card-cat">' + esc(p.category) + '</p>' : '') +
                 '<h2 id="shop-product-title" class="shop-product-name" tabindex="-1">' + esc(p.name) + '</h2>' +
-                '<p class="shop-product-price">' + money(p.price) + '</p>' +
-                '<p class="shop-product-stock' + (p.stock === 1 ? ' is-last' : '') + '">' + stockLine + (inCart ? ' · ' + inCart + ' na sua sacola' : '') + '</p>' +
+                '<p class="shop-product-price">' + priceText + '</p>' +
+                '<p class="shop-product-stock' + (stock === 1 ? ' is-last' : '') + '" aria-live="polite">' + (need ? (p.variants.length > 1 ? plural(p.variants.filter(function (v) { return v.stock > 0; }).length, 'opção disponível', 'opções disponíveis') : 'Disponível') : stockLine) + (inCart ? ' · ' + inCart + ' na sua sacola' : '') + '</p>' +
+                variantPicker(p) +
                 (p.description ? '<div class="shop-product-desc">' + esc(p.description) + '</div>' : '') +
                 '<div class="shop-product-buy">' +
                     '<div class="shop-qty is-lg" role="group" aria-label="Quantidade">' +
-                        '<button type="button" data-shop-pick="-1" aria-label="Diminuir quantidade"' + (pick <= 1 ? ' disabled' : '') + '>' + icon(ICONS.minus, 18) + '</button>' +
+                        '<button type="button" data-shop-pick="-1" aria-label="Diminuir quantidade"' + (pick <= 1 || !canAdd ? ' disabled' : '') + '>' + icon(ICONS.minus, 18) + '</button>' +
                         '<span aria-live="polite">' + pick + '</span>' +
-                        '<button type="button" data-shop-pick="1" aria-label="Aumentar quantidade"' + (pick >= left ? ' disabled' : '') + '>' + icon(ICONS.plus, 18) + '</button>' +
+                        '<button type="button" data-shop-pick="1" aria-label="Aumentar quantidade"' + (pick >= left || !canAdd ? ' disabled' : '') + '>' + icon(ICONS.plus, 18) + '</button>' +
                     '</div>' +
-                    '<button type="button" class="shop-btn shop-btn-accent" data-shop-add-picked' + (left <= 0 ? ' disabled' : '') + '>' + (left <= 0 ? 'Tudo na sacola' : 'Adicionar à sacola') + '</button>' +
+                    '<button type="button" class="shop-btn shop-btn-accent" data-shop-add-picked' + (canAdd ? '' : ' aria-disabled="true"') + '>' + addLabel + '</button>' +
                 '</div>' +
+                (need ? '<p class="shop-variant-hint" data-shop-need>' + need + ' para adicionar à sacola.</p>' : '') +
                 (SHOP.whatsapp ? '<button type="button" class="shop-btn shop-btn-outline" data-shop-ask>' + icon(ICONS.wa, 18) + 'Perguntar sobre este produto</button>' : '') +
                 '<button type="button" class="shop-link" data-shop-share>' + icon(ICONS.share, 16) + 'Compartilhar</button>' +
                 facts() + related(p) +
@@ -262,6 +329,15 @@
         if (!p) return;
         var wasOpen = productDialog.open;
         current = p; photoIndex = 0; pick = 1;
+        // Link de um tamanho/cor específico já abre com ele escolhido; opção única já vem marcada.
+        var direct = p.variants.filter(function (v) { return String(v.id) === String(id) && String(id) !== String(p.id); })[0];
+        sel = { size: direct ? direct.size : null, color: direct ? direct.color : null };
+        var openSizes = p.sizes.filter(function (sz) { return hasStock(p, sz, null); });
+        var openColors = p.colors.filter(function (c) { return hasStock(p, null, c); });
+        if (!sel.size && p.sizes.length === 1) sel.size = p.sizes[0];
+        if (!sel.color && p.colors.length === 1) sel.color = p.colors[0];
+        if (!sel.color && openColors.length === 1 && p.colors.length) sel.color = openColors[0];
+        if (!sel.size && openSizes.length === 1 && p.sizes.length && (!p.colors.length || sel.color)) sel.size = hasStock(p, openSizes[0], sel.color) ? openSizes[0] : null;
         renderProduct();
         openDialog(productDialog);
         $$('.shop-product-in, .shop-product-info', productDialog).forEach(function (el) { el.scrollTop = 0; });
@@ -301,7 +377,7 @@
         }
 
         var lines = ['*Pedido pela loja online*', SHOP.store, ''];
-        Object.keys(cart).forEach(function (id) { lines.push(cart[id] + 'x ' + byId[id].name + ' — ' + money(byId[id].price * cart[id]).replace('\u00a0', ' ')); });
+        Object.keys(cart).forEach(function (id) { var u = units[id]; lines.push(cart[id] + 'x ' + fullName(u) + ' — ' + money(u.price * cart[id]).replace('\u00a0', ' ')); });
         lines.push('', '*Total: ' + money(total()).replace('\u00a0', ' ') + '*', '');
         if (field('shop-name')) lines.push('Nome: ' + field('shop-name'));
         if (receive()) lines.push('Receber: ' + receive() + (receive() === 'Entrega' ? ' — ' + address : ''));
@@ -323,7 +399,7 @@
 
     /* ---------- Eventos ---------- */
     document.addEventListener('click', function (e) {
-        var t = e.target.closest('[data-shop-add],[data-shop-inc],[data-shop-dec],[data-shop-open],[data-shop-close],[data-shop-cat],[data-shop-detail],[data-shop-send],[data-shop-photo],[data-shop-pick],[data-shop-add-picked],[data-shop-ask],[data-shop-share],[data-shop-reset]');
+        var t = e.target.closest('[data-shop-add],[data-shop-inc],[data-shop-dec],[data-shop-open],[data-shop-close],[data-shop-cat],[data-shop-detail],[data-shop-send],[data-shop-photo],[data-shop-pick],[data-shop-add-picked],[data-shop-ask],[data-shop-share],[data-shop-reset],[data-shop-size],[data-shop-color]');
         if (!t) return;
 
         if (t.hasAttribute('data-shop-detail')) {
@@ -365,13 +441,37 @@
             renderProduct();
             var pickBtn = $('[data-shop-pick="' + dir + '"]');
             (pickBtn && !pickBtn.disabled ? pickBtn : $('[data-shop-add-picked]')).focus();
+        } else if (t.hasAttribute('data-shop-size') || t.hasAttribute('data-shop-color')) {
+            var isSize = t.hasAttribute('data-shop-size');
+            var val = t.getAttribute(isSize ? 'data-shop-size' : 'data-shop-color');
+            if (isSize) sel.size = val;
+            else {
+                sel.color = val;
+                // Trocou a cor e o tamanho escolhido não existe nela: desmarca o tamanho.
+                if (sel.size && !hasStock(current, sel.size, val)) sel.size = null;
+            }
+            pick = 1;
+            renderProduct();
+            var again2 = $('[data-shop-' + (isSize ? 'size' : 'color') + '="' + val.replace(/"/g, '\\"') + '"]');
+            if (again2) again2.focus();
         } else if (t.hasAttribute('data-shop-add-picked')) {
-            if (change(current.id, pick, true)) {
-                toast(plural(pick, 'unidade', 'unidades') + ' de ' + current.name + ' na sacola.');
+            var u = chosen(current);
+            if (!u || missing(current)) {
+                var hint = $('[data-shop-need]');
+                if (hint) { hint.classList.add('is-warn'); }
+                var firstOpt = $('.shop-variant .shop-option:not(:disabled)');
+                if (firstOpt) firstOpt.focus();
+                toast(missing(current) + '.');
+                return;
+            }
+            if (change(u.id, pick, true)) {
+                toast(plural(pick, 'unidade', 'unidades') + ' de ' + fullName(u) + ' na sacola.');
                 closeDialog(productDialog);
             }
         } else if (t.hasAttribute('data-shop-ask')) {
-            var msg = 'Olá! Tenho interesse neste produto da loja ' + SHOP.store + ':\n\n' + current.name + ' — ' + money(current.price).replace('\u00a0', ' ') + '\n' + productUrl(current);
+            var cu = chosen(current);
+            var asked = cu ? fullName(cu) : current.name;
+            var msg = 'Olá! Tenho interesse neste produto da loja ' + SHOP.store + ':\n\n' + asked + ' — ' + money(cu ? cu.price : current.price).replace('\u00a0', ' ') + '\n' + productUrl(current);
             window.open('https://wa.me/' + SHOP.whatsapp + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
         } else if (t.hasAttribute('data-shop-share')) {
             share();

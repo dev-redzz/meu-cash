@@ -21,7 +21,7 @@
                         <a href="{{ route('customers.show', $customer) }}" class="list-row list-link">
                             <div class="min-w-0">
                                 <div class="fw-semibold text-truncate">{{ $customer->name }}</div>
-                                <div class="small text-muted-2">{{ $customer->whatsapp ?: ($customer->phone ?: 'Sem telefone') }}</div>
+                                <div class="small text-muted-2">{{ ($customer->whatsapp ?: $customer->phone) ? phone_br($customer->whatsapp ?: $customer->phone) : 'Sem telefone' }}</div>
                             </div>
                             <x-icon name="chevron-right" width="16" height="16" class="text-muted-2" />
                         </a>

@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="{{ asset('css/catalog.css') }}?v=4" rel="stylesheet">
+    <link href="{{ asset('css/catalog.css') }}?v=5" rel="stylesheet">
     <style>:root { --accent: {{ $settings['color'] }}; --on-accent: {{ $settings['on_color'] }}; }</style>
 </head>
 <body>
@@ -105,11 +105,27 @@
 
     <ul class="shop-grid" data-shop-grid>
         @foreach ($products as $index => $p)
-            <li class="shop-card" data-id="{{ $p['id'] }}" data-order="{{ $index }}" data-price="{{ $p['price'] }}" data-cat="{{ $p['category'] }}" data-search="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($p['name'].' '.$p['brand'].' '.$p['category'])) }}">
+            <li class="shop-card" data-id="{{ $p['id'] }}" data-order="{{ $index }}" data-price="{{ $p['price'] }}" data-cat="{{ $p['category'] }}" data-search="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($p['name'].' '.$p['brand'].' '.$p['category'].' '.implode(' ', $p['colors']).' '.implode(' ', $p['sizes']))) }}">
                 <div class="shop-card-body">
                     @if ($p['category'])<p class="shop-card-cat">{{ $p['category'] }}</p>@endif
                     <h3 class="shop-card-name"><a href="{{ route('catalog.show', $slug) }}?p={{ $p['id'] }}" data-shop-detail="{{ $p['id'] }}">{{ $p['name'] }}</a></h3>
-                    <p class="shop-card-price">{{ money($p['price']) }}</p>
+                    <p class="shop-card-price">@if ($p['max_price'] > $p['price'])<span class="shop-from">a partir de</span> @endif{{ money($p['price']) }}</p>
+                    @if ($p['variants'])
+                        @php
+                            $inStockSizes = collect($p['variants'])->where('stock', '>', 0)->pluck('size')->filter()->map(fn ($v) => mb_strtolower($v))->unique()->all();
+                            $colorCount = count($p['colors']);
+                        @endphp
+                        <p class="shop-card-sizes">
+                            @if ($p['sizes'])
+                                <span class="shop-sr">Tamanhos:</span>
+                                @foreach ($p['sizes'] as $size)
+                                    @php $has = in_array(mb_strtolower($size), $inStockSizes, true); @endphp
+                                    <span @class(['shop-size-mini', 'is-out' => ! $has])>{{ $size }}@unless ($has)<span class="shop-sr"> (esgotado)</span>@endunless</span>
+                                @endforeach
+                            @endif
+                            @if ($colorCount > 1)<span class="shop-colors-count">{{ $colorCount }} cores</span>@endif
+                        </p>
+                    @endif
                     @if ($settings['show_stock'])<p class="shop-card-stock">{{ $p['stock'] }} {{ $p['stock'] === 1 ? 'disponível' : 'disponíveis' }}</p>@endif
                 </div>
                 <div class="shop-card-top">
@@ -125,7 +141,7 @@
                             <span class="shop-badge">Novo</span>
                         @endif
                     </a>
-                    <button type="button" class="shop-quick" data-shop-add="{{ $p['id'] }}" aria-label="Adicionar {{ $p['name'] }} à sacola">
+                    <button type="button" class="shop-quick" @if ($p['variants']) data-shop-detail="{{ $p['id'] }}" data-shop-choose aria-label="Escolher tamanho de {{ $p['name'] }}" @else data-shop-add="{{ $p['id'] }}" aria-label="Adicionar {{ $p['name'] }} à sacola" @endif>
                         <x-icon name="plus" width="20" height="20" />
                     </button>
                 </div>
@@ -236,7 +252,7 @@
             @endif
             <div class="shop-field">
                 <label for="shop-note">Observação <span>(opcional)</span></label>
-                <input type="text" id="shop-note" maxlength="200" placeholder="Tamanho, cor, horário...">
+                <input type="text" id="shop-note" maxlength="200" placeholder="Horário, ponto de referência...">
             </div>
         </form>
     </div>
@@ -263,9 +279,9 @@
     'showStock' => $settings['show_stock'],
     'payments' => array_values($paymentLabels),
     'delivery' => $settings['delivery'],
-    'open' => $shared['id'] ?? null,
+    'open' => $shared ? (int) request()->query('p') : null,
     'products' => $products,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
-<script src="{{ asset('js/catalog.js') }}?v=4" defer></script>
+<script src="{{ asset('js/catalog.js') }}?v=5" defer></script>
 </body>
 </html>

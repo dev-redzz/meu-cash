@@ -24,7 +24,7 @@
                     <thead><tr><th>Produto</th><th class="num d-none d-sm-table-cell">Preço</th><th class="num d-none d-sm-table-cell">Estoque</th><th class="num">Etiquetas</th></tr></thead>
                     <tbody>
                         @forelse ($products as $product)
-                            @php $pre = in_array($product->id, $selected, true) ? max(1, min(100, $product->quantity)) : 0; @endphp
+                            @php $pre = in_array($product->id, $selected, true) ? ($product->variant_group && $product->quantity <= 0 ? 0 : max(1, min(100, $product->quantity))) : 0; @endphp
                             <tr data-label-row data-search="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($product->fullName().' '.$product->barcode)) }}" data-stock="{{ max(0, $product->quantity) }}">
                                 {{-- O nome quebra em linhas: nome comprido não pode empurrar o campo de quantidade para fora da tela. --}}
                                 <td class="wrap">

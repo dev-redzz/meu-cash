@@ -18,15 +18,70 @@
                     </div>
                     <div class="col-md-4"><x-input name="brand" label="Marca" :value="$product->brand" maxlength="100" list="brands" placeholder="Ex.: Apple" /></div>
                     <div class="col-md-4"><x-input name="model" label="Modelo" :value="$product->model" maxlength="100" placeholder="Ex.: A2633" /></div>
-                    <div class="col-md-4"><x-input name="barcode" label="Código de barras" :value="$product->barcode" maxlength="50" placeholder="Bipe ou digite" /></div>
+                    <div class="col-md-4" data-no-grade><x-input name="barcode" label="Código de barras" :value="$product->barcode" maxlength="50" placeholder="Bipe ou digite" /></div>
+                    @if ($product->exists)
+                        <div class="col-6 col-md-4"><x-input name="size" label="Tamanho" :value="$product->size" maxlength="20" list="size-suggestions" placeholder="Ex.: M" /></div>
+                        <div class="col-6 col-md-4"><x-input name="color" label="Cor" :value="$product->color" maxlength="30" list="color-suggestions" placeholder="Ex.: Azul" /></div>
+                    @endif
                 </div>
+                @if ($product->exists && $product->isVariant())
+                    @php $siblings = $product->siblings()->count(); @endphp
+                    <div class="form-check form-switch mt-1">
+                        <input type="hidden" name="apply_to_grade" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" name="apply_to_grade" id="apply_to_grade" value="1" @checked(old('apply_to_grade', '1') == '1')>
+                        <label class="form-check-label" for="apply_to_grade">Aplicar nome, preços, categoria, descrição e dados fiscais aos outros {{ $siblings }} {{ $siblings === 1 ? 'item' : 'itens' }} da grade</label>
+                    </div>
+                @endif
             </x-form-section>
+
+            @unless ($product->exists)
+                @php
+                    $oldGrade = collect(old('grade', []))->filter(fn ($r) => is_array($r))->values();
+                    $gradeOn = old('has_grade') == '1';
+                @endphp
+                <x-form-section title="Tamanhos e cores" icon="layers" accent="rose" description="Para roupa, calçado e tudo o que tem grade: cada tamanho e cor ganha estoque, código e etiqueta próprios.">
+                    <div class="form-check form-switch mb-3">
+                        <input type="hidden" name="has_grade" value="0">
+                        <input class="form-check-input" type="checkbox" role="switch" name="has_grade" id="has_grade" value="1" @checked($gradeOn) aria-controls="grade-builder">
+                        <label class="form-check-label" for="has_grade">Este produto tem tamanhos ou cores</label>
+                    </div>
+                    <div id="grade-builder" class="grade-builder" @unless ($gradeOn) hidden @endunless data-old='@json($oldGrade)'>
+                        <div class="row gx-3">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="grade_sizes">Tamanhos</label>
+                                <input type="text" id="grade_sizes" class="form-control" placeholder="Ex.: P, M, G, GG" aria-describedby="grade_sizes_help" autocomplete="off">
+                                <div class="grade-presets" role="group" aria-label="Tamanhos prontos">
+                                    <button type="button" class="chip-btn" data-grade-preset="P, M, G, GG">P M G GG</button>
+                                    <button type="button" class="chip-btn" data-grade-preset="PP, P, M, G, GG, XG">PP ao XG</button>
+                                    <button type="button" class="chip-btn" data-grade-preset="36, 38, 40, 42, 44">36 ao 44</button>
+                                    <button type="button" class="chip-btn" data-grade-preset="34, 35, 36, 37, 38, 39">Calçado 34–39</button>
+                                    <button type="button" class="chip-btn" data-grade-preset="Único">Único</button>
+                                </div>
+                                <div class="form-text" id="grade_sizes_help">Separe por vírgula.</div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="grade_colors">Cores <span class="text-muted-2 fw-normal">(opcional)</span></label>
+                                <input type="text" id="grade_colors" class="form-control" placeholder="Ex.: Preto, Branco, Azul" autocomplete="off">
+                                <div class="form-text">Deixe vazio se o produto tem uma cor só.</div>
+                            </div>
+                        </div>
+                        <div class="grade-wrap">
+                            <table class="grade-table is-input" data-grade-table>
+                                <caption class="visually-hidden">Quantidade em estoque de cada tamanho e cor</caption>
+                            </table>
+                        </div>
+                        <p class="grade-summary" data-grade-summary aria-live="polite"></p>
+                        @error('grade')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
+                        <div data-grade-inputs></div>
+                    </div>
+                </x-form-section>
+            @endunless
 
             <x-form-section title="Estoque" icon="layers" accent="violet" description="Situação e quantidade disponível para venda.">
                 <div class="row gx-3">
                     <div class="col-md-6 col-xl-3"><x-input name="purchase_date" type="date" label="Data da compra" :value="$product->purchase_date?->toDateString()" /></div>
                     <div class="col-md-6 col-xl-3"><x-select name="status" label="Status" :options="\App\Enums\ProductStatus::options()" :value="$product->status" required /></div>
-                    <div class="col-6 col-xl-3"><x-input name="quantity" type="number" min="0" label="Quantidade" :value="$product->quantity ?? 1" required /></div>
+                    <div class="col-6 col-xl-3" data-no-grade><x-input name="quantity" type="number" min="0" label="Quantidade" :value="$product->quantity ?? 1" required /></div>
                     <div class="col-6 col-xl-3"><x-input name="min_stock" type="number" min="0" label="Estoque mínimo" :value="$product->min_stock" placeholder="Ex.: 3" help="Avisamos quando chegar nisso." /></div>
                     <div class="col-12"><x-textarea name="notes" label="Observações internas" :value="$product->notes" rows="3" placeholder="Estado, saúde da bateria, IMEI, detalhes..." help="Só a sua equipe vê." /></div>
                 </div>
@@ -116,6 +171,12 @@
     </div>
 
 </form>
+<datalist id="size-suggestions">
+    @foreach (['PP', 'P', 'M', 'G', 'GG', 'XG', '34', '36', '38', '40', '42', '44', '46', 'Único'] as $s)<option value="{{ $s }}">@endforeach
+</datalist>
+<datalist id="color-suggestions">
+    @foreach (['Preto', 'Branco', 'Off-white', 'Bege', 'Azul', 'Azul-marinho', 'Verde', 'Vermelho', 'Rosa', 'Vinho', 'Cinza', 'Marrom', 'Amarelo', 'Jeans'] as $c)<option value="{{ $c }}">@endforeach
+</datalist>
 <datalist id="brands">
     @foreach (\App\Models\Product::whereNotNull('brand')->distinct()->orderBy('brand')->pluck('brand') as $brand)
         <option value="{{ $brand }}">
@@ -131,8 +192,9 @@
     const sale = document.getElementById('sale_price');
     const qty = document.getElementById('quantity');
     const initialQty = {{ (int) ($product->initial_quantity ?? 0) }};
+    const gradeQty = () => window.gradeTotal ? window.gradeTotal() : null;
     function update() {
-        const q = Math.max(1, initialQty || parseInt(qty.value || '1', 10));
+        const q = Math.max(1, initialQty || (gradeQty() ?? parseInt(qty.value || '1', 10)));
         const invested = parseMoney(purchase.value) * q + expenses;
         const profit = parseMoney(sale.value) * q - invested;
         document.getElementById('calc-invested').textContent = brl(invested);
@@ -150,7 +212,7 @@
     const use = document.getElementById('suggest-use');
     let suggested = 0;
     function suggest() {
-        const q = Math.max(1, initialQty || parseInt(qty.value || '1', 10));
+        const q = Math.max(1, initialQty || (gradeQty() ?? parseInt(qty.value || '1', 10)));
         const cost = parseMoney(purchase.value) + expenses / q;
         const pct = Math.max(0, parseFloat(markup.value || '0'));
         if (cost <= 0) {
@@ -181,6 +243,120 @@
         sale.dispatchEvent(new Event('input', { bubbles: true }));
     });
     suggest();
+    document.addEventListener('grade:change', () => { update(); suggest(); });
+})();
+
+// Grade: monta a tabela tamanho × cor e gera os campos grade[i][size|color|quantity] para enviar.
+(function () {
+    const toggle = document.getElementById('has_grade');
+    const box = document.getElementById('grade-builder');
+    if (!toggle || !box) return;
+    const sizesEl = document.getElementById('grade_sizes');
+    const colorsEl = document.getElementById('grade_colors');
+    const table = box.querySelector('[data-grade-table]');
+    const inputs = box.querySelector('[data-grade-inputs]');
+    const summary = box.querySelector('[data-grade-summary]');
+    const qtyField = document.getElementById('quantity');
+    const qtyCols = document.querySelectorAll('[data-no-grade]');
+    const values = {};
+    const key = (s, c) => (s || '') + '|' + (c || '');
+    const list = (el) => {
+        const seen = new Set();
+        return el.value.split(/[,;\n]+/).map(v => v.trim()).filter(v => v && !seen.has(v.toLowerCase()) && seen.add(v.toLowerCase()));
+    };
+    const esc = (s) => { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; };
+
+    try {
+        const old = JSON.parse(box.getAttribute('data-old') || '[]');
+        if (old.length) {
+            const sz = [], cl = [];
+            old.forEach(r => {
+                if (r.size && !sz.includes(r.size)) sz.push(r.size);
+                if (r.color && !cl.includes(r.color)) cl.push(r.color);
+                values[key(r.size, r.color)] = parseInt(r.quantity, 10) || 0;
+            });
+            sizesEl.value = sz.join(', ');
+            colorsEl.value = cl.join(', ');
+        }
+    } catch (e) { /* sem dados antigos */ }
+
+    window.gradeTotal = () => toggle.checked ? Object.keys(values).reduce((t, k) => t + (cells().includes(k) ? values[k] || 0 : 0), 0) : null;
+    const cells = () => {
+        const sizes = list(sizesEl), colors = list(colorsEl);
+        const out = [];
+        (colors.length ? colors : [null]).forEach(c => (sizes.length ? sizes : [null]).forEach(s => { if (s || c) out.push(key(s, c)); }));
+        return out;
+    };
+
+    function render() {
+        const sizes = list(sizesEl), colors = list(colorsEl);
+        if (!sizes.length && !colors.length) {
+            table.innerHTML = '';
+            summary.textContent = 'Digite os tamanhos (e as cores, se tiver) para montar a grade.';
+            sync();
+            return;
+        }
+        const cols = sizes.length ? sizes : [null];
+        const rows = colors.length ? colors : [null];
+        let html = '<caption class="visually-hidden">Quantidade em estoque de cada tamanho e cor</caption><thead><tr><th scope="col">' + (colors.length ? 'Cor' : '<span class="visually-hidden">Linha</span>') + '</th>';
+        cols.forEach(s => { html += '<th scope="col">' + esc(s || 'Quantidade') + '</th>'; });
+        html += '</tr></thead><tbody>';
+        rows.forEach(c => {
+            html += '<tr><th scope="row">' + esc(c || 'Quantidade') + '</th>';
+            cols.forEach(s => {
+                const k = key(s, c);
+                const label = 'Quantidade de ' + [s, c].filter(Boolean).join(' ');
+                html += '<td><input type="number" min="0" max="100000" inputmode="numeric" class="form-control form-control-sm" data-grade-cell="' + esc(k) + '" value="' + (values[k] ?? 0) + '" aria-label="' + esc(label) + '"></td>';
+            });
+            html += '</tr>';
+        });
+        table.innerHTML = html + '</tbody>';
+        sync();
+    }
+
+    function sync() {
+        const on = toggle.checked;
+        box.hidden = !on;
+        qtyCols.forEach(el => { el.hidden = on; });
+        if (qtyField) { qtyField.required = !on; qtyField.disabled = on; }
+        inputs.innerHTML = '';
+        if (on) {
+            cells().forEach((k, i) => {
+                const [s, c] = k.split('|');
+                inputs.insertAdjacentHTML('beforeend',
+                    '<input type="hidden" name="grade[' + i + '][size]" value="' + esc(s) + '">' +
+                    '<input type="hidden" name="grade[' + i + '][color]" value="' + esc(c) + '">' +
+                    '<input type="hidden" name="grade[' + i + '][quantity]" value="' + (values[k] || 0) + '">');
+            });
+            const n = cells().length, total = window.gradeTotal();
+            if (n) summary.textContent = n + (n === 1 ? ' combinação' : ' combinações') + ' · ' + total + (total === 1 ? ' peça' : ' peças') + ' no total. Cada uma vira um item com estoque próprio.';
+        }
+        document.dispatchEvent(new Event('grade:change'));
+    }
+
+    table.addEventListener('input', (e) => {
+        const k = e.target.getAttribute('data-grade-cell');
+        if (k === null) return;
+        values[k] = Math.max(0, parseInt(e.target.value, 10) || 0);
+        sync();
+    });
+    // Enter dentro da grade vai para a próxima célula em vez de enviar o formulário.
+    table.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' || !e.target.matches('[data-grade-cell]')) return;
+        e.preventDefault();
+        const all = Array.from(table.querySelectorAll('[data-grade-cell]'));
+        const next = all[all.indexOf(e.target) + 1];
+        if (next) { next.focus(); next.select(); }
+    });
+    [sizesEl, colorsEl].forEach(el => el.addEventListener('input', render));
+    box.querySelectorAll('[data-grade-preset]').forEach(b => b.addEventListener('click', () => {
+        sizesEl.value = b.getAttribute('data-grade-preset');
+        render();
+        const first = table.querySelector('[data-grade-cell]');
+        if (first) first.focus();
+    }));
+    toggle.addEventListener('change', () => { render(); if (toggle.checked) sizesEl.focus(); });
+    render();
 })();
 </script>
 @endpush

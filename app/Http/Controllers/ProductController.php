@@ -67,7 +67,7 @@ class ProductController extends Controller
     {
         $product->load(['category', 'expenses', 'saleItems.sale.customer']);
 
-        return view('products.show', compact('product'));
+        return view('products.show', ['product' => $product, 'grade' => $product->isVariant() ? $product->gradeProducts() : collect()]);
     }
 
     public function edit(Product $product): View
@@ -97,6 +97,42 @@ class ProductController extends Controller
         $this->products->restock($product, (int) $data['quantity'], (float) $data['unit_cost'], $request->boolean('register_cash'));
 
         return redirect()->route('products.show', $product)->with('success', "Entrada de {$data['quantity']} un. registrada.");
+    }
+
+    /** Acrescenta um tamanho ou cor à grade do produto. */
+    public function addVariant(Request $request, Product $product): RedirectResponse
+    {
+        $data = $request->validate([
+            'size' => ['nullable', 'string', 'max:20', 'required_without:color'],
+            'color' => ['nullable', 'string', 'max:30'],
+            'quantity' => ['required', 'integer', 'min:0', 'max:100000'],
+            'register_cash' => ['nullable', 'boolean'],
+        ], ['size.required_without' => 'Informe o tamanho ou a cor.'], ['size' => 'tamanho', 'color' => 'cor', 'quantity' => 'quantidade']);
+
+        $size = filled($data['size'] ?? null) ? trim($data['size']) : null;
+        $color = filled($data['color'] ?? null) ? trim($data['color']) : null;
+
+        $exists = $product->gradeProducts()->first(fn (Product $p) => mb_strtolower((string) $p->size) === mb_strtolower((string) $size)
+            && mb_strtolower((string) $p->color) === mb_strtolower((string) $color));
+        if ($exists) {
+            return back()->withErrors(['size' => 'Esse tamanho e cor já existe na grade.'], 'variant')->withInput();
+        }
+
+        // Produto comum virando grade: primeiro ele ganha o próprio tamanho/cor.
+        if (! $product->isVariant() && blank($product->size) && blank($product->color)) {
+            $current = ['size' => trim((string) $request->input('current_size')) ?: null, 'color' => trim((string) $request->input('current_color')) ?: null];
+            if (! $current['size'] && ! $current['color']) {
+                return back()->withErrors(['current_size' => 'Informe o tamanho ou a cor deste produto que você já tem.'], 'variant')->withInput();
+            }
+            if (mb_strtolower((string) $current['size']) === mb_strtolower((string) $size) && mb_strtolower((string) $current['color']) === mb_strtolower((string) $color)) {
+                return back()->withErrors(['size' => 'O novo tamanho/cor precisa ser diferente do atual.'], 'variant')->withInput();
+            }
+            $product->update(['size' => mb_substr((string) $current['size'], 0, 20) ?: null, 'color' => mb_substr((string) $current['color'], 0, 30) ?: null]);
+        }
+
+        $new = $this->products->addVariant($product, ['size' => $size, 'color' => $color, 'quantity' => (int) $data['quantity']], $request->boolean('register_cash'));
+
+        return redirect()->route('products.show', $new)->with('success', $new->variantLabel().' adicionado à grade.');
     }
 
     public function destroy(Product $product): RedirectResponse

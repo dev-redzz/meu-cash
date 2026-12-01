@@ -74,3 +74,20 @@ if (! function_exists('public_url')) {
         return rtrim((string) config('app.url'), '/').'/'.ltrim($path, '/');
     }
 }
+
+if (! function_exists('phone_br')) {
+    /** Telefone legível: 99991112222 → (99) 99111-2222. O que não for número brasileiro volta como veio. */
+    function phone_br(?string $phone): string
+    {
+        $digits = preg_replace('/\D/', '', (string) $phone);
+        if (strlen($digits) > 11 && str_starts_with($digits, '55')) {
+            $digits = substr($digits, 2);
+        }
+
+        return match (strlen($digits)) {
+            11 => sprintf('(%s) %s-%s', substr($digits, 0, 2), substr($digits, 2, 5), substr($digits, 7)),
+            10 => sprintf('(%s) %s-%s', substr($digits, 0, 2), substr($digits, 2, 4), substr($digits, 6)),
+            default => (string) $phone,
+        };
+    }
+}

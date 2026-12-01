@@ -17,7 +17,17 @@ class Product extends Model
         'category_id', 'name', 'brand', 'model', 'barcode', 'purchase_date', 'purchase_price', 'expenses_total',
         'sale_price', 'initial_quantity', 'quantity', 'min_stock', 'status', 'notes', 'photos',
         'ncm', 'cest', 'cfop', 'csosn', 'origin', 'unit', 'in_catalog', 'description',
+        'variant_group', 'size', 'color',
     ];
+
+    /** Campos iguais em todos os tamanhos e cores de uma grade. */
+    public const SHARED = [
+        'name', 'category_id', 'brand', 'model', 'purchase_price', 'sale_price', 'description', 'in_catalog',
+        'ncm', 'cest', 'cfop', 'csosn', 'origin', 'unit',
+    ];
+
+    /** Ordem natural das letras de tamanho (o resto vai por número ou alfabeto). */
+    private const SIZE_ORDER = ['RN', 'PP', 'P', 'M', 'G', 'GG', 'XG', 'G1', 'G2', 'G3', 'G4', 'EG', 'EGG', 'XGG', 'XXG', 'U', 'UN', 'ÚNICO', 'UNICO'];
 
     protected function casts(): array
     {
@@ -78,9 +88,90 @@ class Product extends Model
         return array_map(fn ($path) => route('photos.show', $path), $this->photos ?? []);
     }
 
-    public function fullName(): string
+    /** Fotos do produto; na grade, sem foto própria, usa as de outro tamanho/cor. */
+    public function displayPhotoUrls(): array
+    {
+        if ($this->photos || ! $this->variant_group) {
+            return $this->photoUrls();
+        }
+
+        $sibling = $this->siblings()->get(['id', 'photos'])->first(fn (Product $p) => ! empty($p->photos));
+
+        return $sibling ? $sibling->photoUrls() : [];
+    }
+
+    /** Nome sem tamanho e cor. */
+    public function baseName(): string
     {
         return trim($this->name.' '.($this->model && ! str_contains($this->name, $this->model) ? $this->model : ''));
+    }
+
+    public function fullName(): string
+    {
+        $variant = $this->variantLabel();
+
+        return $this->baseName().($variant ? ' · '.$variant : '');
+    }
+
+    /** "M · Azul", "38", "Preto"... vazio fora da grade. */
+    public function variantLabel(): string
+    {
+        return implode(' · ', array_filter([$this->size, $this->color], fn ($v) => filled($v)));
+    }
+
+    public function isVariant(): bool
+    {
+        return filled($this->variant_group);
+    }
+
+    /** Os outros tamanhos e cores da mesma grade. */
+    public function siblings(): Builder
+    {
+        return static::query()->where('variant_group', $this->variant_group ?? '__none__')->whereKeyNot($this->id);
+    }
+
+    /** Todos da grade, este incluído, já em ordem de cor e tamanho. */
+    public function gradeProducts(): \Illuminate\Support\Collection
+    {
+        if (! $this->variant_group) {
+            return collect([$this]);
+        }
+
+        return static::sortVariants(static::query()->where('variant_group', $this->variant_group)->get());
+    }
+
+    public static function sortVariants(\Illuminate\Support\Collection $products): \Illuminate\Support\Collection
+    {
+        return $products->sort(function (Product $a, Product $b) {
+            return [mb_strtolower((string) $a->color), static::sizeRank($a->size)] <=> [mb_strtolower((string) $b->color), static::sizeRank($b->size)];
+        })->values();
+    }
+
+    /** Chave para ordenar tamanhos: PP < P < M < G..., depois números (34 < 36), depois o resto. */
+    public static function sizeRank(?string $size): string
+    {
+        $s = mb_strtoupper(trim((string) $size));
+        if ($s === '') {
+            return '0';
+        }
+        $known = array_search($s, self::SIZE_ORDER, true);
+        if ($known !== false) {
+            return '1'.str_pad((string) $known, 3, '0', STR_PAD_LEFT);
+        }
+        if (is_numeric(str_replace(',', '.', $s))) {
+            return '2'.str_pad(number_format((float) str_replace(',', '.', $s), 2, '.', ''), 10, '0', STR_PAD_LEFT);
+        }
+
+        return '3'.$s;
+    }
+
+    /** Lista de tamanhos sem repetir, em ordem. */
+    public static function sortSizes(iterable $sizes): array
+    {
+        $list = collect($sizes)->filter(fn ($s) => filled($s))->unique(fn ($s) => mb_strtoupper(trim($s)))->values()->all();
+        usort($list, fn ($a, $b) => static::sizeRank($a) <=> static::sizeRank($b));
+
+        return $list;
     }
 
     public function scopeInStock(Builder $query): Builder
@@ -108,7 +199,7 @@ class Product extends Model
     {
         return $query
             ->when($filters['repor'] ?? null, fn ($q) => $q->lowStock())
-            ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('model', 'like', "%{$term}%")->orWhere('brand', 'like', "%{$term}%")->orWhere('barcode', $term)))
+            ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('model', 'like', "%{$term}%")->orWhere('brand', 'like', "%{$term}%")->orWhere('color', 'like', "%{$term}%")->orWhere('barcode', $term)))
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['brand'] ?? null, fn ($q, $v) => $q->where('brand', $v))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))

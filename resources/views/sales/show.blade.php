@@ -12,16 +12,28 @@
     @endif
     <a href="{{ route('sales.edit', $sale) }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="pencil" width="16" height="16" /></span>Editar</a>
     @can('admin')
-        @if ($sale->status->value === 'concluida')
-            <form method="POST" action="{{ route('sales.cancel', $sale) }}" data-confirm="Cancelar esta venda? O estoque volta, as parcelas são canceladas e o dinheiro dela sai do caixa. A venda continua no histórico como cancelada.">
-                @csrf
-                <button class="btn btn-cta btn-cta-light btn-cta-warn"><span class="btn-cta-icon"><x-icon name="alert" width="16" height="16" /></span>Cancelar venda</button>
-            </form>
-        @endif
-        <form method="POST" action="{{ route('sales.destroy', $sale) }}" data-confirm="Excluir a venda {{ $sale->code }} de vez? O estoque volta, o dinheiro dela sai do caixa e ela some do sistema. Não dá para desfazer.">
-            @csrf @method('DELETE')
-            <button class="btn btn-cta btn-cta-red"><span class="btn-cta-icon"><x-icon name="trash" width="16" height="16" /></span>Excluir</button>
-        </form>
+        {{-- Ações que desfazem a venda ficam guardadas em "Mais": longe do clique por engano e sem poluir o topo. --}}
+        <div class="dropdown">
+            <button type="button" class="btn btn-cta btn-cta-light" data-bs-toggle="dropdown" aria-expanded="false" data-bs-popper-config='{"strategy":"fixed"}'>
+                <span class="btn-cta-icon"><x-icon name="more" width="16" height="16" /></span>Mais
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end danger-menu">
+                @if ($sale->status->value === 'concluida')
+                    <li>
+                        <form method="POST" action="{{ route('sales.cancel', $sale) }}" data-confirm="Cancelar esta venda? O estoque volta, as parcelas são canceladas e o dinheiro dela sai do caixa. A venda continua no histórico como cancelada.">
+                            @csrf
+                            <button class="dropdown-item"><x-icon name="alert" width="16" height="16" /><span><strong>Cancelar venda</strong><small>Fica no histórico como cancelada</small></span></button>
+                        </form>
+                    </li>
+                @endif
+                <li>
+                    <form method="POST" action="{{ route('sales.destroy', $sale) }}" data-confirm="Excluir a venda {{ $sale->code }} de vez? O estoque volta, o dinheiro dela sai do caixa e ela some do sistema. Não dá para desfazer.">
+                        @csrf @method('DELETE')
+                        <button class="dropdown-item is-danger"><x-icon name="trash" width="16" height="16" /><span><strong>Excluir venda</strong><small>Apaga de vez, sem histórico</small></span></button>
+                    </form>
+                </li>
+            </ul>
+        </div>
     @endcan
 @endsection
 

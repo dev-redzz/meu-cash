@@ -86,7 +86,7 @@
             <div class="muted">
                 @if ($company->document) CPF/CNPJ {{ $company->document }} @endif
                 @if ($company->document && $company->phone) &nbsp;·&nbsp; @endif
-                @if ($company->phone) Tel./WhatsApp {{ $company->phone }} @endif
+                @if ($company->phone) Tel./WhatsApp {{ phone_br($company->phone) }} @endif
             </div>
         </td>
         <td style="text-align: right; width: 62%;">
@@ -117,7 +117,7 @@
                 <div class="party-name">{{ $sale->customerName() }}</div>
                 <table class="kv">
                     <tr><td class="k">CPF/CNPJ</td><td>{{ $customer?->document ?: $dash }}</td></tr>
-                    <tr><td class="k">Telefone</td><td>{{ $customer ? ($customer->whatsapp ?: ($customer->phone ?: $dash)) : $dash }}</td></tr>
+                    <tr><td class="k">Telefone</td><td>{{ $customer && ($customer->whatsapp ?: $customer->phone) ? phone_br($customer->whatsapp ?: $customer->phone) : $dash }}</td></tr>
                     <tr><td class="k">E-mail</td><td>{{ $customer?->email ?: $dash }}</td></tr>
                     <tr><td class="k">Endereço</td><td>{{ $customer?->address ?: $dash }}{{ $customer?->city ? ' · '.$customer->city : '' }}</td></tr>
                 </table>

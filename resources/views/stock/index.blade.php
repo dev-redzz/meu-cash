@@ -44,7 +44,7 @@
             <tbody>
                 @forelse ($products as $product)
                     <tr>
-                        <td><a href="{{ route('products.show', $product) }}" class="fw-semibold">{{ $product->fullName() }}</a>@if ($product->brand)<div class="small text-muted-2">{{ $product->brand }}</div>@endif</td>
+                        <td class="wrap stock-name"><a href="{{ route('products.show', $product) }}" class="fw-semibold">{{ $product->baseName() }}</a>@if ($product->variantLabel()) <span class="variant-tag">{{ $product->variantLabel() }}</span>@endif @if ($product->brand)<div class="small text-muted-2">{{ $product->brand }}</div>@endif</td>
                         <td>{{ $product->category?->name ?? '—' }}</td>
                         <td><x-status :value="$product->status" /></td>
                         <td class="num">{{ $product->quantity }}</td>

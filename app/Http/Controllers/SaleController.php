@@ -51,7 +51,7 @@ class SaleController extends Controller
 
     public function create(Request $request): View
     {
-        $products = Product::sellable()->orderBy('name')->get()->map(fn (Product $p) => [
+        $products = Product::sortVariants(Product::sellable()->get())->sortBy(fn (Product $p) => mb_strtolower($p->name), SORT_NATURAL)->values()->map(fn (Product $p) => [
             'id' => $p->id,
             'name' => $p->fullName(),
             'price' => (float) $p->sale_price,

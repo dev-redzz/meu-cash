@@ -27,6 +27,7 @@ class SaleService
         return DB::transaction(function () use ($data) {
             Company::whereKey(tenant_id())->lockForUpdate()->first();
             $lines = [];
+            $taken = [];
             $subtotal = 0;
             $cost = 0;
 
@@ -39,13 +40,17 @@ class SaleService
                 if (! empty($item['product_id'])) {
                     $product = Product::lockForUpdate()->find($item['product_id']);
 
-                    if (! $product || ! in_array($product->status, [ProductStatus::Disponivel, ProductStatus::Reservado], true) || $product->quantity < $quantity) {
+                    // O mesmo produto pode aparecer em mais de uma linha: soma tudo antes de comparar com o estoque.
+                    $wanted = ($taken[$product?->id] ?? 0) + $quantity;
+
+                    if (! $product || ! in_array($product->status, [ProductStatus::Disponivel, ProductStatus::Reservado], true) || $product->quantity < $wanted) {
                         throw ValidationException::withMessages([
                             "items.{$index}.product_id" => 'Produto indisponível ou sem estoque suficiente'.($product ? " ({$product->fullName()}: {$product->quantity} em estoque)." : '.'),
                         ]);
                     }
 
                     $unitCost = $product->unitCost();
+                    $taken[$product->id] = $wanted;
                 }
 
                 $lines[] = [

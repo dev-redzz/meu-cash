@@ -9,6 +9,7 @@ use App\Models\ProductExpense;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class ProductService
 {
@@ -20,9 +21,13 @@ class ProductService
 
     public function create(array $data, array $photos = []): Product
     {
+        if (! empty($data['grade'])) {
+            return $this->createGrade($data, $photos);
+        }
+
         return DB::transaction(function () use ($data, $photos) {
             $registerPurchase = (bool) ($data['register_purchase'] ?? false);
-            unset($data['register_purchase'], $data['photos'], $data['remove_photos']);
+            unset($data['register_purchase'], $data['photos'], $data['remove_photos'], $data['grade'], $data['apply_to_grade']);
 
             $data['initial_quantity'] = $data['quantity'];
             $data['photos'] = $this->storePhotos($photos);
@@ -52,10 +57,90 @@ class ProductService
         });
     }
 
+    /**
+     * Cadastro em grade: um produto por tamanho/cor, todos com os mesmos dados e preço.
+     * As fotos ficam no primeiro; os outros mostram as dele (ver Product::displayPhotoUrls).
+     */
+    private function createGrade(array $data, array $photos): Product
+    {
+        return DB::transaction(function () use ($data, $photos) {
+            $registerPurchase = (bool) ($data['register_purchase'] ?? false);
+            $grade = $data['grade'];
+            unset($data['register_purchase'], $data['photos'], $data['remove_photos'], $data['grade'], $data['apply_to_grade'], $data['barcode']);
+
+            $group = (string) Str::uuid();
+            $stored = $this->storePhotos($photos);
+            $first = null;
+            $units = 0;
+
+            foreach ($grade as $row) {
+                $product = Product::create(array_merge($data, [
+                    'variant_group' => $group,
+                    'size' => $row['size'],
+                    'color' => $row['color'],
+                    'quantity' => $row['quantity'],
+                    'initial_quantity' => $row['quantity'],
+                    'photos' => $first ? [] : $stored,
+                ]));
+                $first ??= $product;
+                $units += $row['quantity'];
+            }
+
+            if ($registerPurchase && $units > 0) {
+                $this->finance->record(
+                    TransactionType::Saida,
+                    'compra_produto',
+                    "Compra: {$units}x {$first->baseName()} (grade)",
+                    (float) $first->purchase_price * $units,
+                    $first->purchase_date ?? now(),
+                    null,
+                    'compras',
+                    $first,
+                );
+            }
+
+            AuditService::log('produto_cadastrado', "Produto {$first->baseName()} cadastrado em grade (".count($grade).' tamanhos/cores)', $first);
+
+            return $first;
+        });
+    }
+
+    /** Novo tamanho/cor numa grade existente (ou transforma um produto comum em grade). */
+    public function addVariant(Product $base, array $row, bool $registerCash = false): Product
+    {
+        return DB::transaction(function () use ($base, $row, $registerCash) {
+            if (! $base->variant_group) {
+                $base->update(['variant_group' => (string) Str::uuid()]);
+            }
+
+            $quantity = (int) $row['quantity'];
+            $product = Product::create(array_merge($base->only(Product::SHARED), [
+                'variant_group' => $base->variant_group,
+                'size' => $row['size'],
+                'color' => $row['color'],
+                'quantity' => $quantity,
+                'initial_quantity' => $quantity,
+                'min_stock' => $base->min_stock,
+                'purchase_date' => now(),
+                'status' => ProductStatus::Disponivel,
+                'photos' => [],
+            ]));
+
+            if ($registerCash && $quantity > 0) {
+                $this->finance->record(TransactionType::Saida, 'compra_produto', "Compra: {$quantity}x {$product->fullName()}", (float) $product->purchase_price * $quantity, now(), null, 'compras', $product);
+            }
+
+            AuditService::log('produto_cadastrado', "Grade: {$product->fullName()} adicionado", $product);
+
+            return $product;
+        });
+    }
+
     public function update(Product $product, array $data, array $photos = [], array $remove = []): Product
     {
         $oldStatus = $product->status;
-        unset($data['register_purchase'], $data['photos'], $data['remove_photos']);
+        $applyToGrade = (bool) ($data['apply_to_grade'] ?? false) && $product->isVariant();
+        unset($data['register_purchase'], $data['photos'], $data['remove_photos'], $data['grade'], $data['apply_to_grade']);
 
         $current = array_values(array_diff($product->photos ?? [], $remove));
         foreach (array_intersect($product->photos ?? [], $remove) as $path) {
@@ -72,9 +157,19 @@ class ProductService
             $data['status'] = ProductStatus::Vendido->value;
         }
 
+        // Esgotado que recebeu unidades pela edição volta a ficar à venda (senão some do PDV e do catálogo).
+        if ((int) $data['quantity'] > 0 && $data['status'] === ProductStatus::Vendido->value && $product->status === ProductStatus::Vendido) {
+            $data['status'] = ProductStatus::Disponivel->value;
+        }
+
         $product->update($data);
 
-        AuditService::log('produto_editado', "Produto {$product->fullName()} editado", $product);
+        // Nome, preço, categoria e dados fiscais iguais em toda a grade.
+        if ($applyToGrade) {
+            $product->siblings()->get()->each(fn (Product $other) => $other->update(collect($data)->only(Product::SHARED)->all()));
+        }
+
+        AuditService::log('produto_editado', "Produto {$product->fullName()} editado".($applyToGrade ? ' (e o resto da grade)' : ''), $product);
 
         if ($oldStatus !== ProductStatus::Manutencao && $product->status === ProductStatus::Manutencao) {
             $this->notifyMaintenance($product);
@@ -117,10 +212,16 @@ class ProductService
     public function delete(Product $product): \App\Models\UndoSnapshot
     {
         return DB::transaction(function () use ($product) {
+            // Na grade, as fotos ficam num item só: se ele sair, elas passam para outro tamanho em vez de serem apagadas.
+            $heir = $product->photos && $product->isVariant()
+                ? $product->siblings()->get()->first(fn (Product $p) => empty($p->photos))
+                : null;
+            $heir?->update(['photos' => $product->photos]);
+
             $snapshot = app(UndoService::class)->capture(
                 "Produto {$product->fullName()}",
                 ['products' => [$product->id], 'product_expenses' => $product->expenses()->pluck('id')->all()],
-                files: $product->photos ?? [],
+                files: $heir ? [] : ($product->photos ?? []),
             );
 
             AuditService::log('produto_excluido', "Produto {$product->fullName()} excluído");

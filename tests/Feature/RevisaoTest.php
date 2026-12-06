@@ -141,4 +141,31 @@ class RevisaoTest extends TestCase
         $this->assertStringNotContainsString('storage/logs', $html);
         $this->assertStringNotContainsString('laravel.log', $html);
     }
+
+    public function test_foto_de_outra_loja_nao_abre_nem_com_subpasta(): void
+    {
+        $admin = \App\Models\User::first() ?? app(\App\Services\CompanyProvisioner::class)->create(['name' => 'Loja X'], ['name' => 'X', 'email' => 'x@x.com']);
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $other = $admin->company_id + 1;
+        \Illuminate\Support\Facades\Storage::disk('public')->put("products/{$other}/sub/a.jpg", 'x');
+        \Illuminate\Support\Facades\Storage::disk('public')->put("products/{$admin->company_id}/b.jpg", 'x');
+
+        $this->actingAs($admin)->get("/fotos/products/{$other}/sub/a.jpg")->assertNotFound();
+        $this->get("/fotos/products/{$admin->company_id}/b.jpg")->assertOk();
+    }
+
+    public function test_venda_com_data_no_futuro_ou_vencimento_antes_da_venda_e_recusada(): void
+    {
+        $admin = \App\Models\User::first() ?? app(\App\Services\CompanyProvisioner::class)->create(['name' => 'Loja X'], ['name' => 'X', 'email' => 'x@x.com']);
+        $this->actingAs($admin)->post('/sales', [
+            'sale_date' => now()->addYears(3)->toDateString(), 'payment_method' => 'pix',
+            'items' => [['description' => 'Peça', 'quantity' => 1, 'unit_price' => '10']],
+        ])->assertSessionHasErrors('sale_date');
+
+        $this->post('/sales', [
+            'sale_date' => now()->toDateString(), 'payment_method' => 'parcelado', 'installments_count' => 2,
+            'first_due_date' => now()->subMonth()->toDateString(),
+            'items' => [['description' => 'Peça', 'quantity' => 1, 'unit_price' => '10']],
+        ])->assertSessionHasErrors('first_due_date');
+    }
 }

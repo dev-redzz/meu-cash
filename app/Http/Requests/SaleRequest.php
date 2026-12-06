@@ -37,12 +37,22 @@ class SaleRequest extends MoneyRequest
         $this->merge(['items' => $items, 'discount' => $this->input('discount') ?? 0, 'down_payment' => $down]);
     }
 
+    public function messages(): array
+    {
+        return [
+            'sale_date.before_or_equal' => 'A data da venda não pode ser no futuro. Confira o ano.',
+            'sale_date.after_or_equal' => 'Data da venda inválida. Confira o ano.',
+            'first_due_date.after_or_equal' => 'O primeiro vencimento não pode ser antes da data da venda.',
+            'first_due_date.before_or_equal' => 'Vencimento muito distante. Confira o ano.',
+        ];
+    }
+
     public function rules(): array
     {
         return [
             'customer_id' => ['nullable', Rule::exists('customers', 'id')->where('company_id', tenant_id())],
             'user_id' => ['nullable', Rule::exists('users', 'id')->where('company_id', tenant_id())->where('active', true)],
-            'sale_date' => ['required', 'date'],
+            'sale_date' => ['required', 'date', 'after_or_equal:2000-01-01', 'before_or_equal:'.now()->addDay()->toDateString()],
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_id' => ['nullable', 'integer', Rule::exists('products', 'id')->where('company_id', tenant_id())],
             'items.*.description' => ['required_without:items.*.product_id', 'nullable', 'string', 'max:255'],
@@ -54,7 +64,7 @@ class SaleRequest extends MoneyRequest
             'down_payment_method' => ['nullable', Rule::in(array_keys(PaymentMethod::receiving()))],
             'down_payment' => ['nullable', 'numeric', 'min:0'],
             'installments_count' => ['nullable', 'integer', 'min:1', 'max:60'],
-            'first_due_date' => ['nullable', 'date'],
+            'first_due_date' => ['nullable', 'date', 'after_or_equal:sale_date', 'before_or_equal:'.now()->addYears(5)->toDateString()],
             'interval_days' => ['nullable', 'integer', 'min:0', 'max:365'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ];

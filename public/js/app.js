@@ -51,11 +51,42 @@ document.addEventListener('submit', function (event) {
         });
         return;
     }
-    const button = form.querySelector('[type="submit"]');
-    if (button && !form.hasAttribute('data-no-lock')) {
-        setTimeout(function () { button.disabled = true; }, 0);
+    // Trava o botão (inclusive <button> sem type, que também envia) para não salvar duas vezes, e mostra que está carregando.
+    const button = event.submitter || form.querySelector('button:not([type]), [type="submit"]');
+    if (button && !form.hasAttribute('data-no-lock') && !event.defaultPrevented && form.target !== '_blank') {
+        setTimeout(function () { button.disabled = true; button.classList.add('is-busy'); button.setAttribute('aria-busy', 'true'); }, 0);
     }
 });
+
+// Voltar pelo navegador (cache da página): solta os botões que ficaram travados.
+window.addEventListener('pageshow', function (event) {
+    if (!event.persisted) return;
+    document.querySelectorAll('.is-busy').forEach(function (b) { b.disabled = false; b.classList.remove('is-busy'); b.removeAttribute('aria-busy'); });
+});
+
+// Navegação mais rápida: ao passar o mouse (ou tocar) num link interno, o navegador já começa a baixar a página.
+(function () {
+    const done = new Set();
+    const ok = function (a) {
+        if (!a || !a.href || a.target || a.hasAttribute('download') || a.hasAttribute('data-no-prefetch')) return false;
+        const url = new URL(a.href, location.href);
+        if (url.origin !== location.origin || url.hash && url.pathname === location.pathname) return false;
+        return !/\/(logout|sair|exportar|notas|etiquetas\/imprimir|relatorios\/pdf|plataforma\/backup|recibo|whatsapp|auth)/.test(url.pathname);
+    };
+    const prefetch = function (event) {
+        const a = event.target.closest && event.target.closest('a[href]');
+        if (!ok(a) || done.has(a.href) || done.size > 40) return;
+        if (navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''))) return;
+        done.add(a.href);
+        const link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.href = a.href;
+        document.head.appendChild(link);
+    };
+    let timer;
+    document.addEventListener('mouseover', function (event) { clearTimeout(timer); timer = setTimeout(function () { prefetch(event); }, 65); }, { passive: true });
+    document.addEventListener('touchstart', prefetch, { passive: true });
+})();
 
 document.addEventListener('show.bs.modal', function (event) {
     const trigger = event.relatedTarget;

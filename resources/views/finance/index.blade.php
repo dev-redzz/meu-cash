@@ -9,12 +9,17 @@
 
 @section('content')
 @php $s = $summary; $stock = $s['stock']; @endphp
+{{-- Saldo em destaque e os quatro números do período num quadro 2 × 2 ao lado: sem cartões altos e vazios. --}}
 <div class="row g-3 mb-3">
-    <div class="col-12 col-xl-4"><x-stat class="stat-balance" label="Saldo atual" :value="money($s['balance'])" hint="Saldo inicial + todas as entradas − todas as saídas" /></div>
-    <div class="col-6 col-md-4 col-xl-2"><x-stat label="Entradas" icon="arrow-in" accent="green" :value="money($s['received'])" tone="positive" /></div>
-    <div class="col-6 col-md-4 col-xl-2"><x-stat label="Saídas" icon="arrow-out" accent="rose" :value="money($s['spent'])" tone="negative" /></div>
-    <div class="col-6 col-md-4 col-xl-2"><x-stat label="Saldo do período" icon="wallet" accent="blue" :value="money($s['net'])" :tone="$s['net'] >= 0 ? 'positive' : 'negative'" /></div>
-    <div class="col-6 col-md-4 col-xl-2"><x-stat label="Lucro" icon="trend-up" accent="violet" :value="money($s['profit'])" hint="Lucro das vendas" /></div>
+    <div class="col-12 col-xl-5"><x-stat class="stat-balance h-100" label="Saldo atual" :value="money($s['balance'])" hint="Saldo inicial + todas as entradas − todas as saídas" /></div>
+    <div class="col-12 col-xl-7">
+        <div class="row g-3 h-100">
+            <div class="col-6"><x-stat class="h-100" label="Entradas" icon="arrow-in" accent="green" :value="money($s['received'])" tone="positive" /></div>
+            <div class="col-6"><x-stat class="h-100" label="Saídas" icon="arrow-out" accent="rose" :value="money($s['spent'])" tone="negative" /></div>
+            <div class="col-6"><x-stat class="h-100" label="Saldo do período" icon="wallet" accent="blue" :value="money($s['net'])" :tone="$s['net'] >= 0 ? 'positive' : 'negative'" /></div>
+            <div class="col-6"><x-stat class="h-100" label="Lucro" icon="trend-up" accent="violet" :value="money($s['profit'])" hint="Lucro das vendas" /></div>
+        </div>
+    </div>
 </div>
 
 <div class="row g-3 mb-3">
@@ -41,7 +46,7 @@
                         @forelse ($byOrigin[$type] ?? [] as $row)
                             <div class="list-row"><span>{{ $origins[$row->origin] ?? $row->origin }}</span><span class="num {{ $type === 'entrada' ? 'text-positive' : 'text-negative' }}">{{ money($row->total) }}</span></div>
                         @empty
-                            <div class="px-3 pb-3 small text-muted-2">Nada no período.</div>
+                            <div class="origin-empty"><x-icon :name="$type === 'entrada' ? 'arrow-in' : 'arrow-out'" width="18" height="18" /><span>{{ $type === 'entrada' ? 'Nenhuma entrada' : 'Nenhuma saída' }} neste período.</span></div>
                         @endforelse
                     </div>
                 @endforeach

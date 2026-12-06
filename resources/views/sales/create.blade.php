@@ -44,8 +44,8 @@
             </div>
 
             <div class="panel mb-3">
-                <div class="form-section-head"><span class="stat-icon accent-violet"><x-icon name="box" width="18" height="18" /></span><div class="min-w-0"><h2 class="panel-title">Produtos e itens</h2><p class="form-section-desc">Bipe o código de barras ou escolha da lista.</p></div>
-                    <div class="ms-auto">
+                <div class="form-section-head"><span class="stat-icon accent-violet"><x-icon name="box" width="18" height="18" /></span><div class="min-w-0"><h2 class="panel-title">Produtos e itens</h2><p class="form-section-desc">Bipe o código ou escolha da lista.</p></div>
+                    <div class="ms-auto form-section-aside">
                     <button type="button" class="btn btn-cta btn-cta-light btn-cta-sm" @click="addItem()"><span class="btn-cta-icon"><x-icon name="plus" width="14" height="14" /></span>Adicionar item</button>
                     </div>
                 </div>
@@ -53,7 +53,7 @@
                     <div class="scan-bar mb-3">
                         <label class="form-label" for="barcode_scan">Código de barras</label>
                         <div class="input-group">
-                            <input type="text" id="barcode_scan" class="form-control" placeholder="Bipe o produto ou digite o código e tecle Enter" autocomplete="off"
+                            <input type="text" id="barcode_scan" class="form-control" placeholder="Bipe ou digite o código + Enter" autocomplete="off"
                                 x-model="scanCode" @keydown.enter.prevent="scan(scanCode)">
                             <button type="button" class="btn btn-light" x-show="cameraSupported" @click="openCamera()">Câmera</button>
                         </div>

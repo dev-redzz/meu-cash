@@ -6,7 +6,7 @@
             <h2 class="panel-title">{{ $title }}</h2>
             @if ($description)<p class="form-section-desc">{{ $description }}</p>@endif
         </div>
-        @isset($aside)<div class="ms-auto">{{ $aside }}</div>@endisset
+        @isset($aside)<div class="ms-auto form-section-aside">{{ $aside }}</div>@endisset
     </header>
     <div class="panel-body">{{ $slot }}</div>
 </section>

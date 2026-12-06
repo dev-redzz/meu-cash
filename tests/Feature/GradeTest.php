@@ -230,7 +230,7 @@ class GradeTest extends TestCase
 
         $this->get('/etiquetas/imprimir?layout=cupom-80&qty['.$id.']=3')
             ->assertOk()
-            ->assertSee('size: 80mm 120mm', false)
+            ->assertSee('size: 72mm 120mm', false)
             ->assertSee('page roll', false)
             ->assertSee('Cabeçalhos e rodapés');
 

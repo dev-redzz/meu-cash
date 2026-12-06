@@ -77,7 +77,7 @@
         @if ($sheet)
             <li>Tamanho do papel: <strong>{{ $pw == 210 ? 'A4' : 'Carta (Letter)' }}</strong>.</li>
         @else
-            <li>Destino: a impressora {{ $layout['roll'] ? 'de cupom' : 'térmica' }}. Tamanho do papel: <strong>{{ str_replace('.', ',', $pw) }} mm de largura</strong>{{ $layout['roll'] ? '' : ' × '.str_replace('.', ',', $ph).' mm' }}. Se não aparecer, crie esse tamanho nas <em>Preferências de impressão</em> da impressora, no Windows.</li>
+            <li>Destino: a impressora {{ $layout['roll'] ? 'de cupom' : 'térmica' }}. Tamanho do papel: <strong>{{ $layout['roll'] ? 'o de '.str_replace('.', ',', $pw).' mm de largura (ex.: '.str_replace('.', ',', $pw).'.00x297.00)' : str_replace('.', ',', $pw).' × '.str_replace('.', ',', $ph).' mm' }}</strong>. Se não aparecer, crie esse tamanho nas <em>Preferências de impressão</em> da impressora, no Windows.</li>
         @endif
         <li>Margens: <strong>Nenhuma</strong>.</li>
         <li>Escala: <strong>Padrão / 100%</strong> (nunca "Ajustar à página").</li>

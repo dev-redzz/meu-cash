@@ -138,6 +138,8 @@ class CatalogService
                     'stock' => (int) $product->quantity,
                     'description' => $product->description,
                     'new' => $product->created_at?->gte($newSince) ?? false,
+                    'featured' => (bool) $product->featured,
+                    'code' => $product->barcode,
                     'photos' => $photos(collect([$product])),
                     'variants' => [],
                     'sizes' => [],
@@ -167,6 +169,8 @@ class CatalogService
                 'stock' => (int) $inStock->sum('quantity'),
                 'description' => $all->pluck('description')->first(fn ($d) => filled($d)),
                 'new' => $all->contains(fn (Product $p) => $p->created_at?->gte($newSince)),
+                'featured' => $all->contains(fn (Product $p) => $p->featured),
+                'code' => null,
                 'photos' => $photos($ordered),
                 'variants' => $all->map(fn (Product $p) => [
                     'id' => $p->id,

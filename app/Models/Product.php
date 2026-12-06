@@ -16,13 +16,13 @@ class Product extends Model
     protected $fillable = [
         'category_id', 'name', 'brand', 'model', 'barcode', 'purchase_date', 'purchase_price', 'expenses_total',
         'sale_price', 'initial_quantity', 'quantity', 'min_stock', 'status', 'notes', 'photos',
-        'ncm', 'cest', 'cfop', 'csosn', 'origin', 'unit', 'in_catalog', 'description',
+        'ncm', 'cest', 'cfop', 'csosn', 'origin', 'unit', 'in_catalog', 'description', 'featured',
         'variant_group', 'size', 'color',
     ];
 
     /** Campos iguais em todos os tamanhos e cores de uma grade. */
     public const SHARED = [
-        'name', 'category_id', 'brand', 'model', 'purchase_price', 'sale_price', 'description', 'in_catalog',
+        'name', 'category_id', 'brand', 'model', 'purchase_price', 'sale_price', 'description', 'in_catalog', 'featured',
         'ncm', 'cest', 'cfop', 'csosn', 'origin', 'unit',
     ];
 
@@ -39,6 +39,7 @@ class Product extends Model
             'status' => ProductStatus::class,
             'photos' => 'array',
             'in_catalog' => 'boolean',
+            'featured' => 'boolean',
             'min_stock' => 'integer',
         ];
     }

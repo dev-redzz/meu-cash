@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="{{ asset('css/catalog.css') }}?v=5" rel="stylesheet">
+    <link href="{{ asset('css/catalog.css') }}?v=6" rel="stylesheet">
     <style>:root { --accent: {{ $settings['color'] }}; --on-accent: {{ $settings['on_color'] }}; }</style>
 </head>
 <body>
@@ -81,7 +81,24 @@
 </section>
 
 <main id="produtos" class="shop-wrap shop-main" tabindex="-1" data-shop>
-    @if ($categories->count() > 1)
+    @php $hasCats = $categories->count() > 1; @endphp
+    <div @class(['shop-layout', 'has-side' => $hasCats])>
+    @if ($hasCats)
+        {{-- Computador: lista de categorias fixa ao lado, com a quantidade de cada uma. --}}
+        <aside class="shop-side" aria-label="Categorias">
+            <p class="shop-side-title">Categorias</p>
+            <ul class="shop-side-list">
+                <li><button type="button" class="shop-side-item is-active" data-shop-cat="" aria-pressed="true"><span>Tudo</span><span class="shop-side-n">{{ $products->count() }}</span></button></li>
+                @foreach ($categories as $category => $count)
+                    <li><button type="button" class="shop-side-item" data-shop-cat="{{ $category }}" aria-pressed="false"><span>{{ $category }}</span><span class="shop-side-n">{{ $count }}</span></button></li>
+                @endforeach
+            </ul>
+        </aside>
+    @endif
+
+    <div class="shop-content">
+    @if ($hasCats)
+        {{-- Celular: as mesmas categorias em botões que deslizam para o lado. --}}
         <nav class="shop-cats" aria-label="Categorias">
             <button type="button" class="shop-cat is-active" data-shop-cat="" aria-pressed="true">Tudo <span>{{ $products->count() }}</span></button>
             @foreach ($categories as $category => $count)
@@ -90,11 +107,13 @@
         </nav>
     @endif
 
+    @php $hasFeatured = $products->contains(fn ($p) => $p['featured']); @endphp
     <div class="shop-toolbar">
-        <h2 class="shop-toolbar-count" data-shop-total aria-live="polite">{{ $products->count() }} {{ $products->count() === 1 ? 'produto' : 'produtos' }}</h2>
+        <h2 class="shop-toolbar-count" data-shop-total aria-live="polite"><strong>{{ $products->count() }}</strong> {{ $products->count() === 1 ? 'produto' : 'produtos' }}</h2>
         <label class="shop-sort">
-            <span>Ordenar</span>
+            <span>Ordenar por</span>
             <select data-shop-sort>
+                @if ($hasFeatured)<option value="featured">Destaques primeiro</option>@endif
                 <option value="new">Novidades</option>
                 <option value="low">Menor preço</option>
                 <option value="high">Maior preço</option>
@@ -105,11 +124,27 @@
 
     <ul class="shop-grid" data-shop-grid>
         @foreach ($products as $index => $p)
-            <li class="shop-card" data-id="{{ $p['id'] }}" data-order="{{ $index }}" data-price="{{ $p['price'] }}" data-cat="{{ $p['category'] }}" data-search="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($p['name'].' '.$p['brand'].' '.$p['category'].' '.implode(' ', $p['colors']).' '.implode(' ', $p['sizes']))) }}">
+            @php
+                $url = route('catalog.show', $slug).'?p='.$p['id'];
+                $low = $p['stock'] <= 2;
+            @endphp
+            <li class="shop-card" data-id="{{ $p['id'] }}" data-order="{{ $index }}" data-featured="{{ $p['featured'] ? 1 : 0 }}" data-price="{{ $p['price'] }}" data-cat="{{ $p['category'] }}" data-search="{{ \Illuminate\Support\Str::lower(\Illuminate\Support\Str::ascii($p['name'].' '.$p['brand'].' '.$p['category'].' '.$p['code'].' '.implode(' ', $p['colors']).' '.implode(' ', $p['sizes']))) }}">
+                <a class="shop-card-media" href="{{ $url }}" data-shop-detail="{{ $p['id'] }}" tabindex="-1" aria-hidden="true">
+                    @if ($p['photos'])
+                        {{-- Fundo desfocado com a própria foto: a foto aparece inteira, sem cortar, e sem faixas vazias. --}}
+                        <span class="shop-card-blur" style="background-image: url('{{ $p['photos'][0] }}')"></span>
+                        <img src="{{ $p['photos'][0] }}" alt="" loading="{{ $index < 4 ? 'eager' : 'lazy' }}" decoding="async" width="600" height="600">
+                    @else
+                        <span class="shop-noimg">{{ mb_strtoupper(mb_substr($p['name'], 0, 1)) }}</span>
+                    @endif
+                    @if ($p['featured'])
+                        <span class="shop-badge is-featured">Destaque</span>
+                    @elseif ($p['new'])
+                        <span class="shop-badge">Novo</span>
+                    @endif
+                </a>
                 <div class="shop-card-body">
-                    @if ($p['category'])<p class="shop-card-cat">{{ $p['category'] }}</p>@endif
-                    <h3 class="shop-card-name"><a href="{{ route('catalog.show', $slug) }}?p={{ $p['id'] }}" data-shop-detail="{{ $p['id'] }}">{{ $p['name'] }}</a></h3>
-                    <p class="shop-card-price">@if ($p['max_price'] > $p['price'])<span class="shop-from">a partir de</span> @endif{{ money($p['price']) }}</p>
+                    <h3 class="shop-card-name"><a href="{{ $url }}" data-shop-detail="{{ $p['id'] }}">{{ $p['name'] }}</a></h3>
                     @if ($p['variants'])
                         @php
                             $inStockSizes = collect($p['variants'])->where('stock', '>', 0)->pluck('size')->filter()->map(fn ($v) => mb_strtolower($v))->unique()->all();
@@ -126,24 +161,19 @@
                             @if ($colorCount > 1)<span class="shop-colors-count">{{ $colorCount }} cores</span>@endif
                         </p>
                     @endif
-                    @if ($settings['show_stock'])<p class="shop-card-stock">{{ $p['stock'] }} {{ $p['stock'] === 1 ? 'disponível' : 'disponíveis' }}</p>@endif
-                </div>
-                <div class="shop-card-top">
-                    <a class="shop-card-media" href="{{ route('catalog.show', $slug) }}?p={{ $p['id'] }}" data-shop-detail="{{ $p['id'] }}" tabindex="-1" aria-hidden="true">
-                        @if ($p['photos'])
-                            <img src="{{ $p['photos'][0] }}" alt="" loading="{{ $index < 4 ? 'eager' : 'lazy' }}" decoding="async" width="600" height="750">
-                        @else
-                            <span class="shop-noimg">{{ mb_strtoupper(mb_substr($p['name'], 0, 1)) }}</span>
+                    <p @class(['shop-card-status', 'is-low' => $low])>
+                        @if ($p['stock'] === 1) Última unidade
+                        @elseif ($low) Últimas unidades
+                        @elseif ($settings['show_stock']) {{ $p['stock'] }} em estoque
+                        @else Em estoque
                         @endif
-                        @if ($p['stock'] === 1)
-                            <span class="shop-badge is-last">Última unidade</span>
-                        @elseif ($p['new'])
-                            <span class="shop-badge">Novo</span>
-                        @endif
-                    </a>
-                    <button type="button" class="shop-quick" @if ($p['variants']) data-shop-detail="{{ $p['id'] }}" data-shop-choose aria-label="Escolher tamanho de {{ $p['name'] }}" @else data-shop-add="{{ $p['id'] }}" aria-label="Adicionar {{ $p['name'] }} à sacola" @endif>
-                        <x-icon name="plus" width="20" height="20" />
-                    </button>
+                    </p>
+                    <div class="shop-card-foot">
+                        <p class="shop-card-price">@if ($p['max_price'] > $p['price'])<span class="shop-from">a partir de</span>@endif{{ money($p['price']) }}</p>
+                        <button type="button" class="shop-quick" @if ($p['variants']) data-shop-detail="{{ $p['id'] }}" data-shop-choose aria-label="Escolher tamanho de {{ $p['name'] }}" @else data-shop-add="{{ $p['id'] }}" aria-label="Adicionar {{ $p['name'] }} à sacola" @endif>
+                            <x-icon name="plus" width="20" height="20" />
+                        </button>
+                    </div>
                 </div>
             </li>
         @endforeach
@@ -153,6 +183,9 @@
         <p class="shop-empty-title">{{ $products->isEmpty() ? 'Em breve, novidades por aqui.' : 'Nenhum produto encontrado.' }}</p>
         <p>{{ $products->isEmpty() ? 'A loja ainda está cadastrando os produtos.' : 'Tente outra palavra ou veja todas as categorias.' }}</p>
         @if ($products->isNotEmpty())<button type="button" class="shop-btn shop-btn-outline" data-shop-reset>Ver todos os produtos</button>@endif
+    </div>
+
+    </div>
     </div>
 
     <section class="shop-how" aria-labelledby="shop-how-title">
@@ -282,6 +315,6 @@
     'open' => $shared ? (int) request()->query('p') : null,
     'products' => $products,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
-<script src="{{ asset('js/catalog.js') }}?v=5" defer></script>
+<script src="{{ asset('js/catalog.js') }}?v=6" defer></script>
 </body>
 </html>

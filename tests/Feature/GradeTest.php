@@ -239,4 +239,24 @@ class GradeTest extends TestCase
             ->assertSee('size: 60mm 40mm', false)
             ->assertSee('Etiqueta com espaço (gap)');
     }
+
+    public function test_produto_em_destaque_aparece_primeiro_com_selo(): void
+    {
+        $this->in(function () {
+            Setting::put('catalog_enabled', '1');
+            $this->admin->company->update(['catalog_slug' => 'boutique-da-ana']);
+        });
+        $comum = $this->in(fn () => Product::create(['name' => 'Bolsa', 'purchase_price' => 50, 'sale_price' => 100, 'initial_quantity' => 3, 'quantity' => 3, 'status' => 'disponivel']));
+
+        $this->actingAs($this->admin)->post('/products', [
+            'name' => 'Óculos', 'purchase_price' => '20', 'sale_price' => '60', 'status' => 'disponivel', 'quantity' => '5', 'featured' => '1',
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue((bool) $this->in(fn () => Product::where('name', 'Óculos')->value('featured')));
+        $this->assertFalse((bool) $comum->featured);
+
+        $this->get('/loja/boutique-da-ana')->assertOk()
+            ->assertSee('Destaques primeiro')
+            ->assertSee('shop-badge is-featured', false)
+            ->assertSee('data-featured="1"', false);
+    }
 }

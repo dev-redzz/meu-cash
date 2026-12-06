@@ -22,6 +22,7 @@ class ProductRequest extends MoneyRequest
         $digits['unit'] = $this->filled('unit') ? strtoupper(trim((string) $this->input('unit'))) : 'UN';
         $digits['origin'] = $this->filled('origin') ? $this->input('origin') : 0;
         $digits['in_catalog'] = $this->has('in_catalog') ? $this->boolean('in_catalog') : true;
+        $digits['featured'] = $this->boolean('featured');
 
         // Grade de tamanho e cor (só no cadastro): cada linha vira um produto. A quantidade total é a soma.
         if (! $this->route('product') && $this->boolean('has_grade')) {
@@ -79,6 +80,7 @@ class ProductRequest extends MoneyRequest
             'origin' => ['nullable', 'integer', 'between:0,8'],
             'unit' => ['nullable', 'string', 'max:6'],
             'in_catalog' => ['nullable', 'boolean'],
+            'featured' => ['boolean'],
             'description' => ['nullable', 'string', 'max:1500'],
             'grade' => ['nullable', 'array', 'max:120'],
             'grade.*.size' => ['nullable', 'string', 'max:20'],

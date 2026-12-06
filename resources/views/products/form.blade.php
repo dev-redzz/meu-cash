@@ -124,6 +124,12 @@
                     <input class="form-check-input" type="checkbox" role="switch" name="in_catalog" id="in_catalog" value="1" @checked(old('in_catalog', ($product->in_catalog ?? true) ? '1' : '0') === '1')>
                     <label class="form-check-label" for="in_catalog">Mostrar no catálogo online</label>
                 </div>
+                <div class="form-check form-switch mb-3">
+                    <input type="hidden" name="featured" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" name="featured" id="featured" value="1" aria-describedby="featured_help" @checked(old('featured', ($product->featured ?? false) ? '1' : '0') === '1')>
+                    <label class="form-check-label" for="featured">Destaque na loja</label>
+                    <div class="form-text" id="featured_help">Aparece primeiro na vitrine, com o selo "Destaque".</div>
+                </div>
                 <x-textarea name="description" label="Descrição para o cliente" :value="$product->description" rows="3" maxlength="1500" placeholder="Ex.: Tecido leve, forrado, veste do 38 ao 42. Modelo usa M." help="Aparece na página do produto no catálogo. As observações acima são só suas." />
             </x-form-section>
         </div>

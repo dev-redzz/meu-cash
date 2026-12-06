@@ -143,7 +143,8 @@
     /* ---------- Lista: busca, categoria e ordem ---------- */
     var grid = $('[data-shop-grid]');
     var cards = $$('.shop-card', grid);
-    var state = { q: '', cat: '', sort: 'new' };
+    var sortEl = $('[data-shop-sort]');
+    var state = { q: '', cat: '', sort: sortEl ? sortEl.value : 'new' };
 
     var applyFilters = function () {
         var q = norm(state.q.trim());
@@ -154,7 +155,7 @@
             if (ok) shown++;
         });
         var totalEl = $('[data-shop-total]');
-        if (totalEl) totalEl.textContent = plural(shown, 'produto', 'produtos') + (state.cat ? ' em ' + state.cat : '') + (q ? ' para "' + state.q.trim() + '"' : '');
+        if (totalEl) totalEl.innerHTML = '<strong>' + shown + '</strong> ' + (shown === 1 ? 'produto' : 'produtos') + (state.cat ? ' em ' + esc(state.cat) : '') + (q ? ' para "' + esc(state.q.trim()) + '"' : '');
         $('[data-shop-empty]').hidden = shown > 0 || cards.length === 0;
     };
 
@@ -164,6 +165,7 @@
             if (state.sort === 'low') return num(a, 'data-price') - num(b, 'data-price');
             if (state.sort === 'high') return num(b, 'data-price') - num(a, 'data-price');
             if (state.sort === 'az') return a.getAttribute('data-search').localeCompare(b.getAttribute('data-search'));
+            if (state.sort === 'featured') return (num(b, 'data-featured') - num(a, 'data-featured')) || (num(a, 'data-order') - num(b, 'data-order'));
             return num(a, 'data-order') - num(b, 'data-order');
         });
         sorted.forEach(function (card) { grid.appendChild(card); });
@@ -284,6 +286,7 @@
                 '<p class="shop-product-price">' + priceText + '</p>' +
                 '<p class="shop-product-stock' + (stock === 1 ? ' is-last' : '') + '" aria-live="polite">' + (need ? (p.variants.length > 1 ? plural(p.variants.filter(function (v) { return v.stock > 0; }).length, 'opção disponível', 'opções disponíveis') : 'Disponível') : stockLine) + (inCart ? ' · ' + inCart + ' na sua sacola' : '') + '</p>' +
                 variantPicker(p) +
+                specs(p, u) +
                 (p.description ? '<div class="shop-product-desc">' + esc(p.description) + '</div>' : '') +
                 '<div class="shop-product-buy">' +
                     '<div class="shop-qty is-lg" role="group" aria-label="Quantidade">' +
@@ -298,6 +301,19 @@
                 '<button type="button" class="shop-link" data-shop-share>' + icon(ICONS.share, 16) + 'Compartilhar</button>' +
                 facts() + related(p) +
             '</div>';
+    };
+
+    /* Ficha do produto: código, marca, categoria e o tamanho/cor escolhido. */
+    var specs = function (p, u) {
+        var v = u && u.variant ? p.variants.filter(function (x) { return String(x.id) === String(u.id); })[0] : null;
+        var rows = [];
+        if (p.code) rows.push(['Código', p.code]);
+        if (p.brand) rows.push(['Marca', p.brand]);
+        if (p.category) rows.push(['Categoria', p.category]);
+        if (v && v.size) rows.push(['Tamanho', v.size]);
+        if (v && v.color) rows.push(['Cor', v.color]);
+        if (!rows.length) return '';
+        return '<dl class="shop-specs">' + rows.map(function (r) { return '<div><dt>' + r[0] + '</dt><dd>' + esc(r[1]) + '</dd></div>'; }).join('') + '</dl>';
     };
 
     /* Como pagar e receber: responde as duas dúvidas de quem está decidindo. */
@@ -485,7 +501,8 @@
         search.blur();
         $('#produtos').scrollIntoView({ block: 'start' });
     });
-    $('[data-shop-sort]').addEventListener('change', function (e) { state.sort = e.target.value; applySort(); });
+    if (sortEl) sortEl.addEventListener('change', function (e) { state.sort = e.target.value; applySort(); });
+    applySort();
     document.addEventListener('change', function (e) {
         if (e.target.name === 'shop-receive') syncAddress();
         if (e.target.id === 'shop-address') e.target.removeAttribute('aria-invalid');

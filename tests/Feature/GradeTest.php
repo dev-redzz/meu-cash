@@ -222,4 +222,21 @@ class GradeTest extends TestCase
         $this->assertSame(1, $this->in(fn () => Product::whereJsonLength('photos', 1)->count()));
         $this->assertNotEmpty($this->in(fn () => $other->fresh()->displayPhotoUrls()));
     }
+
+    public function test_bobina_de_cupom_junta_as_etiquetas_numa_tira_so(): void
+    {
+        $all = $this->cadastrarGrade();
+        $id = $all->firstWhere('size', 'P')->id;
+
+        $this->get('/etiquetas/imprimir?layout=cupom-80&qty['.$id.']=3')
+            ->assertOk()
+            ->assertSee('size: 80mm 120mm', false)
+            ->assertSee('page roll', false)
+            ->assertSee('Cabeçalhos e rodapés');
+
+        $this->get('/etiquetas/imprimir?layout=termica-60x40&qty['.$id.']=2')
+            ->assertOk()
+            ->assertSee('size: 60mm 40mm', false)
+            ->assertSee('Etiqueta com espaço (gap)');
+    }
 }

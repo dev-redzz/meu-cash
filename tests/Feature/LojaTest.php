@@ -47,7 +47,7 @@ class LojaTest extends TestCase
         $this->product($admin, ['name' => 'Cabo', 'barcode' => '2', 'quantity' => 10]);
 
         $this->actingAs($admin)->get('/products?repor=1')->assertOk()->assertSee('Fone')->assertDontSee('>Cabo<', false);
-        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('precisa de reposição');
+        $this->actingAs($admin)->get('/dashboard')->assertOk()->assertSee('1 produto no estoque mínimo')->assertSee('Fone (1)');
     }
 
     public function test_reposicao_soma_estoque_e_recalcula_custo_medio(): void

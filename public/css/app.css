@@ -2096,3 +2096,64 @@ html[data-bs-theme="dark"] .chip-btn:hover { color: #8fb3ff; border-color: #8fb3
 .form-section-aside { flex: none; }
 .form-section-aside .btn-cta { white-space: nowrap; }
 @media (max-width: 420px) { .form-section-head .form-section-desc { font-size: .8rem; } }
+
+/* ---------- Hoje na sua loja (painel) ----------
+   A "folhinha" do dia: o número grande do dia, picotado como calendário de parede,
+   e ao lado a lista do que fazer, cada item com o botão que resolve. */
+.today-board {
+    display: grid; grid-template-columns: 132px minmax(0, 1fr); margin-bottom: 1rem;
+    background: var(--mc-surface); border: 1px solid var(--mc-line); border-radius: 18px; overflow: hidden;
+}
+.today-date {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    padding: 18px 10px; background: var(--mc-brand); color: #fff; text-align: center;
+}
+/* Picote da folhinha: meia-lua recortada na borda direita. */
+.today-date::after {
+    content: ""; position: absolute; top: 0; bottom: 0; right: -5px; width: 10px;
+    background: radial-gradient(circle at 5px 7px, var(--mc-surface) 3.2px, transparent 3.7px) 0 0 / 10px 14px repeat-y;
+}
+.today-day { font-size: 3.4rem; font-weight: 800; line-height: .95; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.today-week { font-size: .95rem; font-weight: 700; }
+.today-month { font-size: .78rem; opacity: .85; }
+.today-body { padding: 16px 20px 14px; min-width: 0; }
+.today-title { font-size: 1.12rem; font-weight: 800; letter-spacing: -.02em; margin: 0; color: var(--mc-ink); }
+.today-sub { margin: 2px 0 0; color: var(--mc-muted); font-size: .88rem; }
+.today-board.is-clear .today-sub::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--mc-positive); margin-right: 8px; vertical-align: 1px; }
+.today-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.today-item { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid var(--mc-line); }
+.today-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; }
+.today-item.is-late .today-mark { background: #fef3f2; color: var(--mc-negative); }
+.today-item.is-today .today-mark { background: var(--mc-brand-soft); color: var(--mc-brand); }
+.today-item.is-stock .today-mark { background: #fffaeb; color: var(--mc-warning); }
+.today-item.is-setup .today-mark { background: #f4f3ff; color: #5925dc; }
+.today-item-title { margin: 0; font-weight: 700; color: var(--mc-ink); line-height: 1.35; }
+.today-item-desc { margin: 1px 0 0; font-size: .85rem; color: var(--mc-muted); }
+.today-go {
+    align-self: center; display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 10px;
+    background: var(--mc-ink); color: #fff; font-size: .84rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+}
+.today-go:hover { background: var(--mc-brand); color: #fff; text-decoration: none; }
+.today-people { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.today-people li { display: flex; align-items: center; justify-content: space-between; gap: 10px; max-width: 460px; }
+.today-person { font-size: .86rem; font-weight: 600; color: var(--mc-text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.today-person span { color: var(--mc-muted); font-weight: 500; margin-left: 6px; font-variant-numeric: tabular-nums; }
+.today-wa { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 11px; border-radius: 999px; border: 1px solid #b7e4c7; background: #ecfdf3; color: #05603a; font-size: .8rem; font-weight: 700; text-decoration: none; }
+.today-wa:hover { background: #d1fadf; color: #05603a; text-decoration: none; }
+.today-more { font-size: .8rem; color: var(--mc-muted); }
+html[data-bs-theme="dark"] .today-date::after { background-image: radial-gradient(circle at 5px 7px, var(--mc-surface) 3.2px, transparent 3.7px); }
+html[data-bs-theme="dark"] .today-item.is-late .today-mark { background: rgba(240, 68, 56, .14); color: #fda29b; }
+html[data-bs-theme="dark"] .today-item.is-today .today-mark { background: rgba(21, 94, 239, .2); color: #8fb3ff; }
+html[data-bs-theme="dark"] .today-item.is-stock .today-mark { background: rgba(251, 191, 36, .12); color: #fdb022; }
+html[data-bs-theme="dark"] .today-item.is-setup .today-mark { background: rgba(122, 90, 248, .16); color: #bdb4fe; }
+html[data-bs-theme="dark"] .today-go { background: #e7ecf5; color: #0c111d; }
+html[data-bs-theme="dark"] .today-wa { background: rgba(18, 183, 106, .12); border-color: rgba(18, 183, 106, .35); color: #75e0a7; }
+@media (max-width: 575.98px) {
+    .today-board { grid-template-columns: 1fr; }
+    .today-date { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 12px 18px; }
+    .today-date::after { top: auto; left: 0; right: 0; bottom: -5px; width: auto; height: 10px; background: radial-gradient(circle at 7px 5px, var(--mc-surface) 3.2px, transparent 3.7px) 0 0 / 14px 10px repeat-x; }
+    .today-day { font-size: 2.2rem; }
+    .today-body { padding: 14px 16px 10px; }
+    .today-item { grid-template-columns: 32px minmax(0, 1fr); }
+    .today-go { grid-column: 2; justify-self: start; }
+}

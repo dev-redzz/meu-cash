@@ -168,4 +168,26 @@ class RevisaoTest extends TestCase
             'items' => [['description' => 'Peça', 'quantity' => 1, 'unit_price' => '10']],
         ])->assertSessionHasErrors('first_due_date');
     }
+
+    public function test_painel_mostra_o_que_fazer_hoje(): void
+    {
+        $admin = \App\Models\User::first() ?? app(\App\Services\CompanyProvisioner::class)->create(['name' => 'Loja X'], ['name' => 'X', 'email' => 'x@x.com']);
+        $this->actingAs($admin)->get('/dashboard')->assertOk()
+            ->assertSee('Hoje na sua loja')
+            ->assertSee('Cadastre o primeiro produto');
+
+        tenant()->run($admin->company, function () {
+            $c = \App\Models\Customer::create(['name' => 'Joana Lima', 'whatsapp' => '99991112222']);
+            $p = \App\Models\Product::create(['name' => 'Vestido', 'purchase_price' => 50, 'sale_price' => 100, 'initial_quantity' => 1, 'quantity' => 1, 'status' => 'disponivel']);
+            $sale = \App\Models\Sale::create(['code' => 'V00001', 'customer_id' => $c->id, 'sale_date' => today(), 'payment_method' => 'parcelado', 'subtotal' => 100, 'total' => 100, 'status' => 'concluida']);
+            \App\Models\Installment::create(['sale_id' => $sale->id, 'customer_id' => $c->id, 'number' => 1, 'total_count' => 2, 'amount' => 50, 'due_date' => today(), 'status' => 'pendente']);
+            \App\Models\Installment::create(['sale_id' => $sale->id, 'customer_id' => $c->id, 'number' => 2, 'total_count' => 2, 'amount' => 50, 'due_date' => today()->subDays(3), 'status' => 'pendente']);
+        });
+
+        $this->get('/dashboard')->assertOk()
+            ->assertSee('1 parcela vence hoje')
+            ->assertSee('Joana Lima')
+            ->assertSee('tipo=vence_hoje', false)
+            ->assertSee('1 parcela atrasada');
+    }
 }

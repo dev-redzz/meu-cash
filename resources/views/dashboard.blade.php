@@ -21,6 +21,62 @@
 @section('content')
 <div class="dash2">
 
+    {{-- Hoje na sua loja: a folha do dia, com o que fazer e o botão para fazer. --}}
+    @php
+        $now = now()->locale('pt_BR');
+        $pending = count($tasks);
+    @endphp
+    <section @class(['today-board', 'is-clear' => ! $pending]) aria-labelledby="today-title">
+        <div class="today-date" aria-hidden="true">
+            <span class="today-day">{{ $now->format('d') }}</span>
+            <span class="today-week">{{ ucfirst($now->translatedFormat('l')) }}</span>
+            <span class="today-month">{{ $now->translatedFormat('F') }}</span>
+        </div>
+        <div class="today-body">
+            <header class="today-head">
+                <h2 id="today-title" class="today-title">Hoje na sua loja</h2>
+                <p class="today-sub">
+                    @if ($pending)
+                        {{ $pending === 1 ? 'Uma coisa' : $pending.' coisas' }} para resolver hoje.
+                    @else
+                        Tudo em dia. Nenhuma cobrança vencendo e nada para repor.
+                    @endif
+                </p>
+            </header>
+            @if ($pending)
+                <ul class="today-list">
+                    @foreach ($tasks as $task)
+                        <li class="today-item is-{{ $task['tone'] }}">
+                            <span class="today-mark" aria-hidden="true">
+                                <x-icon :name="['late' => 'alert', 'today' => 'calendar', 'stock' => 'box', 'setup' => 'sparkles'][$task['tone']] ?? 'check'" width="16" height="16" />
+                            </span>
+                            <div class="today-text">
+                                <p class="today-item-title">{{ $task['title'] }}</p>
+                                <p class="today-item-desc">{{ $task['text'] }}</p>
+                                @if (! empty($task['people']))
+                                    <ul class="today-people">
+                                        @foreach ($task['people'] as $person)
+                                            <li>
+                                                <span class="today-person">{{ $person['name'] }} <span>{{ $person['amount'] }}</span></span>
+                                                @if ($person['url'])
+                                                    <a href="{{ $person['url'] }}" target="_blank" rel="noopener" class="today-wa"><x-icon name="whatsapp" width="15" height="15" />Lembrar<span class="visually-hidden"> {{ $person['name'] }} no WhatsApp</span></a>
+                                                @endif
+                                            </li>
+                                        @endforeach
+                                        @if ($task['more'])<li class="today-more">e mais {{ $task['more'] }} em Cobranças › Próximas</li>@endif
+                                    </ul>
+                                @endif
+                            </div>
+                            @if ($task['action'])
+                                <a href="{{ $task['action']['url'] }}" class="today-go">{{ $task['action']['label'] }}<span class="visually-hidden">: {{ $task['title'] }}</span></a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    </section>
+
     {{-- Desempenho + saldo --}}
     <div class="dash2-top">
         <section class="panel dash2-perf">
@@ -133,20 +189,9 @@
         </div>
     </div>
 
-    @if ($lowStockCount > 0)
-        <div class="notice-bar is-warning" role="status">
-            <x-icon name="box" width="18" height="18" />
-            <span>
-                <strong>{{ $lowStockCount === 1 ? '1 produto precisa' : $lowStockCount.' produtos precisam' }} de reposição:</strong>
-                {{ $lowStock->map(fn ($p) => $p->fullName().' ('.$p->quantity.')')->join(', ') }}{{ $lowStockCount > $lowStock->count() ? '…' : '' }}
-            </span>
-            <a href="{{ route('products.index', ['repor' => 1]) }}" class="btn btn-sm btn-light">Ver lista</a>
-        </div>
-    @endif
-
     {{-- Cobranças, mais vendidos, formas de pagamento --}}
     <div class="dash2-row dash2-row-3">
-        <section class="panel dash2-card" data-tabs>
+        <section class="panel dash2-card" data-tabs id="cobrancas" tabindex="-1">
             <header class="dash2-card-head">
                 <h2 class="panel-title">Cobranças</h2>
                 <div class="dash2-tabs" role="tablist">
@@ -202,8 +247,8 @@
             @forelse ($sold as $i => $item)
                 <div class="dash2-rank">
                     <span class="dash2-rank-pos">{{ $i + 1 }}</span>
-                    @if ($item->product && $item->product->photos)
-                        <img src="{{ $item->product->photoUrls()[0] }}" alt="" class="thumb" onerror="this.classList.add('img-missing')">
+                    @if ($item->product && ($itemPhoto = $item->product->displayPhotoUrls()[0] ?? null))
+                        <img src="{{ $itemPhoto }}" alt="" class="thumb" onerror="this.classList.add('img-missing')">
                     @else
                         <span class="thumb thumb-empty"><x-icon name="box" width="16" height="16" /></span>
                     @endif

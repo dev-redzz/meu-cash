@@ -26,6 +26,16 @@ class ProductController extends Controller
 
         $products = Product::with('category')->filter($filters)->latest('id')->paginate($view === 'grade' ? 24 : 20)->withQueryString();
 
+        // Grade: a foto fica num tamanho só; os outros mostram a dela na lista (uma consulta para a página toda).
+        $groups = $products->getCollection()->filter(fn (Product $p) => ! $p->photos && $p->variant_group)->pluck('variant_group')->unique();
+        if ($groups->isNotEmpty()) {
+            $shared = Product::whereIn('variant_group', $groups)->get(['id', 'variant_group', 'photos'])
+                ->filter(fn (Product $p) => ! empty($p->photos))
+                ->unique('variant_group')
+                ->mapWithKeys(fn (Product $p) => [$p->variant_group => $p->photoUrls()[0]]);
+            $products->getCollection()->each(fn (Product $p) => $p->setAttribute('shared_photo', $p->photos ? null : $shared->get($p->variant_group)));
+        }
+
         $statusCounts = Product::filter(collect($filters)->except('status')->all())
             ->selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status');
 

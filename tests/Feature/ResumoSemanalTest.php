@@ -89,7 +89,7 @@ class ResumoSemanalTest extends TestCase
         Mail::fake();
         $admin = $this->empresaComVenda();
 
-        $this->actingAs($admin)->get('/configuracoes')->assertOk()->assertSee('Resumo semanal por e-mail');
+        $this->actingAs($admin)->get('/configuracoes')->assertOk()->assertSee('Resumos por e-mail');
         $this->actingAs($admin)->post('/configuracoes/resumo-semanal/previa')->assertRedirect();
         Mail::assertSent(WeeklySummaryMail::class, fn ($mail) => $mail->hasTo('dona@gmail.com'));
 

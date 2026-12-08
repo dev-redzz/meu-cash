@@ -65,6 +65,7 @@ class DashboardController extends Controller
             ],
             'topExpenses' => $finance->topExpenses($period),
             'tasks' => app(\App\Services\TodayService::class)->tasks($request->user()),
+            'pace' => round(Carbon::today()->day / Carbon::today()->daysInMonth * 100, 1),
             'recentSales' => Sale::with('customer')->withSum('items as units', 'quantity')->latest('sale_date')->latest('id')->limit(6)->get(),
             'overdue' => Installment::with(['customer', 'sale'])->open()->where('due_date', '<', $today->toDateString())->orderBy('due_date')->limit(6)->get(),
             'overdueCount' => Installment::open()->where('due_date', '<', $today->toDateString())->count(),
@@ -130,5 +131,24 @@ class DashboardController extends Controller
         }
 
         return array_values(array_map(fn ($b) => array_merge($b, ['revenue' => round($b['revenue'], 2), 'profit' => round($b['profit'], 2)]), $buckets));
+    }
+
+    /** Marca (ou desmarca) um item do "Hoje" como feito. */
+    public function check(Request $request, \App\Services\TodayService $today): \Symfony\Component\HttpFoundation\Response
+    {
+        $data = $request->validate(['key' => ['required', 'string', 'max:80', 'regex:/^[a-z0-9-]+$/'], 'done' => ['required', 'boolean']]);
+        $today->toggle($data['key'], (bool) $data['done'], $request->user());
+
+        return $request->expectsJson() ? response()->json(['ok' => true]) : back();
+    }
+
+    /** Fechamento do dia no WhatsApp da loja (telefone de Configurações › Empresa). */
+    public function summary(\App\Services\DailySummaryService $daily): \Illuminate\Http\RedirectResponse
+    {
+        $link = $daily->whatsappLink($daily->build());
+
+        return $link
+            ? redirect()->away($link)
+            : redirect()->route('settings.edit')->with('error', 'Cadastre o WhatsApp da loja (campo Telefone) para receber o resumo do dia.');
     }
 }

@@ -3,66 +3,85 @@
 namespace App\Services;
 
 use App\Enums\ProductStatus;
+use App\Models\CatalogOrder;
 use App\Models\Installment;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Setting;
+use App\Models\TodayCheck;
 use App\Models\User;
+use App\Models\WhatsAppMessage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * "Hoje na sua loja": o que a dona precisa fazer hoje, já com o botão para fazer.
- * Cada tarefa: key, tone (late|today|stock|setup), title, text, action [label, url], people (cobranças do dia).
+ * "Hoje na sua loja": o que fazer hoje, cada item com o botão que resolve e a opção de marcar como feito.
+ * Item: key, tone (late|today|stock|order|setup), title, text, action [label, url, external], done (null ou "HH:MM"), doneLabel.
  */
 class TodayService
 {
     public function tasks(User $user): array
     {
-        $today = Carbon::today()->toDateString();
+        $today = Carbon::today();
+        $checks = TodayCheck::where('day', $today->toDateString())->pluck('updated_at', 'key');
         $tasks = [];
 
-        // 1. Parcelas que vencem hoje: lembrar agora ainda evita o atraso.
-        $dueToday = Installment::with('customer')->open()->whereDate('due_date', $today)->orderBy('amount', 'desc')->get();
-        if ($dueToday->isNotEmpty()) {
-            $n = $dueToday->count();
+        // Pedidos da loja online esperando: é venda pronta, vem primeiro.
+        $orders = CatalogOrder::pending()->count();
+        if ($orders > 0) {
             $tasks[] = [
-                'key' => 'today',
-                'tone' => 'today',
-                'title' => $n === 1 ? '1 parcela vence hoje' : "{$n} parcelas vencem hoje",
-                'text' => 'Somam '.money($dueToday->sum('amount')).'. Um lembrete agora costuma evitar o atraso.',
-                'action' => null,
-                'people' => $dueToday->take(4)->map(fn (Installment $i) => [
-                    'name' => $i->customer?->name ?? 'Sem cliente',
-                    'amount' => money($i->amount),
-                    'url' => $i->customer ? route('installments.whatsapp', [$i, 'tipo' => 'vence_hoje']) : null,
-                ])->all(),
-                'more' => max(0, $n - 4),
+                'key' => 'orders', 'tone' => 'order',
+                'title' => $orders === 1 ? '1 pedido da loja online esperando' : "{$orders} pedidos da loja online esperando",
+                'text' => 'Confirme para virar venda e separar o estoque.',
+                'action' => ['label' => 'Ver pedidos', 'url' => route('orders.index')],
             ];
         }
 
-        // 2. Atrasadas.
-        $late = Installment::open()->where('due_date', '<', $today);
+        // Parcelas que vencem hoje: uma linha por cliente, com o lembrete no WhatsApp.
+        $dueToday = Installment::with('customer')->open()->whereDate('due_date', $today->toDateString())->orderByDesc('amount')->get();
+        $reminded = WhatsAppMessage::whereIn('installment_id', $dueToday->pluck('id'))->whereDate('created_at', $today)->latest('id')->get()->unique('installment_id')->keyBy('installment_id');
+        foreach ($dueToday->take(5) as $installment) {
+            $key = 'due-'.$installment->id;
+            $sent = $reminded->get($installment->id);
+            $tasks[] = [
+                'key' => $key, 'tone' => 'today',
+                'title' => 'Lembrar '.($installment->customer?->name ?? 'cliente sem cadastro'),
+                'text' => 'Parcela de '.money($installment->amount).' vence hoje.',
+                'action' => $installment->customer ? ['label' => 'Lembrar', 'url' => route('installments.whatsapp', [$installment, 'tipo' => 'vence_hoje']), 'external' => true, 'whatsapp' => true] : null,
+                'done' => $sent?->created_at ?? $checks->get($key),
+                'doneLabel' => $sent ? 'Lembrado' : 'Feito',
+                'locked' => (bool) $sent,
+            ];
+        }
+        if ($dueToday->count() > 5) {
+            $tasks[] = [
+                'key' => 'due-more', 'tone' => 'today',
+                'title' => 'Mais '.($dueToday->count() - 5).' parcelas vencem hoje',
+                'text' => 'Somam '.money($dueToday->skip(5)->sum('amount')).'.',
+                'action' => ['label' => 'Ver todas', 'url' => '#cobrancas'],
+            ];
+        }
+
+        // Atrasadas.
+        $late = Installment::open()->whereDate('due_date', '<', $today->toDateString());
         $lateCount = (clone $late)->count();
         if ($lateCount > 0) {
             $people = (clone $late)->distinct()->count('customer_id');
             $tasks[] = [
-                'key' => 'late',
-                'tone' => 'late',
+                'key' => 'late', 'tone' => 'late',
                 'title' => $lateCount === 1 ? '1 parcela atrasada' : "{$lateCount} parcelas atrasadas",
                 'text' => money((clone $late)->sum('amount')).' na rua, de '.($people === 1 ? '1 cliente' : "{$people} clientes").'.',
                 'action' => ['label' => 'Cobrar', 'url' => '#cobrancas'],
             ];
         }
 
-        // 3. Esgotou e estava vendendo: é o que mais faz perder venda.
-        $since = Carbon::today()->subDays(30)->toDateString();
+        // Esgotou e estava vendendo: uma linha por produto.
         $hot = SaleItem::query()
             ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
             ->join('products', 'products.id', '=', 'sale_items.product_id')
             ->where('sales.status', 'concluida')
-            ->where('sales.sale_date', '>=', $since)
+            ->where('sales.sale_date', '>=', $today->copy()->subDays(30)->toDateString())
             ->where('products.quantity', '<=', 0)
             ->where('products.status', '!=', ProductStatus::Cancelado->value)
             ->where('products.company_id', tenant_id())
@@ -72,31 +91,32 @@ class TodayService
             ->orderByDesc('qty')
             ->limit(3)
             ->get();
-        if ($hot->isNotEmpty()) {
-            $products = Product::whereIn('id', $hot->pluck('product_id'))->get()->keyBy('id');
-            $first = $products->get($hot->first()->product_id);
+        $hotProducts = Product::whereIn('id', $hot->pluck('product_id'))->get()->keyBy('id');
+        foreach ($hot as $row) {
+            if (! $product = $hotProducts->get($row->product_id)) {
+                continue;
+            }
             $tasks[] = [
-                'key' => 'restock',
-                'tone' => 'stock',
-                'title' => $hot->count() === 1 ? 'Repor '.$first->fullName() : 'Repor '.$hot->count().' produtos que esgotaram',
-                'text' => $hot->map(fn ($row) => ($products->get($row->product_id)?->fullName() ?? 'Produto').' vendeu '.(int) $row->qty)->join(', ', ' e ').' nos últimos 30 dias.',
-                'action' => ['label' => 'Ver produto', 'url' => route('products.show', $first)],
+                'key' => 'restock-'.$product->id, 'tone' => 'stock',
+                'title' => 'Repor '.$product->fullName(),
+                'text' => 'Esgotou e vendeu '.(int) $row->qty.' nos últimos 30 dias.',
+                'action' => ['label' => 'Ver produto', 'url' => route('products.show', $product)],
             ];
         }
 
-        // 4. Estoque no mínimo.
-        $low = Product::lowStock()->whereNotIn('id', $hot->pluck('product_id'))->count();
+        // Estoque no mínimo.
+        $lowQuery = Product::lowStock()->whereNotIn('id', $hot->pluck('product_id'));
+        $low = (clone $lowQuery)->count();
         if ($low > 0) {
             $tasks[] = [
-                'key' => 'low',
-                'tone' => 'stock',
+                'key' => 'low', 'tone' => 'stock',
                 'title' => $low === 1 ? '1 produto no estoque mínimo' : "{$low} produtos no estoque mínimo",
-                'text' => Product::lowStock()->whereNotIn('id', $hot->pluck('product_id'))->orderBy('quantity')->limit(3)->get()->map(fn (Product $p) => $p->fullName().' ('.$p->quantity.')')->join(', ').($low > 3 ? ' e outros.' : '.'),
+                'text' => (clone $lowQuery)->orderBy('quantity')->limit(3)->get()->map(fn (Product $p) => $p->fullName().' ('.$p->quantity.')')->join(', ').($low > 3 ? ' e outros.' : '.'),
                 'action' => ['label' => 'Ver lista', 'url' => route('products.index', ['repor' => 1])],
             ];
         }
 
-        // 5. Primeiros passos (só para quem administra).
+        // Primeiros passos (só para quem administra).
         if ($user->isAdmin()) {
             $productCount = Product::count();
             if ($productCount === 0) {
@@ -108,6 +128,28 @@ class TodayService
             }
         }
 
+        // Marcado como feito hoje: fica riscado, no fim da lista.
+        $tasks = array_map(function (array $task) use ($checks) {
+            $task['action'] ??= null;
+            $task['done'] ??= $checks->get($task['key']);
+            $task['doneLabel'] ??= 'Feito';
+            $task['locked'] ??= false;
+            $task['done'] = $task['done'] ? Carbon::parse($task['done'])->format('H:i') : null;
+
+            return $task;
+        }, $tasks);
+        usort($tasks, fn ($a, $b) => (int) (bool) $a['done'] <=> (int) (bool) $b['done']);
+
         return $tasks;
+    }
+
+    public function toggle(string $key, bool $done, User $user): void
+    {
+        $today = Carbon::today()->toDateString();
+        if ($done) {
+            TodayCheck::updateOrCreate(['day' => $today, 'key' => $key], ['user_id' => $user->id]);
+        } else {
+            TodayCheck::where('day', $today)->where('key', $key)->delete();
+        }
     }
 }

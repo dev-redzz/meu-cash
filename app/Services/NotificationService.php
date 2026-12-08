@@ -22,6 +22,17 @@ class NotificationService
         return AppNotification::create($data);
     }
 
+    public function notifyCatalogOrder(\App\Models\CatalogOrder $order): void
+    {
+        $this->notify(
+            'pedido_loja',
+            'Novo pedido de '.$order->name(),
+            count($order->items).' '.(count($order->items) === 1 ? 'item' : 'itens').', '.money($order->total).'. Confirme para virar venda.',
+            route('orders.index'),
+            'pedido-loja-'.$order->id,
+        );
+    }
+
     public function syncIfDue(): void
     {
         if (Cache::add('meucash.alerts-sync.'.tenant_id(), true, now()->addMinutes(30))) {

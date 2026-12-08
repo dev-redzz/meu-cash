@@ -29,6 +29,7 @@ class SettingController extends Controller
     {
         $data = $request->validated();
         $data['weekly_summary'] = $request->boolean('weekly_summary') ? '1' : '0';
+        $data['daily_summary'] = $request->boolean('daily_summary') ? '1' : '0';
 
         tenant()->company()->update([
             'name' => $data['company_name'],

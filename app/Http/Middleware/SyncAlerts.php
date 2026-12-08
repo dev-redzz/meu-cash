@@ -23,6 +23,15 @@ class SyncAlerts
                 $this->notifications->syncIfDue();
                 app(\App\Services\BackupService::class)->runIfDue();
 
+                // Fechamento do dia: quem abrir o sistema depois das 18h dispara o envio (se não houver Cron no Railway).
+                $daily = app(\App\Services\DailySummaryService::class);
+                if ($daily->isDue()) {
+                    $company = tenant()->company();
+                    dispatch(function () use ($company) {
+                        tenant()->run($company, fn () => app(\App\Services\DailySummaryService::class)->sendForCurrentCompany());
+                    })->afterResponse();
+                }
+
                 if ($this->weeklySummary->isDue()) {
                     $company = tenant()->company();
                     dispatch(function () use ($company) {

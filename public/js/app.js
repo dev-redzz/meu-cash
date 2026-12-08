@@ -728,3 +728,57 @@ document.querySelectorAll('[data-undo-toast]').forEach(function (note) {
     note.addEventListener('mouseenter', function () { clearTimeout(timer); note.classList.add('is-paused'); });
     note.addEventListener('mouseleave', function () { timer = setTimeout(remove, 4000); });
 });
+
+// "Hoje na sua loja": marcar como feito sem recarregar a página (sem JS, o formulário funciona igual).
+(function () {
+    const board = document.querySelector('[data-today]');
+    if (!board) return;
+    const token = document.querySelector('meta[name="csrf-token"]');
+    const time = function () { return new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); };
+    const refresh = function () {
+        const items = board.querySelectorAll('[data-today-item]');
+        const done = board.querySelectorAll('[data-today-item].is-done').length;
+        const sub = board.querySelector('[data-today-sub]');
+        if (sub && items.length) sub.textContent = done === items.length ? 'Tudo feito por hoje.' : done + ' de ' + items.length + (items.length === 1 ? ' feita' : ' feitas');
+        board.classList.toggle('is-clear', done === items.length);
+    };
+    const mark = function (item, isDone, label) {
+        const btn = item.querySelector('.today-check');
+        const form = item.querySelector('.today-check-form');
+        item.classList.toggle('is-done', isDone);
+        btn.setAttribute('aria-pressed', isDone ? 'true' : 'false');
+        const title = item.querySelector('.today-item-title').textContent;
+        btn.setAttribute('aria-label', (isDone ? 'Desmarcar: ' : 'Marcar como feito: ') + title);
+        form.querySelector('[name="done"]').value = isDone ? '0' : '1';
+        let chip = item.querySelector('.today-chip.is-done');
+        const action = item.querySelector('a.today-chip');
+        if (isDone) {
+            if (!chip) { chip = document.createElement('span'); chip.className = 'today-chip is-done'; item.appendChild(chip); }
+            chip.textContent = (label || 'Feito') + ' ' + time();
+            if (action) action.hidden = true;
+        } else {
+            if (chip) chip.remove();
+            if (action) action.hidden = false;
+        }
+        refresh();
+    };
+    board.addEventListener('submit', function (event) {
+        const form = event.target.closest('.today-check-form');
+        if (!form || !window.fetch) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const item = form.closest('[data-today-item]');
+        const willBeDone = form.querySelector('[name="done"]').value === '1';
+        mark(item, willBeDone);
+        fetch(form.action, { method: 'POST', headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': token ? token.content : '' }, body: new FormData(form) })
+            .then(function (r) { if (!r.ok) throw new Error(); })
+            .catch(function () { mark(item, !willBeDone); });
+    }, true);
+    // Lembrete enviado pelo WhatsApp: já aparece como "Lembrado" (o sistema registra o envio).
+    board.addEventListener('click', function (event) {
+        const link = event.target.closest('[data-today-remind]');
+        if (!link) return;
+        const item = link.closest('[data-today-item]');
+        setTimeout(function () { mark(item, true, 'Lembrado'); item.querySelector('.today-check').disabled = true; }, 300);
+    });
+})();

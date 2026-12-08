@@ -185,8 +185,7 @@ class RevisaoTest extends TestCase
         });
 
         $this->get('/dashboard')->assertOk()
-            ->assertSee('1 parcela vence hoje')
-            ->assertSee('Joana Lima')
+            ->assertSee('Lembrar Joana Lima')
             ->assertSee('tipo=vence_hoje', false)
             ->assertSee('1 parcela atrasada');
     }

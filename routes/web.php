@@ -48,6 +48,7 @@ Route::post('/webhooks/mercadopago/plataforma', [\App\Http\Controllers\MercadoPa
 Route::get('/loja/{slug}', [\App\Http\Controllers\CatalogController::class, 'show'])->where('slug', '[a-z0-9-]+')->middleware('throttle:120,1')->name('catalog.show');
 Route::get('/loja/{slug}/imagem/{kind}', [\App\Http\Controllers\CatalogController::class, 'image'])->where('slug', '[a-z0-9-]+')->whereIn('kind', ['logo', 'capa'])->middleware('throttle:300,1')->name('catalog.image');
 Route::get('/loja/{slug}/foto/{product}/{index}', [\App\Http\Controllers\CatalogController::class, 'photo'])->where('slug', '[a-z0-9-]+')->whereNumber(['product', 'index'])->middleware('throttle:600,1')->name('catalog.photo');
+Route::post('/loja/{slug}/pedido', [\App\Http\Controllers\CatalogController::class, 'order'])->where('slug', '[a-z0-9-]+')->middleware('throttle:12,1')->name('catalog.order');
 Route::get('/recibo/{sale}', [ReceiptController::class, 'public'])->middleware(['signed', 'throttle:30,1'])->whereNumber('sale')->name('receipts.public');
 
 Route::middleware('guest')->group(function () {
@@ -89,6 +90,11 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
 
     Route::get('/buscar', \App\Http\Controllers\SearchController::class)->name('search');
     Route::resource('sales', SaleController::class)->except('destroy');
+    Route::get('/pedidos', [\App\Http\Controllers\OrderController::class, 'index'])->name('orders.index');
+    Route::post('/pedidos/{order}/confirmar', [\App\Http\Controllers\OrderController::class, 'confirm'])->whereNumber('order')->name('orders.confirm');
+    Route::post('/pedidos/{order}/recusar', [\App\Http\Controllers\OrderController::class, 'reject'])->whereNumber('order')->name('orders.reject');
+    Route::post('/hoje/feito', [\App\Http\Controllers\DashboardController::class, 'check'])->name('today.check');
+    Route::get('/hoje/resumo', [\App\Http\Controllers\DashboardController::class, 'summary'])->name('today.summary');
     Route::get('/sales/{sale}/recibo', [ReceiptController::class, 'show'])->name('receipts.show');
     Route::get('/sales/{sale}/troca', [\App\Http\Controllers\ExchangeController::class, 'create'])->name('sales.exchange');
     Route::post('/sales/{sale}/troca', [\App\Http\Controllers\ExchangeController::class, 'store'])->middleware('throttle:20,1')->name('sales.exchange.store');

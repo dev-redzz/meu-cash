@@ -33,6 +33,8 @@ class AppServiceProvider extends ServiceProvider
         View::composer('layouts.app', function ($view) {
             $view->with([
                 'unreadNotifications' => AppNotification::unread()->count(),
+                'pendingOrders' => \App\Models\CatalogOrder::pending()->count(),
+                'showOrders' => \App\Models\Setting::get('catalog_enabled', '0') === '1' || \App\Models\CatalogOrder::exists(),
                 'companyName' => tenant()->company()?->name ?? 'Meu Cash',
             ]);
         });

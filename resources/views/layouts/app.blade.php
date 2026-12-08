@@ -19,6 +19,7 @@
         'Operação' => [
             ['Dashboard', 'dashboard', 'dashboard', 'home', false],
             ['Vendas', 'sales.index', 'sales.*', 'cart', false],
+            ...($showOrders ? [['Pedidos online', 'orders.index', 'orders.*', 'bag', false]] : []),
             ['Clientes', 'customers.index', 'customers.*', 'users', false],
         ],
         'Estoque' => [
@@ -60,6 +61,9 @@
                             <a href="{{ route($route) }}" @class(['nav-link', 'active' => request()->routeIs(...explode('|', $pattern))])>
                                 <x-icon :name="$icon" />
                                 <span>{{ $label }}</span>
+                                @if ($route === 'orders.index' && $pendingOrders > 0)
+                                    <span class="nav-count ms-auto">{{ $pendingOrders }}<span class="visually-hidden"> esperando</span></span>
+                                @endif
                                 @if ($route === 'notifications.index' && $unreadNotifications > 0)
                                     <span class="nav-count ms-auto">{{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}</span>
                                 @endif
@@ -258,7 +262,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/pt.js"></script>
-<script src="{{ asset('js/app.js') }}?v=17"></script>
+<script src="{{ asset('js/app.js') }}?v=18"></script>
 @stack('scripts')
 @include('partials.cookie-notice')
 </body>

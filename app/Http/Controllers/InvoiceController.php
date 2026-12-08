@@ -53,7 +53,7 @@ class InvoiceController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        return back()->with('success', "{$invoice->numberLabel()} cancelada na SEFAZ.");
+        return back()->with('success', $invoice->isSimulated() ? "{$invoice->numberLabel()} cancelada (simulação)." : "{$invoice->numberLabel()} cancelada na SEFAZ.");
     }
 
     public function download(Invoice $invoice, string $kind): Response
@@ -64,6 +64,11 @@ class InvoiceController extends Controller
             $content = $this->invoices->download($invoice, $kind);
         } catch (\Throwable $e) {
             return back()->with('error', 'Não foi possível baixar agora: '.$e->getMessage());
+        }
+
+        // Simulação: o "DANFE" é uma página para ver e imprimir (inclusive na impressora de cupom).
+        if ($invoice->environment === 'simulacao' && $kind === 'pdf') {
+            return response($content);
         }
 
         $name = 'nfce-'.$invoice->series.'-'.$invoice->number.'.'.$kind;

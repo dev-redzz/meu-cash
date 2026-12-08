@@ -51,7 +51,7 @@ class FiscalSettingController extends Controller
             'city' => ['required', 'string', 'max:60'],
             'uf' => ['required', Rule::in(array_keys(InvoiceService::UF))],
             'city_code' => ['nullable', 'regex:/^\d{7}$/'],
-            'environment' => ['required', Rule::in(['homologacao', 'producao'])],
+            'environment' => ['required', Rule::in(['simulacao', 'homologacao', 'producao'])],
             'series' => ['required', 'integer', 'min:1', 'max:999'],
             'next_number' => ['nullable', 'integer', 'min:1', 'max:999999999'],
             'csc_id' => ['nullable', 'integer', 'min:1', 'max:999999'],

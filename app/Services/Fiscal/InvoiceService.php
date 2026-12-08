@@ -110,10 +110,24 @@ class InvoiceService
     }
 
     /** O que ainda falta para emitir. Vazio = pronto. */
+    /** Simulação: a nota é gerada aqui mesmo, sem governo, sem certificado e sem Nuvem Fiscal. Serve para testar e demonstrar. */
+    public function simulating(?array $s = null): bool
+    {
+        return ($s ?? $this->settings())['environment'] === 'simulacao';
+    }
+
     public function missing(?array $s = null): array
     {
         $s ??= $this->settings();
         $missing = [];
+
+        if ($this->simulating($s)) {
+            if (! $s['cnpj'] || ! $s['legal_name']) {
+                $missing[] = 'Dados da empresa (CNPJ e razão social), para aparecerem na nota simulada.';
+            }
+
+            return $missing;
+        }
 
         if (! $this->platformReady()) {
             $missing[] = 'A plataforma ainda não ligou a nota fiscal (falta a conta da Nuvem Fiscal).';
@@ -185,7 +199,9 @@ class InvoiceService
             $this->setNextNumber($data['environment'], (int) $data['next_number']);
         }
 
-        $this->register();
+        if (! $this->simulating()) {
+            $this->register();
+        }
     }
 
     /** Cadastra ou atualiza a empresa e a configuração da NFC-e na Nuvem Fiscal. */
@@ -308,7 +324,9 @@ class InvoiceService
         }
 
         try {
-            $doc = $this->api->emitNfce($this->payload($sale, $invoice));
+            $doc = $invoice->environment === 'simulacao'
+                ? $this->simulate($sale, $invoice)
+                : $this->api->emitNfce($this->payload($sale, $invoice));
         } catch (\Throwable $e) {
             $invoice->update(['status' => 'erro', 'message' => $e->getMessage()]);
 
@@ -351,7 +369,9 @@ class InvoiceService
             throw new RuntimeException('Só dá para cancelar nota autorizada.');
         }
 
-        $event = $this->api->cancelNfce($invoice->provider_id, $reason);
+        $event = $invoice->environment === 'simulacao'
+            ? ['status' => 'registrado']
+            : $this->api->cancelNfce($invoice->provider_id, $reason);
         $status = $event['status'] ?? null;
 
         if ($status === 'registrado') {
@@ -383,7 +403,57 @@ class InvoiceService
 
     public function download(Invoice $invoice, string $kind): string
     {
+        if ($invoice->environment === 'simulacao') {
+            return $kind === 'xml' ? $this->simulatedXml($invoice) : view('invoices.simulated', ['invoice' => $invoice->load('sale.items', 'sale.customer'), 's' => $this->settings()])->render();
+        }
+
         return $this->api->download($invoice->provider_id, $kind);
+    }
+
+    /** Resposta "autorizada" feita aqui, no formato da Nuvem Fiscal, com chave de acesso de 44 dígitos válida no cálculo. */
+    private function simulate(Sale $sale, Invoice $invoice): array
+    {
+        $s = $this->settings();
+        $base = sprintf(
+            '%02d%s%014d65%03d%09d1%08d',
+            self::UF[$s['uf']] ?? 21,
+            now()->format('ym'),
+            (int) substr(preg_replace('/\D/', '', (string) $s['cnpj']), 0, 14),
+            $invoice->series,
+            $invoice->number,
+            random_int(10000000, 99999999),
+        );
+
+        return [
+            'id' => 'sim-'.$invoice->id,
+            'status' => 'autorizado',
+            'chave' => $base.$this->mod11($base),
+            'autorizacao' => ['numero_protocolo' => '9'.now()->format('ymdHis').str_pad((string) $invoice->id, 2, '0', STR_PAD_LEFT), 'codigo_status' => 100, 'motivo_status' => 'Autorizado o uso da NFC-e (simulação)'],
+        ];
+    }
+
+    private function mod11(string $digits): int
+    {
+        $sum = 0;
+        $weight = 2;
+        for ($i = strlen($digits) - 1; $i >= 0; $i--) {
+            $sum += (int) $digits[$i] * $weight;
+            $weight = $weight === 9 ? 2 : $weight + 1;
+        }
+        $rest = $sum % 11;
+
+        return $rest < 2 ? 0 : 11 - $rest;
+    }
+
+    private function simulatedXml(Invoice $invoice): string
+    {
+        $sale = $invoice->sale()->with('items')->first();
+        $items = $sale->items->map(fn ($i, $n) => sprintf('<det nItem="%d"><prod><xProd>%s</xProd><qCom>%s</qCom><vProd>%.2f</vProd></prod></det>', $n + 1, e($i->description), $i->quantity, $i->total))->join('');
+
+        return '<?xml version="1.0" encoding="UTF-8"?>'."\n"
+            .'<!-- SIMULAÇÃO DO MEU CASH: sem valor fiscal, não foi enviada à SEFAZ -->'."\n"
+            .sprintf('<nfeProc><NFe><infNFe Id="NFe%s"><ide><mod>65</mod><serie>%d</serie><nNF>%d</nNF></ide>%s<total><vNF>%.2f</vNF></total></infNFe></NFe><protNFe><nProt>%s</nProt><cStat>100</cStat></protNFe></nfeProc>',
+                $invoice->access_key, $invoice->series, $invoice->number, $items, $invoice->total, $invoice->protocol);
     }
 
     /** Nota da venda: reaproveita a rejeitada (mesmo número) ou reserva o próximo número. */

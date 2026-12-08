@@ -14,7 +14,7 @@
                 <ul class="fiscal-missing">@foreach ($missing as $item)<li>{{ $item }}</li>@endforeach</ul>
             @else
                 <div class="fw-bold">Pronto para emitir NFC-e
-                    <span class="pill {{ $s['environment'] === 'producao' ? 'pill-success' : 'pill-warning' }} ms-1">{{ $s['environment'] === 'producao' ? 'Produção (vale de verdade)' : 'Homologação (teste, sem valor fiscal)' }}</span>
+                    <span class="pill {{ $s['environment'] === 'producao' ? 'pill-success' : 'pill-warning' }} ms-1">{{ ['producao' => 'Produção (vale de verdade)', 'simulacao' => 'Simulação (sem governo, sem valor fiscal)'][$s['environment']] ?? 'Homologação (teste, sem valor fiscal)' }}</span>
                 </div>
                 <p class="small text-muted-2 mb-0">Na página de cada venda aparece o botão <strong>Emitir NFC-e</strong>{{ $s['auto'] ? ', e as vendas novas já saem com nota automaticamente' : '' }}.</p>
             @endif
@@ -22,7 +22,11 @@
     </div>
 </div>
 
-@unless ($platformReady)
+@if ($s['environment'] === 'simulacao')
+    <div class="notice-bar mb-3"><x-icon name="info" width="18" height="18" /><span><strong>Modo simulação.</strong> As notas são geradas aqui mesmo para você testar e mostrar o sistema: não vão para a SEFAZ e não valem como nota fiscal. Não precisa de certificado, CSC nem Nuvem Fiscal. Para emitir de verdade, troque o ambiente para Homologação e depois Produção.</span></div>
+@endif
+
+@unless ($platformReady || $s['environment'] === 'simulacao')
     <div class="notice-bar is-warning mb-3"><x-icon name="alert" width="18" height="18" /><span>A emissão de nota fiscal ainda não foi ligada pela plataforma. Você já pode preencher os dados; eles serão usados assim que for ligada.</span></div>
 @endunless
 
@@ -56,7 +60,7 @@
 
                 <h3 class="fiscal-sub">NFC-e</h3>
                 <div class="row gx-3">
-                    <div class="col-md-4"><x-select name="environment" label="Ambiente" :options="['homologacao' => 'Homologação (teste)', 'producao' => 'Produção (vale de verdade)']" :value="$s['environment']" required /></div>
+                    <div class="col-md-4"><x-select name="environment" label="Ambiente" :options="['simulacao' => 'Simulação (só no Meu Cash, sem governo)', 'homologacao' => 'Homologação (teste na SEFAZ)', 'producao' => 'Produção (vale de verdade)']" :value="$s['environment']" required /></div>
                     <div class="col-6 col-md-4"><x-input name="series" type="number" min="1" max="999" label="Série" :value="$s['series']" required /></div>
                     <div class="col-6 col-md-4"><x-input name="next_number" type="number" min="1" label="Próximo número" :value="$s['next_number']" help="Se já emitia NFC-e em outro sistema, continue a numeração." /></div>
                     <div class="col-md-4"><x-input name="csc_id" type="number" min="1" label="ID do CSC (token)" :value="$s['csc_id']" placeholder="Ex.: 1" /></div>

@@ -8,7 +8,8 @@
     <div class="panel-body">
         @if ($invoice)
             <div class="invoice-number">{{ $invoice->numberLabel() }}</div>
-            @if ($invoice->isTest())<div class="small text-warning-emphasis">Homologação: nota de teste, sem valor fiscal.</div>@endif
+            @if ($invoice->isSimulated())<div class="small text-warning-emphasis">Simulação do Meu Cash: não foi enviada à SEFAZ e não tem valor fiscal.</div>
+            @elseif ($invoice->isTest())<div class="small text-warning-emphasis">Homologação: nota de teste, sem valor fiscal.</div>@endif
             @if ($invoice->access_key)
                 <div class="invoice-key" title="Chave de acesso">{{ trim(chunk_split($invoice->access_key, 4, ' ')) }}</div>
             @endif
@@ -36,7 +37,7 @@
                     <form method="POST" action="{{ route('invoices.cancel', $invoice) }}" data-confirm="Cancelar a {{ $invoice->numberLabel() }} na SEFAZ? Isso não pode ser desfeito.">
                         @csrf
                         <x-textarea name="reason" label="Motivo (mínimo 15 letras)" rows="2" required minlength="15" maxlength="255" placeholder="Ex.: Cliente desistiu da compra" />
-                        <button class="btn btn-sm btn-outline-danger">Cancelar na SEFAZ</button>
+                        <button class="btn btn-sm btn-outline-danger">{{ $invoice->isSimulated() ? 'Cancelar nota (simulação)' : 'Cancelar na SEFAZ' }}</button>
                         <div class="small text-muted-2 mt-1">A maioria dos estados aceita cancelar a NFC-e só nos primeiros 30 minutos.</div>
                     </form>
                 </details>

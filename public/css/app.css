@@ -2158,3 +2158,4 @@ html[data-bs-theme="dark"] .today-wa { background: rgba(18, 183, 106, .12); bord
     .today-go { grid-column: 2; justify-self: start; }
 }
 .grade-summary.is-error { color: var(--mc-negative); font-weight: 600; }
+.notice-bar > svg { flex: none; } .notice-bar > span { flex: 1 1 240px; min-width: 0; }

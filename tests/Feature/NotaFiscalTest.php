@@ -223,4 +223,36 @@ class NotaFiscalTest extends TestCase
 
         $this->post('/products', ['name' => 'X', 'purchase_price' => '1', 'sale_price' => '2', 'quantity' => 1, 'status' => 'disponivel', 'ncm' => '123'])->assertSessionHasErrors('ncm');
     }
+
+    public function test_simulacao_emite_mostra_e_cancela_sem_nuvem_fiscal_nem_certificado(): void
+    {
+        config(['fiscal.client_id' => null, 'fiscal.client_secret' => null]);
+        Http::fake();
+
+        $this->actingAs($this->admin)->put('/configuracoes/nota-fiscal', [
+            'legal_name' => 'Loja Fiscal Ltda', 'trade_name' => 'Loja Fiscal', 'cnpj' => '11.222.333/0001-81', 'ie' => '12.345.678-9', 'crt' => '1',
+            'cep' => '65400-000', 'street' => 'Rua A', 'number' => '10', 'district' => 'Centro', 'city' => 'Codó', 'uf' => 'MA',
+            'environment' => 'simulacao', 'series' => 1, 'next_number' => 1,
+            'nature' => 'Venda de mercadoria', 'cfop' => '5102', 'csosn' => '102', 'auto' => '0',
+        ])->assertSessionHasNoErrors();
+        $this->get('/configuracoes/nota-fiscal')->assertOk()->assertSee('Pronto para emitir NFC-e')->assertSee('Modo simulação');
+
+        $sale = $this->venda();
+        $this->post("/sales/{$sale->id}/nota")->assertSessionHas('success');
+        Http::assertNothingSent();
+
+        $invoice = tenant()->run($this->admin->company, fn () => \App\Models\Invoice::first());
+        $this->assertSame('autorizado', $invoice->status);
+        $this->assertSame('simulacao', $invoice->environment);
+        $this->assertSame(44, strlen($invoice->access_key));
+        $this->assertStringStartsWith('21', $invoice->access_key);
+
+        $this->get("/sales/{$sale->id}")->assertSee('Simulação do Meu Cash');
+        $this->get("/notas/{$invoice->id}/pdf")->assertOk()->assertSee('SIMULAÇÃO - SEM VALOR FISCAL')->assertSee('Loja Fiscal Ltda')->assertSee('CONSUMIDOR CPF: 529.***.***-25');
+        $this->get("/notas/{$invoice->id}/xml")->assertOk()->assertSee('SIMULAÇÃO', false);
+
+        $this->post("/notas/{$invoice->id}/cancelar", ['reason' => 'Cliente desistiu da compra no caixa'])->assertSessionHas('success');
+        $this->assertSame('cancelado', $invoice->fresh()->status);
+        $this->get("/notas/{$invoice->id}/pdf")->assertSee('CANCELADA');
+    }
 }

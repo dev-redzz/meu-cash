@@ -69,6 +69,11 @@ class Invoice extends Model
         return $this->environment !== 'producao';
     }
 
+    public function isSimulated(): bool
+    {
+        return $this->environment === 'simulacao';
+    }
+
     public function numberLabel(): string
     {
         return 'NFC-e '.str_pad((string) $this->number, 6, '0', STR_PAD_LEFT).' · série '.$this->series;

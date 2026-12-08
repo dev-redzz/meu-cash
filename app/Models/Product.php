@@ -61,6 +61,11 @@ class Product extends Model
 
     public function totalInvested(): float
     {
+        // Tamanho da grade cadastrado sem peças: não houve compra (antes contava como 1 unidade).
+        if ($this->variant_group && (int) $this->initial_quantity === 0) {
+            return round((float) $this->expenses_total, 2);
+        }
+
         return round((float) $this->purchase_price * max(1, $this->initial_quantity) + (float) $this->expenses_total, 2);
     }
 
@@ -71,6 +76,10 @@ class Product extends Model
 
     public function expectedProfit(): float
     {
+        if ($this->variant_group && (int) $this->initial_quantity === 0) {
+            return 0.0;
+        }
+
         return round((float) $this->sale_price * max(1, $this->initial_quantity) - $this->totalInvested(), 2);
     }
 

@@ -259,4 +259,13 @@ class GradeTest extends TestCase
             ->assertSee('shop-badge is-featured', false)
             ->assertSee('data-featured="1"', false);
     }
+
+    public function test_lista_de_produtos_mostra_a_foto_da_grade_em_todos_os_tamanhos(): void
+    {
+        $all = $this->cadastrarGrade();
+        $this->in(fn () => $all->first()->update(['photos' => ['products/1/a.jpg']]));
+
+        $html = $this->get('/products')->assertOk()->getContent();
+        $this->assertSame(4, substr_count($html, 'products/1/a.jpg'));
+    }
 }

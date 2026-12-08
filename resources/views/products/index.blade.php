@@ -57,7 +57,7 @@
     @elseif ($view === 'grade')
         <div class="product-grid">
             @foreach ($products as $product)
-                @php $photo = $product->photoUrls()[0] ?? null; $profit = $product->expectedProfit(); @endphp
+                @php $photo = $product->photoUrls()[0] ?? $product->shared_photo; $profit = $product->expectedProfit(); @endphp
                 <a href="{{ route('products.show', $product) }}" class="product-card">
                     <div class="product-card-media">
                         @if ($photo)
@@ -95,7 +95,7 @@
                 </thead>
                 <tbody>
                     @foreach ($products as $product)
-                        @php $photo = $product->photoUrls()[0] ?? null; $profit = $product->expectedProfit(); @endphp
+                        @php $photo = $product->photoUrls()[0] ?? $product->shared_photo; $profit = $product->expectedProfit(); @endphp
                         <tr>
                             <td>
                                 <a href="{{ route('products.show', $product) }}" class="product-cell">

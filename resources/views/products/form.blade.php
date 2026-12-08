@@ -304,6 +304,13 @@
         }
         const cols = sizes.length ? sizes : [null];
         const rows = colors.length ? colors : [null];
+        // Digitou as cores (ou os tamanhos) depois das quantidades: a quantidade já preenchida vai para a primeira cor/tamanho, em vez de sumir.
+        rows.forEach((c, ci) => cols.forEach((s, si) => {
+            const k = key(s, c);
+            if (values[k] !== undefined) return;
+            if (c && ci === 0 && values[key(s, null)] !== undefined) values[k] = values[key(s, null)];
+            else if (s && si === 0 && values[key(null, c)] !== undefined) values[k] = values[key(null, c)];
+        }));
         let html = '<caption class="visually-hidden">Quantidade em estoque de cada tamanho e cor</caption><thead><tr><th scope="col">' + (colors.length ? 'Cor' : '<span class="visually-hidden">Linha</span>') + '</th>';
         cols.forEach(s => { html += '<th scope="col">' + esc(s || 'Quantidade') + '</th>'; });
         html += '</tr></thead><tbody>';
@@ -334,6 +341,7 @@
                     '<input type="hidden" name="grade[' + i + '][color]" value="' + esc(c) + '">' +
                     '<input type="hidden" name="grade[' + i + '][quantity]" value="' + (values[k] || 0) + '">');
             });
+            summary.classList.remove('is-error');
             const n = cells().length, total = window.gradeTotal();
             if (n) summary.textContent = n + (n === 1 ? ' combinação' : ' combinações') + ' · ' + total + (total === 1 ? ' peça' : ' peças') + ' no total. Cada uma vira um item com estoque próprio.';
         }
@@ -355,6 +363,28 @@
         if (next) { next.focus(); next.select(); }
     });
     [sizesEl, colorsEl].forEach(el => el.addEventListener('input', render));
+    // Enter nos campos de tamanhos/cores NÃO salva o produto: vai para o próximo passo (antes salvava tudo com estoque zerado e sem cor).
+    sizesEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); colorsEl.focus(); } });
+    colorsEl.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const first = table.querySelector('[data-grade-cell]');
+        if (first) { first.focus(); first.select(); }
+    });
+    // Grade com tudo zerado quase sempre é engano: avisa e leva para a primeira quantidade.
+    toggle.form.addEventListener('submit', (e) => {
+        if (!toggle.checked) return;
+        let msg = '';
+        if (!cells().length) msg = 'Digite pelo menos um tamanho ou uma cor para montar a grade.';
+        else if (window.gradeTotal() === 0) msg = 'Preencha a quantidade em estoque de cada tamanho/cor (está tudo zerado).';
+        if (!msg) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        summary.textContent = msg;
+        summary.classList.add('is-error');
+        const target = cells().length ? table.querySelector('[data-grade-cell]') : sizesEl;
+        if (target) { target.focus(); if (target.select) target.select(); }
+    }, true);
     box.querySelectorAll('[data-grade-preset]').forEach(b => b.addEventListener('click', () => {
         sizesEl.value = b.getAttribute('data-grade-preset');
         render();

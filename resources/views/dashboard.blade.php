@@ -21,95 +21,6 @@
 @section('content')
 <div class="dash2">
 
-    {{-- Hoje na sua loja: a folha do dia, com a meta do mês, o que fazer (e marcar como feito) e o resumo para o WhatsApp. --}}
-    @php
-        $now = now()->locale('pt_BR');
-        $total = count($tasks);
-        $doneCount = collect($tasks)->whereNotNull('done')->count();
-        $open = $total - $doneCount;
-        $iconFor = ['late' => 'alert', 'today' => 'calendar', 'stock' => 'box', 'setup' => 'sparkles', 'order' => 'bag'];
-    @endphp
-    <section @class(['today-board', 'is-clear' => ! $open]) aria-labelledby="today-title" data-today>
-        <div class="today-date" aria-hidden="true">
-            <span class="today-day">{{ $now->format('d') }}</span>
-            <span class="today-week">{{ ucfirst($now->translatedFormat('l')) }}</span>
-            <span class="today-month">{{ $now->translatedFormat('F') }}</span>
-        </div>
-        <div class="today-body">
-            <header class="today-head">
-                <div class="min-w-0">
-                    <h2 id="today-title" class="today-title">Hoje na sua loja</h2>
-                    <p class="today-sub" data-today-sub>
-                        @if (! $total)
-                            Tudo em dia. Nenhuma cobrança vencendo e nada para repor.
-                        @elseif (! $open)
-                            Tudo feito por hoje.
-                        @else
-                            {{ $doneCount }} de {{ $total }} {{ $total === 1 ? 'feita' : 'feitas' }}
-                        @endif
-                    </p>
-                </div>
-                <a href="{{ route('today.summary') }}" target="_blank" rel="noopener" class="today-summary"><x-icon name="whatsapp" width="16" height="16" />Resumo do dia</a>
-            </header>
-
-            @if ($companyGoal)
-                @php
-                    $pct = min(100, $companyGoal->progress);
-                    $ahead = $companyGoal->progress >= $pace;
-                @endphp
-                <div class="today-goal">
-                    <div class="today-goal-top">
-                        <span><strong>{{ money($companyGoal->done) }}</strong> de {{ money($companyGoal->goal) }} na meta do mês</span>
-                    </div>
-                    <div class="today-goal-bar" role="img" aria-label="Meta do mês: {{ number_format($companyGoal->progress, 0, ',', '.') }}% vendido; o ritmo para hoje seria {{ number_format($pace, 0, ',', '.') }}%">
-                        <span class="today-goal-fill" style="width: {{ $pct }}%"></span>
-                        <span class="today-goal-pace" style="left: {{ min(100, $pace) }}%" title="Onde deveria estar hoje"></span>
-                    </div>
-                    <p class="today-goal-note">
-                        @if ($companyGoal->missing <= 0)
-                            <strong class="is-ahead">Meta batida.</strong> Tudo o que vender agora é extra.
-                        @else
-                            <strong @class(['is-ahead' => $ahead, 'is-behind' => ! $ahead])>{{ $ahead ? 'À frente do ritmo.' : 'Atrás do ritmo.' }}</strong>
-                            Faltam {{ money($companyGoal->missing) }} em {{ $companyGoal->days_left }} {{ $companyGoal->days_left === 1 ? 'dia' : 'dias' }}, uns {{ money($companyGoal->per_day) }} por dia.
-                        @endif
-                    </p>
-                </div>
-            @elseif (auth()->user()->isAdmin())
-                <p class="today-goal-empty"><a href="{{ route('settings.edit') }}#monthly_goal">Definir a meta de vendas do mês</a> para acompanhar o ritmo aqui.</p>
-            @endif
-
-            @if ($total)
-                <ul class="today-list">
-                    @foreach ($tasks as $task)
-                        <li @class(['today-item', 'is-'.$task['tone'], 'is-done' => $task['done']]) data-today-item="{{ $task['key'] }}">
-                            <form method="POST" action="{{ route('today.check') }}" class="today-check-form">
-                                @csrf
-                                <input type="hidden" name="key" value="{{ $task['key'] }}">
-                                <input type="hidden" name="done" value="{{ $task['done'] ? 0 : 1 }}">
-                                <button type="submit" class="today-check" aria-pressed="{{ $task['done'] ? 'true' : 'false' }}" @disabled($task['locked'])
-                                        aria-label="{{ $task['done'] ? 'Desmarcar' : 'Marcar como feito' }}: {{ $task['title'] }}">
-                                    <x-icon name="check" width="14" height="14" />
-                                </button>
-                            </form>
-                            <div class="today-text">
-                                <p class="today-item-title">{{ $task['title'] }}</p>
-                                <p class="today-item-desc">{{ $task['text'] }}</p>
-                            </div>
-                            @if ($task['done'])
-                                <span class="today-chip is-done">{{ $task['doneLabel'] }} {{ $task['done'] }}</span>
-                            @elseif ($task['action'])
-                                <a href="{{ $task['action']['url'] }}" @class(['today-chip', 'is-wa' => $task['action']['whatsapp'] ?? false]) @if ($task['action']['external'] ?? false) target="_blank" rel="noopener" data-today-remind @endif>
-                                    @if ($task['action']['whatsapp'] ?? false)<x-icon name="whatsapp" width="14" height="14" />@endif{{ $task['action']['label'] }}<span class="visually-hidden">: {{ $task['title'] }}</span>
-                                </a>
-                            @endif
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-        </div>
-    </section>
-
-    {{-- Desempenho + saldo --}}
     <div class="dash2-top">
         <section class="panel dash2-perf">
             <div class="dash2-perf-head">
@@ -221,6 +132,95 @@
         </div>
     </div>
 
+    {{-- Hoje na sua loja (logo abaixo do faturamento): a folha do dia, com a meta do mês, o que fazer (e marcar como feito) e o resumo para o WhatsApp. --}}
+    @php
+        $now = now()->locale('pt_BR');
+        $total = count($tasks);
+        $doneCount = collect($tasks)->whereNotNull('done')->count();
+        $open = $total - $doneCount;
+        $iconFor = ['late' => 'alert', 'today' => 'calendar', 'stock' => 'box', 'setup' => 'sparkles', 'order' => 'bag'];
+    @endphp
+    <section @class(['today-board', 'is-clear' => ! $open]) aria-labelledby="today-title" data-today>
+        <div class="today-date" aria-hidden="true">
+            <span class="today-day">{{ $now->format('d') }}</span>
+            <span class="today-week">{{ ucfirst($now->translatedFormat('l')) }}</span>
+            <span class="today-month">{{ $now->translatedFormat('F') }}</span>
+        </div>
+        <div class="today-body">
+            <header class="today-head">
+                <div class="min-w-0">
+                    <h2 id="today-title" class="today-title">Hoje na sua loja</h2>
+                    <p class="today-sub" data-today-sub>
+                        @if (! $total)
+                            Tudo em dia. Nenhuma cobrança vencendo e nada para repor.
+                        @elseif (! $open)
+                            Tudo feito por hoje.
+                        @else
+                            {{ $doneCount }} de {{ $total }} {{ $total === 1 ? 'feita' : 'feitas' }}
+                        @endif
+                    </p>
+                </div>
+                <a href="{{ route('today.summary') }}" target="_blank" rel="noopener" class="today-summary"><x-icon name="whatsapp" width="16" height="16" />Resumo do dia</a>
+            </header>
+
+            @if ($companyGoal)
+                @php
+                    $pct = min(100, $companyGoal->progress);
+                    $ahead = $companyGoal->progress >= $pace;
+                @endphp
+                <div class="today-goal">
+                    <div class="today-goal-top">
+                        <span><strong>{{ money($companyGoal->done) }}</strong> de {{ money($companyGoal->goal) }} na meta do mês</span>
+                    </div>
+                    <div class="today-goal-bar" role="img" aria-label="Meta do mês: {{ number_format($companyGoal->progress, 0, ',', '.') }}% vendido; o ritmo para hoje seria {{ number_format($pace, 0, ',', '.') }}%">
+                        <span class="today-goal-fill" style="width: {{ $pct }}%"></span>
+                        <span class="today-goal-pace" style="left: {{ min(100, $pace) }}%" title="Onde deveria estar hoje"></span>
+                    </div>
+                    <p class="today-goal-note">
+                        @if ($companyGoal->missing <= 0)
+                            <strong class="is-ahead">Meta batida.</strong> Tudo o que vender agora é extra.
+                        @else
+                            <strong @class(['is-ahead' => $ahead, 'is-behind' => ! $ahead])>{{ $ahead ? 'À frente do ritmo.' : 'Atrás do ritmo.' }}</strong>
+                            Faltam {{ money($companyGoal->missing) }} em {{ $companyGoal->days_left }} {{ $companyGoal->days_left === 1 ? 'dia' : 'dias' }}, uns {{ money($companyGoal->per_day) }} por dia.
+                        @endif
+                    </p>
+                </div>
+            @elseif (auth()->user()->isAdmin())
+                <p class="today-goal-empty"><a href="{{ route('settings.edit') }}#monthly_goal">Definir a meta de vendas do mês</a> para acompanhar o ritmo aqui.</p>
+            @endif
+
+            @if ($total)
+                <ul class="today-list">
+                    @foreach ($tasks as $task)
+                        <li @class(['today-item', 'is-'.$task['tone'], 'is-done' => $task['done']]) data-today-item="{{ $task['key'] }}">
+                            <form method="POST" action="{{ route('today.check') }}" class="today-check-form">
+                                @csrf
+                                <input type="hidden" name="key" value="{{ $task['key'] }}">
+                                <input type="hidden" name="done" value="{{ $task['done'] ? 0 : 1 }}">
+                                <button type="submit" class="today-check" aria-pressed="{{ $task['done'] ? 'true' : 'false' }}" @disabled($task['locked'])
+                                        aria-label="{{ $task['done'] ? 'Desmarcar' : 'Marcar como feito' }}: {{ $task['title'] }}">
+                                    <x-icon name="check" width="14" height="14" />
+                                </button>
+                            </form>
+                            <div class="today-text">
+                                <p class="today-item-title">{{ $task['title'] }}</p>
+                                <p class="today-item-desc">{{ $task['text'] }}</p>
+                            </div>
+                            @if ($task['done'])
+                                <span class="today-chip is-done">{{ $task['doneLabel'] }} {{ $task['done'] }}</span>
+                            @elseif ($task['action'])
+                                <a href="{{ $task['action']['url'] }}" @class(['today-chip', 'is-wa' => $task['action']['whatsapp'] ?? false]) @if ($task['action']['external'] ?? false) target="_blank" rel="noopener" data-today-remind @endif>
+                                    @if ($task['action']['whatsapp'] ?? false)<x-icon name="whatsapp" width="14" height="14" />@endif{{ $task['action']['label'] }}<span class="visually-hidden">: {{ $task['title'] }}</span>
+                                </a>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
+    </section>
+
+    {{-- Desempenho + saldo --}}
     {{-- Cobranças, mais vendidos, formas de pagamento --}}
     <div class="dash2-row dash2-row-3">
         <section class="panel dash2-card" data-tabs id="cobrancas" tabindex="-1">

@@ -2101,12 +2101,12 @@ html[data-bs-theme="dark"] .chip-btn:hover { color: #8fb3ff; border-color: #8fb3
    A "folhinha" do dia: o número grande do dia, picotado como calendário de parede,
    e ao lado a meta do mês e a lista do que fazer, cada item com o botão que resolve. */
 .today-board {
-    display: grid; grid-template-columns: 132px minmax(0, 1fr); margin-bottom: 1rem;
+    display: grid; grid-template-columns: 116px minmax(0, 1fr);
     background: var(--mc-surface); border: 1px solid var(--mc-line); border-radius: 18px; overflow: hidden;
 }
 .today-date {
-    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    padding: 18px 10px; background: var(--mc-brand); color: #fff; text-align: center;
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
+    padding: 22px 10px 18px; background: var(--mc-brand); color: #fff; text-align: center;
 }
 .today-date::after {
     content: ""; position: absolute; top: 0; bottom: 0; right: -5px; width: 10px;

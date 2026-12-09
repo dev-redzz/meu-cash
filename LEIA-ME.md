@@ -198,7 +198,6 @@ Os avisos de parcelas e de estoque e o backup também rodam quando alguém abre 
 
 - `php artisan meucash:alertas`, uma vez por dia;
 - `php artisan meucash:resumo-semanal`, com horário `0 11 * * 1` (segunda, 8h de Brasília);
-- `php artisan meucash:resumo-diario`, com horário `5 21 * * *` (18h05 de Brasília). Sem esse Cron, o resumo do dia sai quando alguém abrir o sistema depois das 18h.
 - `php artisan meucash:backup`, com horário `0 6 * * *` (3h de Brasília).
 
 ## No dia a dia
@@ -283,7 +282,6 @@ No topo do painel:
 
 - **Meta do mês**: barra com o que já foi vendido, o tracinho preto marca onde deveria estar hoje ("À frente" ou "Atrás do ritmo") e quanto falta por dia. A meta fica em Configurações › Empresa.
 - **Lista do dia**: pedidos da loja online esperando, parcelas que vencem hoje (com o botão **Lembrar** no WhatsApp), atrasadas, produtos que esgotaram vendendo bem e estoque no mínimo. Cada item tem um quadradinho para **marcar como feito**; o lembrete mandado pelo WhatsApp já fica marcado sozinho ("Lembrado 09:12").
-- **Resumo do dia**: botão que abre o WhatsApp da loja (telefone de Configurações › Empresa) com o fechamento do dia pronto. O mesmo resumo chega por e-mail às 18h para os administradores, nos dias com movimento (dá para desligar em Configurações › Empresa).
 
 ## Pedidos online
 

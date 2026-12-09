@@ -160,7 +160,6 @@
                         @endif
                     </p>
                 </div>
-                <a href="{{ route('today.summary') }}" target="_blank" rel="noopener" class="today-summary"><x-icon name="whatsapp" width="16" height="16" />Resumo do dia</a>
             </header>
 
             @if ($companyGoal)

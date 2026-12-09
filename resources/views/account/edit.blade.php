@@ -122,7 +122,7 @@
                             <div class="fw-semibold">{{ $label }}</div>
                             <div class="small text-muted-2">{{ $session->id === $currentSession ? 'Este aparelho' : 'Ativo '.\Illuminate\Support\Carbon::createFromTimestamp($session->last_activity)->locale('pt_BR')->diffForHumans() }}</div>
                         </div>
-                        @if ($session->id === $currentSession)<span class="badge rounded-pill text-bg-success">Agora</span>@endif
+                        @if ($session->id === $currentSession)<span class="badge rounded-pill device-now">Agora</span>@endif
                     </li>
                 @empty
                     <li class="text-muted-2 small">Só este aparelho.</li>

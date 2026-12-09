@@ -28,7 +28,7 @@ class BarcodeController extends Controller
             'stats' => $this->barcodes->stats(),
             'sample' => $sample,
             'sampleSvg' => Barcode::svg($sample),
-            'withoutCode' => Product::where(fn ($q) => $q->whereNull('barcode')->orWhere('barcode', ''))->orderBy('name')->limit(8)->get(['id', 'name', 'size', 'color', 'variant_group']),
+            'withoutCode' => Product::where(fn ($q) => $q->whereNull('barcode')->orWhere('barcode', ''))->orderBy('name')->limit(8)->get(['id', 'name', 'model', 'size', 'color', 'variant_group', 'photos', 'quantity', 'sale_price']),
         ]);
     }
 

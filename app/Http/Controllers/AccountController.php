@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Mail\ConfirmEmailChangeMail;
+use App\Models\User;
+use App\Services\AuditService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View;
+
+/** Minha conta: cada pessoa cuida do próprio nome, e-mail, senha e aparelhos conectados. */
+class AccountController extends Controller
+{
+    public function edit(Request $request): View
+    {
+        $sessions = config('session.driver') === 'database'
+            ? DB::table('sessions')->where('user_id', $request->user()->id)->orderByDesc('last_activity')->limit(10)->get()
+            : collect();
+
+        return view('account.edit', [
+            'user' => $request->user(),
+            'sessions' => $sessions,
+            'currentSession' => $request->session()->getId(),
+        ]);
+    }
+
+    public function profile(Request $request): RedirectResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:120']], [], ['name' => 'nome']);
+        $request->user()->update(['name' => trim($data['name'])]);
+
+        return back()->with('success', 'Nome atualizado.');
+    }
+
+    public function password(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $request->validate([
+            'current_password' => [Rule::requiredIf($user->hasPassword()), 'nullable', 'current_password'],
+            'password' => ['required', 'confirmed', Password::min(8)->letters()->numbers()],
+        ], ['current_password.current_password' => 'A senha atual não confere.'], ['current_password' => 'senha atual', 'password' => 'nova senha']);
+
+        $created = ! $user->hasPassword();
+        $user->forceFill(['password' => Hash::make($request->input('password')), 'remember_token' => Str::random(60)])->save();
+        $others = $this->endOtherSessions($request);
+        AuditService::log('conta', $created ? 'Criou senha de acesso' : 'Trocou a senha', $user);
+
+        return back()->with('success', ($created ? 'Senha criada. Agora você também entra com e-mail e senha.' : 'Senha trocada.')
+            .($others ? " Saímos da sua conta em {$others} ".($others === 1 ? 'outro aparelho' : 'outros aparelhos').'.' : ''));
+    }
+
+    public function email(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($user->id)],
+            'email_password' => [Rule::requiredIf($user->hasPassword()), 'nullable', 'current_password'],
+        ], ['email_password.current_password' => 'A senha não confere.', 'email.unique' => 'Esse e-mail já é usado por outra conta.'], ['email' => 'novo e-mail', 'email_password' => 'senha']);
+
+        $email = mb_strtolower(trim($data['email']));
+        if ($email === mb_strtolower($user->email)) {
+            return back()->withErrors(['email' => 'Esse já é o seu e-mail.']);
+        }
+
+        // Só troca depois que a pessoa confirmar que o novo e-mail é dela.
+        $url = URL::temporarySignedRoute('account.email.confirm', now()->addMinutes(60), ['user' => $user->id, 'email' => $email]);
+        Mail::to($email)->send(new ConfirmEmailChangeMail($user, $url));
+
+        return back()->with('success', "Enviamos um link para {$email}. Abra o e-mail e confirme para concluir a troca.");
+    }
+
+    public function confirmEmail(Request $request, User $user): RedirectResponse
+    {
+        abort_unless($request->user()->id === $user->id, 403);
+        $email = mb_strtolower((string) $request->query('email'));
+
+        if (User::whereRaw('LOWER(email) = ?', [$email])->where('id', '!=', $user->id)->exists()) {
+            return redirect()->route('account.edit')->with('error', 'Esse e-mail passou a ser usado por outra conta.');
+        }
+
+        $old = $user->email;
+        $user->forceFill(['email' => $email, 'email_verified_at' => now()])->save();
+        AuditService::log('conta', "Trocou o e-mail de {$old} para {$email}", $user);
+
+        return redirect()->route('account.edit')->with('success', 'E-mail trocado. Use o novo e-mail para entrar.');
+    }
+
+    public function logoutOthers(Request $request): RedirectResponse
+    {
+        $others = $this->endOtherSessions($request);
+        $request->user()->forceFill(['remember_token' => Str::random(60)])->save();
+
+        return back()->with('success', $others ? "Pronto: saímos da sua conta em {$others} ".($others === 1 ? 'outro aparelho' : 'outros aparelhos').'.' : 'Nenhum outro aparelho estava conectado.');
+    }
+
+    private function endOtherSessions(Request $request): int
+    {
+        if (config('session.driver') !== 'database') {
+            return 0;
+        }
+
+        return DB::table('sessions')->where('user_id', $request->user()->id)->where('id', '!=', $request->session()->getId())->delete();
+    }
+}

@@ -80,6 +80,12 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::get('/products/importar', [ProductImportController::class, 'create'])->name('products.import.create');
     Route::get('/products/importar/modelo', [ProductImportController::class, 'template'])->name('products.import.template');
     Route::post('/products/importar', [ProductImportController::class, 'store'])->middleware('throttle:10,1')->name('products.import.store');
+    Route::get('/minha-conta', [\App\Http\Controllers\AccountController::class, 'edit'])->name('account.edit');
+    Route::put('/minha-conta', [\App\Http\Controllers\AccountController::class, 'profile'])->name('account.profile');
+    Route::put('/minha-conta/senha', [\App\Http\Controllers\AccountController::class, 'password'])->middleware('throttle:6,1')->name('account.password');
+    Route::post('/minha-conta/email', [\App\Http\Controllers\AccountController::class, 'email'])->middleware('throttle:4,1')->name('account.email');
+    Route::get('/minha-conta/email/{user}/confirmar', [\App\Http\Controllers\AccountController::class, 'confirmEmail'])->middleware('signed')->name('account.email.confirm');
+    Route::post('/minha-conta/sair-dos-outros', [\App\Http\Controllers\AccountController::class, 'logoutOthers'])->name('account.logout-others');
     Route::redirect('/ferramentas', '/ferramentas/codigos')->name('tools.index');
     Route::get('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'index'])->name('tools.barcodes');
     Route::put('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'update'])->name('tools.barcodes.update');

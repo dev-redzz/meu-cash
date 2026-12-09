@@ -4,33 +4,48 @@ namespace App\Services;
 
 use App\Models\Sale;
 use App\Models\Setting;
-use App\Support\WarrantyTemplates;
 use Barryvdh\DomPDF\Facade\Pdf;
 
-/** Termo de garantia entregue ao cliente depois da venda. */
+/** Termo de garantia entregue ao cliente depois da venda. Um texto só, que serve para qualquer produto. */
 class WarrantyService
 {
     public const LISTS = ['covers', 'excludes', 'conditions'];
 
-    /** Configuração da loja; o que estiver vazio vem do modelo do tipo de loja. */
+    public const DEFAULTS = [
+        'days' => 90,
+        'covers' => [
+            'Defeitos de fabricação ou de funcionamento que não foram causados pelo uso do cliente;',
+            'Defeitos que o produto já tinha no momento da compra.',
+        ],
+        'excludes' => [
+            'Quedas, impactos, pancadas, amassados, riscos ou quebra;',
+            'Contato com água ou outros líquidos, quando o produto não for próprio para isso;',
+            'Mau uso, uso fora das instruções do fabricante ou desgaste natural;',
+            'Produto aberto, consertado ou alterado por terceiros;',
+            'Danos causados por carregadores, acessórios ou produtos de terceiros.',
+        ],
+        'conditions' => [
+            'O produto será avaliado pela {loja} antes da aprovação da garantia.',
+            'Se for constatado mau uso ou situação não coberta por este termo, a garantia é cancelada, podendo ser apresentado orçamento para o conserto.',
+            'Aprovada a garantia, a {loja} fará o conserto ou a troca por produto igual ou de mesmo valor.',
+            'A garantia é válida somente com a apresentação deste termo ou do comprovante de compra.',
+            'A garantia vale apenas para os produtos descritos neste documento.',
+            'Em celulares e eletrônicos, a {loja} não se responsabiliza por fotos, arquivos e dados guardados no aparelho. Faça backup antes de entregar para análise.',
+        ],
+        'declaration' => 'Declaro que recebi os produtos em perfeito estado, conferi no momento da compra e estou ciente de todas as condições descritas neste Termo de Garantia.',
+    ];
+
     public function settings(): array
     {
-        $niche = Setting::get('warranty_niche', 'geral');
-        $niche = isset(WarrantyTemplates::NICHES[$niche]) ? $niche : 'geral';
-        $t = WarrantyTemplates::get($niche);
-
         $s = [
             'enabled' => Setting::get('warranty_enabled', '0') === '1',
-            'niche' => $niche,
-            'days' => (int) (Setting::get('warranty_days') ?: $t['days']),
-            'declaration' => Setting::get('warranty_declaration') ?: $t['declaration'],
+            'days' => (int) (Setting::get('warranty_days') ?: self::DEFAULTS['days']),
+            'serial' => Setting::get('warranty_serial', '0') === '1',
             'city' => Setting::get('warranty_city') ?: trim(Setting::get('fiscal_city', '').(Setting::get('fiscal_uf') ? ' – '.Setting::get('fiscal_uf') : '')),
-            'object' => $t['object'],
-            'fields' => $t['fields'],
+            'declaration' => Setting::get('warranty_declaration') ?: self::DEFAULTS['declaration'],
         ];
         foreach (self::LISTS as $list) {
-            $saved = $this->lines((string) Setting::get('warranty_'.$list));
-            $s[$list] = $saved ?: $t[$list];
+            $s[$list] = $this->lines((string) Setting::get('warranty_'.$list)) ?: self::DEFAULTS[$list];
         }
 
         return $s;
@@ -39,7 +54,7 @@ class WarrantyService
     public function save(array $data): void
     {
         Setting::put('warranty_enabled', ! empty($data['enabled']) ? '1' : '0');
-        Setting::put('warranty_niche', $data['niche']);
+        Setting::put('warranty_serial', ! empty($data['serial']) ? '1' : '0');
         Setting::put('warranty_days', (string) (int) $data['days']);
         Setting::put('warranty_city', trim((string) ($data['city'] ?? '')));
         Setting::put('warranty_declaration', trim((string) ($data['declaration'] ?? '')));
@@ -48,60 +63,19 @@ class WarrantyService
         }
     }
 
-    /** Volta os textos para o modelo do tipo de loja escolhido. */
-    public function reset(string $niche, ?string $city = null): void
-    {
-        Setting::put('warranty_city', trim((string) $city));
-        Setting::put('warranty_niche', isset(WarrantyTemplates::NICHES[$niche]) ? $niche : 'geral');
-        foreach (['days', 'declaration', ...self::LISTS] as $key) {
-            Setting::put('warranty_'.$key, '');
-        }
-    }
-
-    /** Dados desta venda (prazo e detalhes por item), já preenchidos com o que o sistema sabe. */
-    public function forSale(Sale $sale): array
-    {
-        $s = $this->settings();
-        $saved = $sale->warranty ?? [];
-        $items = [];
-        foreach ($sale->items as $item) {
-            $product = $item->product;
-            $known = array_filter([
-                'model' => $product?->model,
-                'color' => $product?->color,
-                'size' => $product?->size,
-            ]);
-            $items[$item->id] = array_merge(array_intersect_key($known, $s['fields']), array_filter($saved['items'][$item->id] ?? [], fn ($v) => filled($v)));
-        }
-
-        return ['days' => (int) ($saved['days'] ?? $s['days']), 'items' => $items];
-    }
-
-    public function saveForSale(Sale $sale, array $data): void
-    {
-        $fields = array_keys($this->settings()['fields']);
-        $items = [];
-        foreach ($sale->items as $item) {
-            $row = array_intersect_key($data['items'][$item->id] ?? [], array_flip($fields));
-            $items[$item->id] = array_map(fn ($v) => mb_substr(trim((string) $v), 0, 60), array_filter($row, fn ($v) => filled($v)));
-        }
-        $sale->update(['warranty' => ['days' => (int) $data['days'], 'items' => $items]]);
-    }
-
-    /** Tudo o que o termo impresso precisa, com {loja} e {dias} já trocados. */
+    /** Tudo o que o termo impresso precisa, com {loja} trocado pelo nome da loja. */
     public function termData(Sale $sale): array
     {
         $sale->loadMissing(['customer', 'items.product']);
         $s = $this->settings();
-        $w = $this->forSale($sale);
         $company = tenant()->company();
-        $replace = fn (string $text) => strtr($text, ['{loja}' => $company->name, '{dias}' => (string) $w['days']]);
+        $replace = fn (string $text) => str_replace('{loja}', $company->name, $text);
         foreach (self::LISTS as $list) {
             $s[$list] = array_map($replace, $s[$list]);
         }
         $s['declaration'] = $replace($s['declaration']);
 
-        return ['sale' => $sale, 'company' => $company, 's' => $s, 'w' => $w];
+        return ['sale' => $sale, 'company' => $company, 's' => $s];
     }
 
     public function pdf(Sale $sale)

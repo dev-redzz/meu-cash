@@ -3,12 +3,11 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Models\Setting;
 use App\Services\AuditService;
 use App\Services\WarrantyService;
-use App\Support\WarrantyTemplates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class WarrantySettingController extends Controller
@@ -19,33 +18,31 @@ class WarrantySettingController extends Controller
 
     public function edit(): View
     {
-        return view('settings.warranty', ['s' => $this->warranty->settings(), 'niches' => WarrantyTemplates::options()]);
+        return view('settings.warranty', ['s' => $this->warranty->settings()]);
     }
 
     public function update(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'enabled' => ['nullable', 'boolean'],
-            'niche' => ['required', Rule::in(array_keys(WarrantyTemplates::NICHES))],
             'days' => ['required', 'integer', 'min:1', 'max:3650'],
             'city' => ['nullable', 'string', 'max:80'],
             'covers' => ['nullable', 'string', 'max:3000'],
             'excludes' => ['nullable', 'string', 'max:3000'],
             'conditions' => ['nullable', 'string', 'max:5000'],
             'declaration' => ['nullable', 'string', 'max:800'],
-            'reset' => ['nullable', 'boolean'],
-        ], [], ['days' => 'prazo', 'niche' => 'tipo de loja']);
+        ], [], ['days' => 'prazo']);
+        $data['enabled'] = $request->boolean('enabled');
+        $data['serial'] = $request->boolean('serial');
 
         if ($request->boolean('reset')) {
-            $this->warranty->reset($data['niche'], $data['city'] ?? null);
-            \App\Models\Setting::put('warranty_enabled', $request->boolean('enabled') ? '1' : '0');
-
-            return back()->with('success', 'Textos trocados pelo modelo de "'.WarrantyTemplates::get($data['niche'])['label'].'".');
+            foreach ([...WarrantyService::LISTS, 'declaration'] as $key) {
+                $data[$key] = '';
+            }
         }
 
-        $this->warranty->save($data + ['enabled' => $request->boolean('enabled')]);
+        $this->warranty->save($data);
         AuditService::log('configuracao', 'Termo de garantia atualizado');
 
-        return back()->with('success', 'Termo de garantia salvo.');
+        return back()->with('success', $request->boolean('reset') ? 'Textos voltaram para o padrão.' : 'Termo de garantia salvo.');
     }
 }

@@ -10,8 +10,6 @@
         $phone = $customer && ($customer->whatsapp ?: $customer->phone) ? phone_br($customer->whatsapp ?: $customer->phone) : '';
         $d = $sale->sale_date;
         $plural = $sale->items->count() > 1;
-        $object = $s['object'];
-        $objects = ['aparelho' => 'aparelhos', 'produto' => 'produtos', 'peça' => 'peças'][$object] ?? $object.'s';
     @endphp
     <style>
         @page { margin: 28px 44px 38px; }
@@ -54,18 +52,24 @@
 </table>
 
 @foreach ($sale->items as $item)
-    @php $extra = $w['items'][$item->id] ?? []; @endphp
+    @php
+        $p = $item->product;
+        $details = array_filter(['Marca' => $p?->brand, 'Modelo' => $p?->model, 'Cor' => $p?->color, 'Tamanho' => $p?->size]);
+    @endphp
     <div class="item keep">
-        <div class="item-title">{{ ucfirst($object) }}{{ $plural ? ' '.$loop->iteration : '' }}: {{ $item->description }}@if ((float) $item->quantity != 1) ({{ rtrim(rtrim(number_format((float) $item->quantity, 3, ',', ''), '0'), ',') }} un.)@endif</div>
+        <div class="item-title">Produto{{ $plural ? ' '.$loop->iteration : '' }}: {{ $item->description }}@if ((float) $item->quantity != 1) ({{ rtrim(rtrim(number_format((float) $item->quantity, 3, ',', ''), '0'), ',') }} un.)@endif</div>
         <table class="f">
-            @foreach (array_chunk($s['fields'], 2, true) as $pair)
+            @foreach (array_chunk($details, 2, true) as $pair)
                 <tr>
-                    @foreach ($pair as $key => $label)
-                        <td class="k">{{ $label }}:</td><td class="v">{{ $extra[$key] ?? '' }}</td>@if (! $loop->last)<td class="sp"></td>@endif
+                    @foreach ($pair as $label => $value)
+                        <td class="k">{{ $label }}:</td><td class="v">{{ $value }}</td>@if (! $loop->last)<td class="sp"></td>@endif
                     @endforeach
                     @if (count($pair) === 1)<td class="sp"></td><td></td><td></td>@endif
                 </tr>
             @endforeach
+            @if ($s['serial'] && ! $p?->size)
+                <tr><td class="k">IMEI / Nº de série:</td><td class="v" colspan="4">&nbsp;</td></tr>
+            @endif
             <tr><td class="k">Valor:</td><td class="v">{{ money($item->total) }}</td><td class="sp"></td><td></td><td></td></tr>
         </table>
     </div>
@@ -76,7 +80,7 @@
 </table>
 
 <h2>CONDIÇÕES DA GARANTIA</h2>
-<p>A {{ $company->name }} garante o funcionamento {{ $plural ? 'dos '.$objects.' descritos' : 'do '.$object.' descrito' }} acima pelo prazo de <strong>{{ $w['days'] }} dias</strong>, contados a partir da data da compra, conforme os termos abaixo.</p>
+<p>A {{ $company->name }} garante o funcionamento {{ $plural ? 'dos produtos descritos' : 'do produto descrito' }} acima pelo prazo de <strong>{{ $s['days'] }} dias</strong>, contados a partir da data da compra, conforme os termos abaixo.</p>
 
 <div class="keep">
     <h3>A garantia cobre:</h3>

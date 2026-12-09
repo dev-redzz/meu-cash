@@ -8,7 +8,7 @@
         <a href="{{ route('receipts.whatsapp', $sale) }}" target="_blank" rel="noopener" class="btn btn-cta btn-cta-green"><span class="btn-cta-icon"><x-icon name="whatsapp" width="16" height="16" /></span>Enviar comprovante</a>
     @endif
     @if (\App\Models\Setting::get('warranty_enabled', '0') === '1')
-        <a href="{{ route('warranty.edit', $sale) }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="lock" width="16" height="16" /></span>Termo de garantia</a>
+        <a href="{{ route('warranty.pdf', $sale) }}" target="_blank" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="lock" width="16" height="16" /></span>Termo de garantia</a>
     @endif
     @if ($sale->status->value === 'concluida')
         <a href="{{ route('sales.exchange', $sale) }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="refresh" width="16" height="16" /></span>Troca</a>
@@ -42,13 +42,6 @@
 
 @section('content')
 @php $received = $sale->payments->sum('amount'); $open = $sale->installments->filter->isOpen()->sum('amount'); @endphp
-@if (! $sale->warranty && $sale->status->value === 'concluida' && \App\Models\Setting::get('warranty_enabled', '0') === '1')
-    <div class="alert alert-info d-flex flex-wrap align-items-center gap-2 py-2">
-        <x-icon name="lock" width="18" height="18" />
-        <span class="me-auto">Entregue o termo de garantia ao cliente: preencha os dados do produto e imprima para ele assinar.</span>
-        <a href="{{ route('warranty.edit', $sale) }}" class="btn btn-sm btn-primary">Fazer termo de garantia</a>
-    </div>
-@endif
 <div class="row g-3 mb-3">
     <div class="col-6 col-lg-3"><x-stat label="Total da venda" icon="receipt" accent="blue" :value="money($sale->total)" :hint="$sale->discount > 0 ? 'Desconto de '.money($sale->discount) : null" /></div>
     <div class="col-6 col-lg-3"><x-stat label="Recebido" icon="arrow-in" accent="green" :value="money($received)" tone="positive" /></div>

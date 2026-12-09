@@ -24,11 +24,15 @@
                         <label class="form-check-label fw-semibold" for="enabled">Usar termo de garantia nas vendas</label>
                     </div>
                     <div class="row g-3">
-                        <div class="col-md-6"><x-select name="niche" label="Tipo de loja" :options="$niches" :value="$s['niche']" required help="Define os campos do produto (IMEI, tamanho, material...) e o texto do modelo." /></div>
-                        <div class="col-6 col-md-3"><x-input name="days" type="number" min="1" max="3650" label="Prazo (dias)" :value="$s['days']" required /></div>
-                        <div class="col-6 col-md-3"><x-input name="city" label="Cidade no termo" :value="$s['city']" maxlength="80" placeholder="Ex.: Codó – MA" /></div>
+                        <div class="col-6 col-md-4"><x-input name="days" type="number" min="1" max="3650" label="Prazo (dias)" :value="$s['days']" required /></div>
+                        <div class="col-6 col-md-8"><x-input name="city" label="Cidade no termo" :value="$s['city']" maxlength="80" placeholder="Ex.: Codó – MA" /></div>
                     </div>
-                    <p class="small text-muted-2 mt-2 mb-0">Campos do produto neste modelo: {{ implode(', ', $s['fields']) }}.</p>
+                    <div class="form-check mt-1">
+                        <input type="hidden" name="serial" value="0">
+                        <input class="form-check-input" type="checkbox" name="serial" id="serial" value="1" @checked($s['serial'])>
+                        <label class="form-check-label" for="serial">Deixar espaço para escrever IMEI / nº de série <span class="text-muted-2">(não aparece em produtos com tamanho, como roupas e calçados)</span></label>
+                    </div>
+                    <p class="small text-muted-2 mt-2 mb-0">Marca, modelo, cor e tamanho saem sozinhos quando estão no cadastro do produto.</p>
                 </div>
             </section>
 
@@ -37,7 +41,7 @@
                     <span class="stat-icon accent-violet"><x-icon name="pencil" width="18" height="18" /></span>
                     <div class="min-w-0">
                         <h2 class="panel-title">Textos do termo</h2>
-                        <p class="form-section-desc">Um item por linha. Escreva {loja} para o nome da loja. Deixe um campo vazio para voltar ao texto do modelo.</p>
+                        <p class="form-section-desc">O texto padrão serve para qualquer tipo de produto. Um item por linha; escreva {loja} para o nome da loja.</p>
                     </div>
                 </header>
                 <div class="panel-body">
@@ -51,7 +55,7 @@
 
             <div class="d-flex flex-wrap gap-2">
                 <button class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="check" width="16" height="16" /></span>Salvar termo</button>
-                <button class="btn btn-light" name="reset" value="1" data-confirm="Trocar todos os textos pelo modelo do tipo de loja escolhido? O que você escreveu nos textos será substituído.">Usar o texto do modelo escolhido</button>
+                <button class="btn btn-light" name="reset" value="1" data-confirm="Voltar todos os textos para o padrão? O que você escreveu será substituído.">Voltar ao texto padrão</button>
             </div>
         </form>
     </div>
@@ -60,9 +64,9 @@
             <div class="panel-body small">
                 <h2 class="panel-title mb-2">Como usar</h2>
                 <ol class="ps-3 mb-3">
-                    <li class="mb-1">Escolha o tipo de loja e salve. Os textos vêm prontos e você pode mudar o que quiser.</li>
+                    <li class="mb-1">Ligue o termo e salve. O texto já vem pronto.</li>
                     <li class="mb-1">Depois de uma venda, abra a venda e clique em <strong>Termo de garantia</strong>.</li>
-                    <li class="mb-1">Preencha o que for do produto (IMEI, nº de série, cor...) e imprima. O cliente assina e fica com uma via.</li>
+                    <li class="mb-1">Imprima. O cliente assina e fica com uma via.</li>
                 </ol>
                 <p class="text-muted-2 mb-0">Os textos são um ponto de partida. Para dúvidas sobre prazos e responsabilidades, vale conferir com o seu contador ou advogado.</p>
             </div>

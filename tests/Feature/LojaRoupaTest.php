@@ -181,6 +181,7 @@ class LojaRoupaTest extends TestCase
 
     public function test_etiquetas_geram_codigo_e_pagina_de_impressao(): void
     {
+        $this->in(fn () => \App\Models\Setting::put('barcode_auto', '0'));
         $com = $this->produto('Blusa Floral', 89.9, 3, ['barcode' => '7891000100103']);
         $sem = $this->produto('Saia Jeans', 119.9, 2);
 

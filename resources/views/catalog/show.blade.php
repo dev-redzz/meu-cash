@@ -19,7 +19,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="{{ asset('css/catalog.css') }}?v=6" rel="stylesheet">
+    <link href="{{ asset('css/catalog.css') }}?v=7" rel="stylesheet">
     <style>:root { --accent: {{ $settings['color'] }}; --on-accent: {{ $settings['on_color'] }}; }</style>
 </head>
 <body>
@@ -261,6 +261,10 @@
                 <label for="shop-name">Seu nome</label>
                 <input type="text" id="shop-name" maxlength="60" autocomplete="name" placeholder="Para a loja saber quem é">
             </div>
+            <div class="shop-field">
+                <label for="shop-phone">Seu WhatsApp <span class="shop-optional">(opcional)</span></label>
+                <input type="tel" id="shop-phone" maxlength="20" autocomplete="tel" inputmode="tel" placeholder="(99) 99999-9999">
+            </div>
             @if ($settings['delivery'])
                 <fieldset class="shop-field">
                     <legend>Como quer receber?</legend>
@@ -308,6 +312,8 @@
     'store' => $company->name,
     'url' => route('catalog.show', $slug),
     'whatsapp' => $whatsapp,
+    'orderUrl' => route('catalog.order', $slug),
+    'csrf' => csrf_token(),
     'key' => 'mc-loja-'.$slug,
     'showStock' => $settings['show_stock'],
     'payments' => array_values($paymentLabels),
@@ -315,6 +321,6 @@
     'open' => $shared ? (int) request()->query('p') : null,
     'products' => $products,
 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) !!}</script>
-<script src="{{ asset('js/catalog.js') }}?v=6" defer></script>
+<script src="{{ asset('js/catalog.js') }}?v=7" defer></script>
 </body>
 </html>

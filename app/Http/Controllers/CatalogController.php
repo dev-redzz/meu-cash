@@ -50,6 +50,64 @@ class CatalogController extends Controller
         });
     }
 
+    /**
+     * Pedido da sacola: fica guardado no sistema para a loja confirmar (e virar venda).
+     * O cliente já foi para o WhatsApp; aqui só registramos, com preços e estoque recalculados no servidor.
+     */
+    public function order(Request $request, string $slug): \Illuminate\Http\JsonResponse
+    {
+        $company = $this->company($slug);
+
+        return tenant()->run($company, function () use ($request) {
+            abort_unless(Setting::get('catalog_enabled', '0') === '1', 404);
+
+            $data = $request->validate([
+                'ref' => ['required', 'string', 'regex:/^[A-Z0-9]{4,8}$/'],
+                'name' => ['nullable', 'string', 'max:80'],
+                'phone' => ['nullable', 'string', 'max:20'],
+                'delivery' => ['nullable', 'string', 'max:20'],
+                'address' => ['nullable', 'string', 'max:200'],
+                'payment' => ['nullable', 'string', 'max:40'],
+                'note' => ['nullable', 'string', 'max:200'],
+                'items' => ['required', 'array', 'min:1', 'max:60'],
+                'items.*.id' => ['required', 'integer'],
+                'items.*.qty' => ['required', 'integer', 'min:1', 'max:999'],
+            ]);
+
+            // O mesmo pedido enviado duas vezes (clique duplo, internet ruim) é guardado uma vez só.
+            if (\App\Models\CatalogOrder::where('ref', $data['ref'])->where('created_at', '>=', now()->subDay())->exists()) {
+                return response()->json(['ok' => true]);
+            }
+
+            $products = Product::sellable()->where('in_catalog', true)->whereIn('id', collect($data['items'])->pluck('id'))->get()->keyBy('id');
+            $items = collect($data['items'])
+                ->filter(fn ($row) => $products->has($row['id']))
+                ->map(function ($row) use ($products) {
+                    $p = $products->get($row['id']);
+
+                    return ['product_id' => $p->id, 'name' => $p->fullName(), 'qty' => (int) $row['qty'], 'price' => (float) $p->sale_price, 'total' => round((float) $p->sale_price * (int) $row['qty'], 2)];
+                })->values();
+            abort_if($items->isEmpty(), 422, 'Nenhum produto disponível no pedido.');
+
+            $order = \App\Models\CatalogOrder::create([
+                'ref' => $data['ref'],
+                'customer_name' => $data['name'] ?? null,
+                'customer_phone' => preg_replace('/\D/', '', (string) ($data['phone'] ?? '')) ?: null,
+                'delivery' => ($data['delivery'] ?? '') === 'Entrega' ? 'entrega' : 'retirada',
+                'address' => $data['address'] ?? null,
+                'payment' => $data['payment'] ?? null,
+                'note' => $data['note'] ?? null,
+                'items' => $items->all(),
+                'total' => $items->sum('total'),
+                'ip' => $request->ip(),
+            ]);
+
+            app(\App\Services\NotificationService::class)->notifyCatalogOrder($order);
+
+            return response()->json(['ok' => true]);
+        });
+    }
+
     public function photo(string $slug, int $product, int $index): Response
     {
         $company = $this->company($slug);

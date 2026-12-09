@@ -59,7 +59,8 @@ class GradeTest extends TestCase
         $this->assertCount(4, $all);
         $this->assertCount(1, $all->pluck('variant_group')->unique());
         $this->assertSame(6, (int) $all->sum('quantity'));
-        $this->assertNull($all->first()->barcode);
+        // Cada tamanho/cor ganha o seu código da loja (o '123' digitado é ignorado).
+        $this->assertCount(4, $all->pluck('barcode')->filter(fn ($c) => preg_match('/^2\d{12}$/', (string) $c))->unique());
         $this->assertSame('Blusa Linho · P · Azul', $all->firstWhere('size', 'P')->fullName());
         $this->assertSame('Blusa Linho', $all->first()->baseName());
         // Compra lançada uma vez, pelo total de peças.

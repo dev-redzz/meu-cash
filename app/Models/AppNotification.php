@@ -27,6 +27,7 @@ class AppNotification extends Model
         'produto_vendido' => ['Produto vendido', 'info'],
         'produto_manutencao' => ['Produto em manutenção', 'secondary'],
         'estoque_baixo' => ['Estoque baixo', 'warning'],
+        'pedido_loja' => ['Pedido da loja online', 'primary'],
     ];
 
     public function typeLabel(): string

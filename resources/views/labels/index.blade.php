@@ -1,10 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Etiquetas')
+@section('title', 'Ferramentas de produtos')
 
 @section('subtitle', 'Escolha os produtos e quantas etiquetas de cada. Produto sem código de barras ganha um código da loja na hora.')
 
 @section('content')
+@include('tools._tabs')
 <form method="GET" action="{{ route('labels.print') }}" target="_blank" class="row g-3" data-labels>
     <div class="col-xl-8">
         <div class="panel">

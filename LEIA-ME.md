@@ -198,6 +198,7 @@ Os avisos de parcelas e de estoque e o backup também rodam quando alguém abre 
 
 - `php artisan meucash:alertas`, uma vez por dia;
 - `php artisan meucash:resumo-semanal`, com horário `0 11 * * 1` (segunda, 8h de Brasília);
+- `php artisan meucash:resumo-diario`, com horário `5 21 * * *` (18h05 de Brasília). Sem esse Cron, o resumo do dia sai quando alguém abrir o sistema depois das 18h.
 - `php artisan meucash:backup`, com horário `0 6 * * *` (3h de Brasília).
 
 ## No dia a dia
@@ -274,3 +275,20 @@ Para roupa, calçado e tudo o que tem tamanho ou cor.
 - **Etiquetas**: o botão Etiquetas na página do produto já traz a grade inteira, com a quantidade de cada tamanho. Na etiqueta, o tamanho/cor sai em destaque (fundo preto) antes do nome, e nunca é cortado.
 - **Loja online**: a grade aparece como um produto só, com os tamanhos no cartão (esgotados riscados). Na página do produto o cliente escolhe cor e tamanho; o que não tem estoque fica desativado. O pedido no WhatsApp sai com o tamanho e a cor.
 - **Fotos**: ficam no primeiro item cadastrado e aparecem em todos os tamanhos.
+
+
+## Hoje na sua loja
+
+No topo do painel:
+
+- **Meta do mês**: barra com o que já foi vendido, o tracinho preto marca onde deveria estar hoje ("À frente" ou "Atrás do ritmo") e quanto falta por dia. A meta fica em Configurações › Empresa.
+- **Lista do dia**: pedidos da loja online esperando, parcelas que vencem hoje (com o botão **Lembrar** no WhatsApp), atrasadas, produtos que esgotaram vendendo bem e estoque no mínimo. Cada item tem um quadradinho para **marcar como feito**; o lembrete mandado pelo WhatsApp já fica marcado sozinho ("Lembrado 09:12").
+- **Resumo do dia**: botão que abre o WhatsApp da loja (telefone de Configurações › Empresa) com o fechamento do dia pronto. O mesmo resumo chega por e-mail às 18h para os administradores, nos dias com movimento (dá para desligar em Configurações › Empresa).
+
+## Pedidos online
+
+Quando o cliente envia a sacola da loja online, além da mensagem no WhatsApp o pedido fica em **Pedidos online** (menu lateral, com o número de pedidos esperando). Cada pedido mostra os itens, como receber, forma de pagamento e o código (#K7Q2M), que é o mesmo da mensagem do WhatsApp.
+
+- **Confirmar e virar venda**: cria a venda com o cliente (acha pelo WhatsApp ou cadastra), baixa o estoque e lança no caixa. Se algum produto acabou nesse meio tempo, a venda não é criada e o motivo aparece.
+- **Recusar**: tira da lista de espera, sem mexer no estoque.
+- Os preços do pedido são sempre os do sistema (não os do navegador do cliente), e pedidos repetidos (clique duplo) são guardados uma vez só.

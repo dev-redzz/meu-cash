@@ -392,7 +392,12 @@
             return;
         }
 
-        var lines = ['*Pedido pela loja online*', SHOP.store, ''];
+        // Código curto do pedido: aparece na mensagem e no sistema da loja, para os dois baterem.
+        var ref = '';
+        var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        for (var r = 0; r < 5; r++) ref += abc.charAt(Math.floor(Math.random() * abc.length));
+
+        var lines = ['*Pedido #' + ref + ' pela loja online*', SHOP.store, ''];
         Object.keys(cart).forEach(function (id) { var u = units[id]; lines.push(cart[id] + 'x ' + fullName(u) + ' — ' + money(u.price * cart[id]).replace('\u00a0', ' ')); });
         lines.push('', '*Total: ' + money(total()).replace('\u00a0', ' ') + '*', '');
         if (field('shop-name')) lines.push('Nome: ' + field('shop-name'));
@@ -400,7 +405,25 @@
         if (field('shop-pay')) lines.push('Pagamento: ' + field('shop-pay'));
         if (field('shop-note')) lines.push('Obs.: ' + field('shop-note'));
 
-        store.set('-who', { name: field('shop-name'), address: address });
+        store.set('-who', { name: field('shop-name'), address: address, phone: field('shop-phone') });
+
+        // O pedido também fica guardado no sistema da loja (em segundo plano: o WhatsApp abre na hora, sem esperar).
+        if (SHOP.orderUrl && window.fetch) {
+            try {
+                fetch(SHOP.orderUrl, {
+                    method: 'POST',
+                    keepalive: true,
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': SHOP.csrf },
+                    body: JSON.stringify({
+                        ref: ref, name: field('shop-name'), phone: field('shop-phone'), delivery: receive(), address: address,
+                        payment: field('shop-pay'), note: field('shop-note'),
+                        items: Object.keys(cart).map(function (id) { return { id: Number(id), qty: cart[id] }; })
+                    })
+                }).catch(function () { /* o pedido já foi pelo WhatsApp */ });
+            } catch (e) { /* idem */ }
+        }
+
         window.open('https://wa.me/' + SHOP.whatsapp + '?text=' + encodeURIComponent(lines.join('\n').trim()), '_blank', 'noopener');
     };
 
@@ -512,6 +535,7 @@
     var who = store.get('-who', {});
     if (who.name && document.getElementById('shop-name')) document.getElementById('shop-name').value = who.name;
     if (who.address && document.getElementById('shop-address')) document.getElementById('shop-address').value = who.address;
+    if (who.phone && document.getElementById('shop-phone')) document.getElementById('shop-phone').value = who.phone;
 
     syncAddress();
     renderCart();

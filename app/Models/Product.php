@@ -29,6 +29,17 @@ class Product extends Model
     /** Ordem natural das letras de tamanho (o resto vai por número ou alfabeto). */
     private const SIZE_ORDER = ['RN', 'PP', 'P', 'M', 'G', 'GG', 'XG', 'G1', 'G2', 'G3', 'G4', 'EG', 'EGG', 'XGG', 'XXG', 'U', 'UN', 'ÚNICO', 'UNICO'];
 
+    protected static function booted(): void
+    {
+        // Produto novo sem código de barras ganha o código próprio da loja (se a opção estiver ligada).
+        static::created(function (Product $product) {
+            $barcodes = app(\App\Services\BarcodeService::class);
+            if (! $product->barcode && $barcodes->autoEnabled()) {
+                $barcodes->assign($product);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [

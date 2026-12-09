@@ -48,6 +48,7 @@ Route::post('/webhooks/mercadopago/plataforma', [\App\Http\Controllers\MercadoPa
 Route::get('/loja/{slug}', [\App\Http\Controllers\CatalogController::class, 'show'])->where('slug', '[a-z0-9-]+')->middleware('throttle:120,1')->name('catalog.show');
 Route::get('/loja/{slug}/imagem/{kind}', [\App\Http\Controllers\CatalogController::class, 'image'])->where('slug', '[a-z0-9-]+')->whereIn('kind', ['logo', 'capa'])->middleware('throttle:300,1')->name('catalog.image');
 Route::get('/loja/{slug}/foto/{product}/{index}', [\App\Http\Controllers\CatalogController::class, 'photo'])->where('slug', '[a-z0-9-]+')->whereNumber(['product', 'index'])->middleware('throttle:600,1')->name('catalog.photo');
+Route::post('/loja/{slug}/pedido', [\App\Http\Controllers\CatalogController::class, 'order'])->where('slug', '[a-z0-9-]+')->middleware('throttle:12,1')->name('catalog.order');
 Route::get('/recibo/{sale}', [ReceiptController::class, 'public'])->middleware(['signed', 'throttle:30,1'])->whereNumber('sale')->name('receipts.public');
 
 Route::middleware('guest')->group(function () {
@@ -79,6 +80,17 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::get('/products/importar', [ProductImportController::class, 'create'])->name('products.import.create');
     Route::get('/products/importar/modelo', [ProductImportController::class, 'template'])->name('products.import.template');
     Route::post('/products/importar', [ProductImportController::class, 'store'])->middleware('throttle:10,1')->name('products.import.store');
+    Route::get('/minha-conta', [\App\Http\Controllers\AccountController::class, 'edit'])->name('account.edit');
+    Route::put('/minha-conta', [\App\Http\Controllers\AccountController::class, 'profile'])->name('account.profile');
+    Route::put('/minha-conta/senha', [\App\Http\Controllers\AccountController::class, 'password'])->middleware('throttle:6,1')->name('account.password');
+    Route::post('/minha-conta/email', [\App\Http\Controllers\AccountController::class, 'email'])->middleware('throttle:4,1')->name('account.email');
+    Route::get('/minha-conta/email/{user}/confirmar', [\App\Http\Controllers\AccountController::class, 'confirmEmail'])->middleware('signed')->name('account.email.confirm');
+    Route::post('/minha-conta/sair-dos-outros', [\App\Http\Controllers\AccountController::class, 'logoutOthers'])->name('account.logout-others');
+    Route::redirect('/ferramentas', '/ferramentas/codigos')->name('tools.index');
+    Route::get('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'index'])->name('tools.barcodes');
+    Route::put('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'update'])->name('tools.barcodes.update');
+    Route::post('/ferramentas/codigos/gerar', [\App\Http\Controllers\Tools\BarcodeController::class, 'generate'])->middleware('throttle:10,1')->name('tools.barcodes.generate');
+    Route::post('/products/{product}/codigo', [\App\Http\Controllers\Tools\BarcodeController::class, 'product'])->name('products.barcode');
     Route::get('/etiquetas', [\App\Http\Controllers\LabelController::class, 'index'])->name('labels.index');
     Route::get('/etiquetas/imprimir', [\App\Http\Controllers\LabelController::class, 'print'])->name('labels.print');
     Route::resource('products', ProductController::class)->except('destroy');
@@ -89,7 +101,13 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
 
     Route::get('/buscar', \App\Http\Controllers\SearchController::class)->name('search');
     Route::resource('sales', SaleController::class)->except('destroy');
+    Route::get('/pedidos', [\App\Http\Controllers\OrderController::class, 'index'])->name('orders.index');
+    Route::post('/pedidos/{order}/confirmar', [\App\Http\Controllers\OrderController::class, 'confirm'])->whereNumber('order')->name('orders.confirm');
+    Route::post('/pedidos/{order}/recusar', [\App\Http\Controllers\OrderController::class, 'reject'])->whereNumber('order')->name('orders.reject');
+    Route::post('/hoje/feito', [\App\Http\Controllers\DashboardController::class, 'check'])->name('today.check');
+    Route::get('/hoje/resumo', [\App\Http\Controllers\DashboardController::class, 'summary'])->name('today.summary');
     Route::get('/sales/{sale}/recibo', [ReceiptController::class, 'show'])->name('receipts.show');
+    Route::get('/sales/{sale}/garantia', [\App\Http\Controllers\WarrantyController::class, 'pdf'])->name('warranty.pdf');
     Route::get('/sales/{sale}/troca', [\App\Http\Controllers\ExchangeController::class, 'create'])->name('sales.exchange');
     Route::post('/sales/{sale}/troca', [\App\Http\Controllers\ExchangeController::class, 'store'])->middleware('throttle:20,1')->name('sales.exchange.store');
     Route::post('/sales/{sale}/nota', [\App\Http\Controllers\InvoiceController::class, 'store'])->middleware('throttle:20,1')->name('invoices.store');
@@ -129,6 +147,8 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/products/{product}/expenses/{expense}', [ProductExpenseController::class, 'destroy'])->name('products.expenses.destroy');
         Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])->name('sales.cancel');
         Route::post('/notas/{invoice}/cancelar', [\App\Http\Controllers\InvoiceController::class, 'cancel'])->middleware('throttle:10,1')->name('invoices.cancel');
+        Route::get('/ferramentas/garantia', [\App\Http\Controllers\Tools\WarrantySettingController::class, 'edit'])->name('tools.warranty');
+        Route::put('/ferramentas/garantia', [\App\Http\Controllers\Tools\WarrantySettingController::class, 'update'])->name('tools.warranty.update');
         Route::get('/configuracoes/catalogo', [\App\Http\Controllers\Settings\CatalogSettingController::class, 'edit'])->name('settings.catalog');
         Route::put('/configuracoes/catalogo', [\App\Http\Controllers\Settings\CatalogSettingController::class, 'update'])->name('settings.catalog.update');
         Route::get('/configuracoes/nota-fiscal', [\App\Http\Controllers\Settings\FiscalSettingController::class, 'edit'])->name('settings.fiscal');

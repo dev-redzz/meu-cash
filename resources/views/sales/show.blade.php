@@ -7,6 +7,9 @@
     @if ($sale->customer?->whatsappNumber())
         <a href="{{ route('receipts.whatsapp', $sale) }}" target="_blank" rel="noopener" class="btn btn-cta btn-cta-green"><span class="btn-cta-icon"><x-icon name="whatsapp" width="16" height="16" /></span>Enviar comprovante</a>
     @endif
+    @if (\App\Models\Setting::get('warranty_enabled', '0') === '1')
+        <a href="{{ route('warranty.pdf', $sale) }}" target="_blank" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="lock" width="16" height="16" /></span>Termo de garantia</a>
+    @endif
     @if ($sale->status->value === 'concluida')
         <a href="{{ route('sales.exchange', $sale) }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="refresh" width="16" height="16" /></span>Troca</a>
     @endif

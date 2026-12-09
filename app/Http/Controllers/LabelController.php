@@ -79,7 +79,7 @@ class LabelController extends Controller
         $products = Product::whereIn('id', $qty->keys())->get()->keyBy('id');
         $missing = $products->filter(fn ($p) => ! $p->barcode);
         foreach ($missing as $product) {
-            $this->assignCode($product);
+            app(\App\Services\BarcodeService::class)->assign($product);
         }
 
         $padX = $layout['w'] < 45 ? 1.5 : 2.5;
@@ -152,15 +152,5 @@ class LabelController extends Controller
         $layout = Setting::get('label_layout', 'termica-50x30');
 
         return isset(self::LAYOUTS[$layout]) ? $layout : 'termica-50x30';
-    }
-
-    /** Produtos sem código de barras ganham um código interno (EAN-13 começando com 2). */
-    private function assignCode(Product $product): void
-    {
-        $code = Barcode::internalEan(tenant_id(), $product->id);
-        while (Product::where('barcode', $code)->where('id', '!=', $product->id)->exists()) {
-            $code = Barcode::internalEan(tenant_id(), $product->id + random_int(100000, 999999));
-        }
-        $product->update(['barcode' => $code]);
     }
 }

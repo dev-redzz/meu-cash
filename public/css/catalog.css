@@ -242,7 +242,7 @@ body { background: var(--page); }
 .shop-field { display: grid; gap: 6px; }
 .shop-field label, .shop-field legend { font-size: .875rem; font-weight: 700; color: var(--ink); }
 .shop-field > label > span { font-weight: 500; color: var(--muted); }
-.shop-field input[type="text"], .shop-field select, .shop-field textarea { width: 100%; min-height: 48px; padding: 11px 14px; border-radius: 12px; border: 1px solid #c2c8d2; background: #fff; color: var(--ink); }
+.shop-field input[type="text"], .shop-field input[type="tel"], .shop-field select, .shop-field textarea { width: 100%; min-height: 48px; padding: 11px 14px; border-radius: 12px; border: 1px solid #c2c8d2; background: #fff; color: var(--ink); }
 .shop-field textarea { resize: vertical; }
 .shop-field select { appearance: none; -webkit-appearance: none; padding-right: 40px; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23101828' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center; }
 .shop-field input:focus, .shop-field select:focus, .shop-field textarea:focus { outline: 3px solid color-mix(in srgb, var(--ink) 22%, transparent); outline-offset: 0; border-color: var(--ink); }
@@ -341,3 +341,4 @@ body { background: var(--page); }
 .shop-product-price small { font-size: .8rem; font-weight: 600; letter-spacing: 0; color: var(--muted); }
 .shop-toolbar-count { white-space: nowrap; }
 @media (max-width: 639px) { .shop-sort > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; } .shop-toolbar { padding: 10px 0 12px; } }
+.shop-optional { font-weight: 500; color: var(--muted); }

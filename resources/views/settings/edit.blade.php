@@ -22,12 +22,18 @@
             </div>
         </div>
         <div class="panel mt-3">
-            <div class="panel-header"><h2 class="panel-title">Resumo semanal por e-mail</h2></div>
+            <div class="panel-header"><h2 class="panel-title">Resumos por e-mail</h2></div>
             <div class="panel-body">
+                <div class="form-check form-switch mb-2">
+                    <input type="hidden" name="daily_summary" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" name="daily_summary" id="daily_summary" value="1" @checked(old('daily_summary', $settings['daily_summary'] ?? '1') === '1')>
+                    <label class="form-check-label fw-semibold" for="daily_summary">Resumo do dia, às 18h</label>
+                </div>
+                <p class="small text-muted-2 mb-3">Vendas do dia, quanto entrou no caixa, parcelas pagas e o que ficou para amanhã. Só chega nos dias com movimento. No painel, o botão "Resumo do dia" manda o mesmo texto para o seu WhatsApp.</p>
                 <div class="form-check form-switch mb-2">
                     <input type="hidden" name="weekly_summary" value="0">
                     <input class="form-check-input" type="checkbox" role="switch" name="weekly_summary" id="weekly_summary" value="1" @checked(old('weekly_summary', $settings['weekly_summary']) === '1')>
-                    <label class="form-check-label fw-semibold" for="weekly_summary">Enviar toda segunda-feira</label>
+                    <label class="form-check-label fw-semibold" for="weekly_summary">Resumo da semana, toda segunda-feira</label>
                 </div>
                 <p class="small text-muted-2 mb-3">Os administradores recebem faturamento, lucro, parcelas atrasadas, mais vendidos e o andamento da meta da semana anterior.</p>
                 <button type="submit" form="summary-preview-form" class="btn btn-light btn-sm">Enviar uma prévia para mim</button>

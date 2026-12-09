@@ -96,6 +96,9 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::post('/hoje/feito', [\App\Http\Controllers\DashboardController::class, 'check'])->name('today.check');
     Route::get('/hoje/resumo', [\App\Http\Controllers\DashboardController::class, 'summary'])->name('today.summary');
     Route::get('/sales/{sale}/recibo', [ReceiptController::class, 'show'])->name('receipts.show');
+    Route::get('/sales/{sale}/garantia', [\App\Http\Controllers\WarrantyController::class, 'edit'])->name('warranty.edit');
+    Route::put('/sales/{sale}/garantia', [\App\Http\Controllers\WarrantyController::class, 'update'])->name('warranty.update');
+    Route::get('/sales/{sale}/garantia/pdf', [\App\Http\Controllers\WarrantyController::class, 'pdf'])->name('warranty.pdf');
     Route::get('/sales/{sale}/troca', [\App\Http\Controllers\ExchangeController::class, 'create'])->name('sales.exchange');
     Route::post('/sales/{sale}/troca', [\App\Http\Controllers\ExchangeController::class, 'store'])->middleware('throttle:20,1')->name('sales.exchange.store');
     Route::post('/sales/{sale}/nota', [\App\Http\Controllers\InvoiceController::class, 'store'])->middleware('throttle:20,1')->name('invoices.store');
@@ -135,6 +138,8 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/products/{product}/expenses/{expense}', [ProductExpenseController::class, 'destroy'])->name('products.expenses.destroy');
         Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])->name('sales.cancel');
         Route::post('/notas/{invoice}/cancelar', [\App\Http\Controllers\InvoiceController::class, 'cancel'])->middleware('throttle:10,1')->name('invoices.cancel');
+        Route::get('/configuracoes/garantia', [\App\Http\Controllers\Settings\WarrantySettingController::class, 'edit'])->name('settings.warranty');
+        Route::put('/configuracoes/garantia', [\App\Http\Controllers\Settings\WarrantySettingController::class, 'update'])->name('settings.warranty.update');
         Route::get('/configuracoes/catalogo', [\App\Http\Controllers\Settings\CatalogSettingController::class, 'edit'])->name('settings.catalog');
         Route::put('/configuracoes/catalogo', [\App\Http\Controllers\Settings\CatalogSettingController::class, 'update'])->name('settings.catalog.update');
         Route::get('/configuracoes/nota-fiscal', [\App\Http\Controllers\Settings\FiscalSettingController::class, 'edit'])->name('settings.fiscal');

@@ -16,7 +16,7 @@ class Sale extends Model
     use BelongsToCompany;
 
     protected $fillable = [
-        'code', 'customer_id', 'user_id', 'sale_date', 'subtotal', 'discount', 'total', 'cost_total',
+        'code', 'customer_id', 'user_id', 'sale_date', 'warranty', 'subtotal', 'discount', 'total', 'cost_total',
         'profit', 'commission_rate', 'commission', 'down_payment', 'payment_method', 'installments_count', 'status', 'notes',
     ];
 
@@ -24,6 +24,7 @@ class Sale extends Model
     {
         return [
             'sale_date' => 'date',
+            'warranty' => 'array',
             'subtotal' => 'decimal:2',
             'discount' => 'decimal:2',
             'total' => 'decimal:2',

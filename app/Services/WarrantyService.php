@@ -73,22 +73,12 @@ class WarrantyService
         }
         $s['declaration'] = $replace($s['declaration']);
 
-        return ['sale' => $sale, 'company' => $company, 's' => $s, 'logo' => $this->storeLogo(), 'brandLogo' => $this->dataUri(public_path('img/logo-icon.png'))];
+        return ['sale' => $sale, 'company' => $company, 's' => $s, 'brandLogo' => $this->dataUri(public_path('img/logo-full.png')), 'brandIcon' => $this->dataUri(public_path('img/logo-icon.png'))];
     }
 
     public function pdf(Sale $sale)
     {
         return Pdf::loadView('warranty.term', $this->termData($sale))->setPaper('a4');
-    }
-
-    /** Logo da loja (a mesma da loja online), embutida no PDF. */
-    private function storeLogo(): ?string
-    {
-        $path = Setting::get('catalog_logo');
-
-        return $path && \Illuminate\Support\Facades\Storage::disk('public')->exists($path)
-            ? $this->dataUri(\Illuminate\Support\Facades\Storage::disk('public')->path($path))
-            : null;
     }
 
     private function dataUri(string $file): ?string

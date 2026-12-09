@@ -38,12 +38,10 @@
 
         .head { position: relative; background: #0a2463; color: #fff; height: 122px; overflow: hidden; }
         .head .wave { position: absolute; left: 0; bottom: 0; width: 100%; height: 122px; }
-        .head-in { position: absolute; left: 40px; right: 40px; top: 24px; }
-        .store-logo { width: 54px; height: 54px; background: #fff; border-radius: 12px; padding: 5px; }
-        .store-logo img { width: 44px; height: 44px; }
-        .store-name { font-size: 20px; font-weight: bold; line-height: 1.1; color: #fff; }
+        .head-in { position: absolute; left: 36px; right: 40px; top: 14px; }
+        .store-name { font-size: 14px; font-weight: bold; line-height: 1.1; color: #fff; }
         .store-doc { font-size: 8.5px; color: #b9c8ef; margin-top: 3px; }
-        .title-cell { border-left: 2px solid rgba(255,255,255,.55); padding-left: 18px; }
+        .title-cell { border-left: 2px solid rgba(255,255,255,.55); padding-left: 20px; }
         .t1 { font-size: 15px; letter-spacing: 1px; color: #fff; }
         .t2 { font-size: 30px; font-weight: bold; font-style: italic; line-height: 1; color: #fff; letter-spacing: .5px; }
         .t3 { font-size: 9px; font-style: italic; font-weight: bold; color: #dce6ff; margin-top: 4px; }
@@ -105,7 +103,7 @@
 <body>
 
 <div class="foot"><div class="foot-in"><table><tr>
-    <td>@if ($brandLogo)<img src="{{ $brandLogo }}" alt="">@endif<span>Emitido pelo <strong>Meu Cash</strong></span></td>
+    <td>@if ($brandIcon)<img src="{{ $brandIcon }}" alt="">@endif<span>Emitido pelo <strong>Meu Cash</strong></span></td>
     <td style="text-align: right;" class="muted">{{ $company->name }} · Venda {{ $sale->code }} · {{ now()->format('d/m/Y H:i') }}</td>
 </tr></table></div></div>
 
@@ -113,19 +111,17 @@
     <img class="wave" src="{{ $wave }}" alt="">
     <div class="head-in">
         <table><tr>
-            @if ($logo)
-                <td style="width: 66px; vertical-align: middle;"><div class="store-logo"><img src="{{ $logo }}" alt=""></div></td>
-            @endif
-            <td style="vertical-align: middle; padding-right: 18px;">
+            <td style="width: 150px; vertical-align: middle;">@if ($brandLogo)<img src="{{ $brandLogo }}" alt="Meu Cash" style="height: 82px; width: 117px;">@endif</td>
+            <td class="title-cell" style="vertical-align: middle;">
+                <div class="t1">TERMO DE</div>
+                <div class="t2">GARANTIA</div>
+                <div class="t3">Qualidade e confiança em cada compra</div>
+            </td>
+            <td style="vertical-align: middle; text-align: right; width: 210px;">
                 <div class="store-name">{{ $company->name }}</div>
                 @if ($company->document || $company->phone)
                     <div class="store-doc">{{ collect([$company->document ? 'CPF/CNPJ '.$company->document : null, $company->phone ? phone_br($company->phone) : null])->filter()->join(' · ') }}</div>
                 @endif
-            </td>
-            <td class="title-cell" style="width: 230px; vertical-align: middle;">
-                <div class="t1">TERMO DE</div>
-                <div class="t2">GARANTIA</div>
-                <div class="t3">Qualidade e confiança em cada compra</div>
             </td>
         </tr></table>
     </div>

@@ -48,7 +48,7 @@ class CodigoBarrasTest extends TestCase
         $b = $this->produto(['name' => 'Bermuda']);
         $this->assertNull($a->fresh()->barcode);
 
-        $this->get('/ferramentas/codigos')->assertOk()->assertSee('Gerar para 2 produtos');
+        $this->get('/ferramentas/codigos')->assertOk()->assertSee('Gerar para todos (2)');
         $this->post('/ferramentas/codigos/gerar')->assertRedirect()->assertSessionHas('success', '2 produtos ganharam código de barras.');
         $this->assertNotSame($a->fresh()->barcode, $b->fresh()->barcode);
         $this->assertMatchesRegularExpression('/^2\d{12}$/', $b->fresh()->barcode);

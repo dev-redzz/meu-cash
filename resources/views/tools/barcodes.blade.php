@@ -36,30 +36,48 @@
         </section>
 
         <section class="panel">
-            <header class="form-section-head">
-                <span class="stat-icon accent-{{ $stats['missing'] ? 'amber' : 'green' }}"><x-icon name="{{ $stats['missing'] ? 'alert' : 'check' }}" width="18" height="18" /></span>
+            <header class="missing-head">
                 <div class="min-w-0">
-                    <h2 class="panel-title">{{ $stats['missing'] ? 'Produtos sem código' : 'Todos os produtos têm código' }}</h2>
-                    <p class="form-section-desc">{{ $stats['missing'] ? 'Gere de uma vez para todos. Depois é só imprimir as etiquetas.' : 'Nada para fazer aqui.' }}</p>
+                    <h2 class="panel-title mb-0">{{ $stats['missing'] ? 'Produtos sem código' : 'Todos os produtos têm código' }}</h2>
+                    <p class="form-section-desc mb-0">{{ $stats['missing'] ? 'Gere um por um ou todos de uma vez. Depois é só imprimir as etiquetas.' : 'Tudo pronto para imprimir as etiquetas.' }}</p>
                 </div>
+                @if ($stats['missing'] > 1)
+                    <form method="POST" action="{{ route('tools.barcodes.generate') }}" class="flex-shrink-0">
+                        @csrf
+                        <button class="btn btn-primary btn-sm"><x-icon name="barcode" width="15" height="15" /> Gerar para todos ({{ $stats['missing'] }})</button>
+                    </form>
+                @endif
             </header>
             @if ($stats['missing'])
-                <div class="panel-body">
-                    <ul class="list-unstyled small mb-3">
-                        @foreach ($withoutCode as $p)
-                            <li class="py-1 border-bottom"><a href="{{ route('products.show', $p) }}">{{ $p->fullName() }}</a></li>
-                        @endforeach
-                        @if ($stats['missing'] > $withoutCode->count())
-                            <li class="pt-1 text-muted-2">e mais {{ $stats['missing'] - $withoutCode->count() }}</li>
-                        @endif
-                    </ul>
-                    <div class="d-flex flex-wrap gap-2">
-                        <form method="POST" action="{{ route('tools.barcodes.generate') }}">
-                            @csrf
-                            <button class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="barcode" width="16" height="16" /></span>Gerar para {{ $stats['missing'] }} {{ $stats['missing'] === 1 ? 'produto' : 'produtos' }}</button>
-                        </form>
-                    </div>
-                </div>
+                <ul class="missing-list">
+                    @foreach ($withoutCode as $p)
+                        @php $photo = $p->displayPhotoUrls()[0] ?? null; @endphp
+                        <li>
+                            @if ($photo)
+                                <img src="{{ $photo }}" class="missing-thumb" alt="" loading="lazy">
+                            @else
+                                <span class="missing-thumb is-empty"><x-icon name="box" width="16" height="16" /></span>
+                            @endif
+                            <a href="{{ route('products.show', $p) }}" class="missing-info">
+                                <span class="missing-name">{{ $p->baseName() }}</span>
+                                <span class="missing-meta">
+                                    @if ($p->size)<span class="chip">{{ $p->size }}</span>@endif
+                                    @if ($p->color)<span class="chip">{{ $p->color }}</span>@endif
+                                    <span>{{ money($p->sale_price) }} · {{ (int) $p->quantity }} em estoque</span>
+                                </span>
+                            </a>
+                            <form method="POST" action="{{ route('products.barcode', $p) }}" class="flex-shrink-0">
+                                @csrf
+                                <button class="btn btn-light btn-sm" aria-label="Gerar código para {{ $p->fullName() }}">Gerar</button>
+                            </form>
+                        </li>
+                    @endforeach
+                </ul>
+                @if ($stats['missing'] > $withoutCode->count())
+                    <p class="missing-more">e mais {{ $stats['missing'] - $withoutCode->count() }} {{ $stats['missing'] - $withoutCode->count() === 1 ? 'produto' : 'produtos' }} sem código</p>
+                @endif
+            @else
+                <div class="missing-done"><span class="stat-icon accent-green"><x-icon name="check" width="18" height="18" /></span> Nenhum produto sem código de barras.</div>
             @endif
         </section>
     </div>

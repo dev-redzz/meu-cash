@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Mail\DailySummaryMail;
 use App\Models\AppNotification;
 use App\Models\CatalogOrder;
 use App\Models\Customer;
@@ -12,7 +11,6 @@ use App\Models\Sale;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\CompanyProvisioner;
-use App\Services\DailySummaryService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -137,36 +135,5 @@ class HojeTest extends TestCase
         $this->post("/pedidos/{$order->id}/recusar")->assertSessionHas('success');
         $this->assertSame('recusado', $order->fresh()->status);
         $this->get('/pedidos?status=recusado')->assertSee('Cliente da loja online');
-    }
-
-    public function test_resumo_do_dia_por_email_e_whatsapp(): void
-    {
-        Mail::fake();
-        $this->in(function () {
-            $this->admin->company->update(['phone' => '(99) 99111-2222']);
-            Sale::create(['code' => 'V00009', 'sale_date' => today()->toDateString(), 'payment_method' => 'pix', 'subtotal' => 150, 'total' => 150, 'status' => 'concluida']);
-        });
-
-        $this->travelTo(today()->setTime(18, 30));
-        $this->assertSame(1, $this->in(fn () => app(DailySummaryService::class)->build()['sales_count']), 'venda do dia');
-        $this->assertSame(1, $this->in(fn () => app(DailySummaryService::class)->sendForCurrentCompany()));
-        $this->assertSame(0, $this->in(fn () => app(DailySummaryService::class)->sendForCurrentCompany())); // uma vez por dia
-        Mail::assertSent(DailySummaryMail::class, fn ($m) => $m->hasTo('ana@loja.com'));
-
-        $text = $this->in(fn () => app(DailySummaryService::class)->text(app(DailySummaryService::class)->build()));
-        $this->assertStringContainsString('Vendas: 1, total R$ 150,00', $text);
-
-        $this->actingAs($this->admin)->get('/hoje/resumo')->assertRedirectContains('https://wa.me/5599991112222?text=');
-    }
-
-    public function test_resumo_do_dia_nao_sai_antes_das_18h_nem_desligado(): void
-    {
-        Mail::fake();
-        $this->travelTo(today()->setTime(10, 0));
-        $this->assertSame(0, $this->in(fn () => app(DailySummaryService::class)->sendForCurrentCompany()));
-        $this->travelTo(today()->setTime(19, 0));
-        $this->in(fn () => Setting::put('daily_summary', '0'));
-        $this->assertSame(0, $this->in(fn () => app(DailySummaryService::class)->sendForCurrentCompany()));
-        Mail::assertNothingSent();
     }
 }

@@ -105,7 +105,6 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::post('/pedidos/{order}/confirmar', [\App\Http\Controllers\OrderController::class, 'confirm'])->whereNumber('order')->name('orders.confirm');
     Route::post('/pedidos/{order}/recusar', [\App\Http\Controllers\OrderController::class, 'reject'])->whereNumber('order')->name('orders.reject');
     Route::post('/hoje/feito', [\App\Http\Controllers\DashboardController::class, 'check'])->name('today.check');
-    Route::get('/hoje/resumo', [\App\Http\Controllers\DashboardController::class, 'summary'])->name('today.summary');
     Route::get('/sales/{sale}/recibo', [ReceiptController::class, 'show'])->name('receipts.show');
     Route::get('/sales/{sale}/garantia', [\App\Http\Controllers\WarrantyController::class, 'pdf'])->name('warranty.pdf');
     Route::get('/sales/{sale}/troca', [\App\Http\Controllers\ExchangeController::class, 'create'])->name('sales.exchange');

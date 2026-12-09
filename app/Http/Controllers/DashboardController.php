@@ -141,14 +141,4 @@ class DashboardController extends Controller
 
         return $request->expectsJson() ? response()->json(['ok' => true]) : back();
     }
-
-    /** Fechamento do dia no WhatsApp da loja (telefone de Configurações › Empresa). */
-    public function summary(\App\Services\DailySummaryService $daily): \Illuminate\Http\RedirectResponse
-    {
-        $link = $daily->whatsappLink($daily->build());
-
-        return $link
-            ? redirect()->away($link)
-            : redirect()->route('settings.edit')->with('error', 'Cadastre o WhatsApp da loja (campo Telefone) para receber o resumo do dia.');
-    }
 }

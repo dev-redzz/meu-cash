@@ -24,9 +24,14 @@ class BarcodeService
             return $product->barcode;
         }
 
-        $code = Barcode::internalEan(tenant_id(), $product->id);
-        while (Product::where('barcode', $code)->where('id', '!=', $product->id)->exists()) {
-            $code = Barcode::internalEan(tenant_id(), $product->id + random_int(100000, 999999));
+        // Usa a empresa do próprio produto: funciona mesmo fora de uma tela da loja (importação, comandos).
+        $company = (int) $product->company_id;
+        $taken = fn (string $code) => Product::withoutGlobalScopes()->where('company_id', $company)
+            ->where('barcode', $code)->where('id', '!=', $product->id)->exists();
+
+        $code = Barcode::internalEan($company, $product->id);
+        while ($taken($code)) {
+            $code = Barcode::internalEan($company, $product->id + random_int(100000, 999999));
         }
         $product->forceFill(['barcode' => $code])->saveQuietly();
 

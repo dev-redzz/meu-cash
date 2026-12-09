@@ -80,6 +80,11 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::get('/products/importar', [ProductImportController::class, 'create'])->name('products.import.create');
     Route::get('/products/importar/modelo', [ProductImportController::class, 'template'])->name('products.import.template');
     Route::post('/products/importar', [ProductImportController::class, 'store'])->middleware('throttle:10,1')->name('products.import.store');
+    Route::redirect('/ferramentas', '/ferramentas/codigos')->name('tools.index');
+    Route::get('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'index'])->name('tools.barcodes');
+    Route::put('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'update'])->name('tools.barcodes.update');
+    Route::post('/ferramentas/codigos/gerar', [\App\Http\Controllers\Tools\BarcodeController::class, 'generate'])->middleware('throttle:10,1')->name('tools.barcodes.generate');
+    Route::post('/products/{product}/codigo', [\App\Http\Controllers\Tools\BarcodeController::class, 'product'])->name('products.barcode');
     Route::get('/etiquetas', [\App\Http\Controllers\LabelController::class, 'index'])->name('labels.index');
     Route::get('/etiquetas/imprimir', [\App\Http\Controllers\LabelController::class, 'print'])->name('labels.print');
     Route::resource('products', ProductController::class)->except('destroy');
@@ -136,8 +141,8 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/products/{product}/expenses/{expense}', [ProductExpenseController::class, 'destroy'])->name('products.expenses.destroy');
         Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])->name('sales.cancel');
         Route::post('/notas/{invoice}/cancelar', [\App\Http\Controllers\InvoiceController::class, 'cancel'])->middleware('throttle:10,1')->name('invoices.cancel');
-        Route::get('/configuracoes/garantia', [\App\Http\Controllers\Settings\WarrantySettingController::class, 'edit'])->name('settings.warranty');
-        Route::put('/configuracoes/garantia', [\App\Http\Controllers\Settings\WarrantySettingController::class, 'update'])->name('settings.warranty.update');
+        Route::get('/ferramentas/garantia', [\App\Http\Controllers\Tools\WarrantySettingController::class, 'edit'])->name('tools.warranty');
+        Route::put('/ferramentas/garantia', [\App\Http\Controllers\Tools\WarrantySettingController::class, 'update'])->name('tools.warranty.update');
         Route::get('/configuracoes/catalogo', [\App\Http\Controllers\Settings\CatalogSettingController::class, 'edit'])->name('settings.catalog');
         Route::put('/configuracoes/catalogo', [\App\Http\Controllers\Settings\CatalogSettingController::class, 'update'])->name('settings.catalog.update');
         Route::get('/configuracoes/nota-fiscal', [\App\Http\Controllers\Settings\FiscalSettingController::class, 'edit'])->name('settings.fiscal');

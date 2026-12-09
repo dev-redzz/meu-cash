@@ -23,8 +23,9 @@
             ['Clientes', 'customers.index', 'customers.*', 'users', false],
         ],
         'Estoque' => [
-            ['Produtos', 'products.index', 'products.*|categories.*', 'box', false],
+            ['Produtos', 'products.index', 'products.index|products.create|products.show|products.edit', 'box', false],
             ['Estoque', 'stock.index', 'stock.*', 'layers', false],
+            ['Ferramentas', 'tools.index', 'tools.*|labels.*|categories.*|products.import.*', 'wrench', false],
         ],
         'Gestão' => [
             ['Vendedores', 'sellers.index', 'sellers.*', 'team', true],
@@ -39,7 +40,7 @@
     $tabs = [
         ['Início', 'dashboard', 'dashboard', 'home'],
         ['Vendas', 'sales.index', 'sales.*', 'cart'],
-        ['Produtos', 'products.index', 'products.*|categories.*|stock.*', 'box'],
+        ['Produtos', 'products.index', 'products.*|categories.*|stock.*|tools.*|labels.*', 'box'],
         ['Clientes', 'customers.index', 'customers.*', 'users'],
     ];
 @endphp

@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Configurações')
+@section('title', 'Ferramentas de produtos')
 
 @section('content')
-@include('settings._tabs')
+@include('tools._tabs')
 <div class="row g-3">
     <div class="col-xl-8">
-        <form method="POST" action="{{ route('settings.warranty.update') }}">
+        <form method="POST" action="{{ route('tools.warranty.update') }}">
             @csrf @method('PUT')
 
             <section class="panel mb-3">

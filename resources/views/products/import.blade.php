@@ -1,12 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Importar produtos')
+@section('title', 'Ferramentas de produtos')
 
-@section('subtitle')
-    <a href="{{ route('products.index') }}" class="back-link"><x-icon name="arrow-left" width="15" height="15" /> Produtos</a>
-@endsection
 
 @section('content')
+@include('tools._tabs')
 <div class="form-grid has-aside">
     <div class="form-main">
         <ol class="import-steps">

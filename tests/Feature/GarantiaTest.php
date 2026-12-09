@@ -51,8 +51,8 @@ class GarantiaTest extends TestCase
         $this->actingAs($this->admin)->get("/sales/{$sale->id}")->assertOk()->assertDontSee('Termo de garantia');
 
         $html = fn () => $this->in(fn () => view('warranty.term', app(\App\Services\WarrantyService::class)->termData(Sale::find($sale->id)))->render());
-        $this->put('/configuracoes/garantia', ['enabled' => '1', 'days' => 120, 'city' => 'Codó – MA'])->assertRedirect();
-        $this->get('/configuracoes/garantia')->assertOk()->assertSee('Textos do termo');
+        $this->put('/ferramentas/garantia', ['enabled' => '1', 'days' => 120, 'city' => 'Codó – MA'])->assertRedirect();
+        $this->get('/ferramentas/garantia')->assertOk()->assertSee('Textos do termo');
         $this->get("/sales/{$sale->id}")->assertSee('Termo de garantia');
 
         $html = $html();
@@ -69,12 +69,12 @@ class GarantiaTest extends TestCase
 
     public function test_texto_editado_e_voltar_ao_padrao(): void
     {
-        $this->actingAs($this->admin)->put('/configuracoes/garantia', ['enabled' => '1', 'days' => 30, 'covers' => "Costura soltando\n\n  Zíper com defeito ", 'excludes' => '', 'conditions' => '', 'declaration' => ''])->assertRedirect();
+        $this->actingAs($this->admin)->put('/ferramentas/garantia', ['enabled' => '1', 'days' => 30, 'covers' => "Costura soltando\n\n  Zíper com defeito ", 'excludes' => '', 'conditions' => '', 'declaration' => ''])->assertRedirect();
         $s = $this->in(fn () => app(\App\Services\WarrantyService::class)->settings());
         $this->assertSame(['Costura soltando', 'Zíper com defeito'], $s['covers']);
         $this->assertStringContainsString('Quedas', $s['excludes'][0]);
 
-        $this->put('/configuracoes/garantia', ['enabled' => '1', 'days' => 30, 'covers' => 'X', 'reset' => '1']);
+        $this->put('/ferramentas/garantia', ['enabled' => '1', 'days' => 30, 'covers' => 'X', 'reset' => '1']);
         $s = $this->in(fn () => app(\App\Services\WarrantyService::class)->settings());
         $this->assertSame(30, $s['days']);
         $this->assertStringContainsString('fabricação', $s['covers'][0]);

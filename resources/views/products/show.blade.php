@@ -93,7 +93,13 @@
             @endif
             <div><dt>Marca</dt><dd>{{ $product->brand ?: '—' }}</dd></div>
             <div><dt>Modelo</dt><dd>{{ $product->model ?: '—' }}</dd></div>
-            <div><dt>Código de barras</dt><dd>{{ $product->barcode ?: '—' }}</dd></div>
+            <div><dt>Código de barras</dt><dd>
+                @if ($product->barcode)
+                    {{ $product->barcode }}
+                @else
+                    <form method="POST" action="{{ route('products.barcode', $product) }}" class="d-inline">@csrf<button class="btn btn-sm btn-light py-0">Gerar código</button></form>
+                @endif
+            </dd></div>
             <div><dt>Data da compra</dt><dd>{{ date_br($product->purchase_date) }}</dd></div>
             <div><dt>Compra por unidade</dt><dd>{{ money($product->purchase_price) }}</dd></div>
             <div><dt>Custo por unidade</dt><dd>{{ money($product->unitCost()) }}</dd></div>

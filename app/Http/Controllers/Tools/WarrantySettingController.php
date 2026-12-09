@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Settings;
+namespace App\Http\Controllers\Tools;
 
 use App\Http\Controllers\Controller;
 use App\Services\AuditService;
@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
+/** Ferramentas de produtos › Termo de garantia. */
 class WarrantySettingController extends Controller
 {
     public function __construct(private readonly WarrantyService $warranty)
@@ -17,7 +18,7 @@ class WarrantySettingController extends Controller
 
     public function edit(): View
     {
-        return view('settings.warranty', ['s' => $this->warranty->settings()]);
+        return view('tools.warranty', ['s' => $this->warranty->settings()]);
     }
 
     public function update(Request $request): RedirectResponse

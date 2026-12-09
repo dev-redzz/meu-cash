@@ -59,6 +59,9 @@ class GarantiaTest extends TestCase
         $this->assertStringContainsString('Observações:', $html);
         $this->assertStringContainsString('Tam. M', $html);
         $this->assertStringContainsString('120 dias', $html);
+        // Sem PNG no termo: em produção não há a extensão GD.
+        $this->assertStringNotContainsString('image/png', $html);
+        $this->assertStringContainsString('data:image/jpeg', $html);
         $this->assertStringContainsString('X-100', $html);
         $this->assertStringContainsString('Preto', $html);
         $this->assertStringContainsString('Codó – MA', $html);

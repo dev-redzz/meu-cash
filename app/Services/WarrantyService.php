@@ -73,7 +73,7 @@ class WarrantyService
         }
         $s['declaration'] = $replace($s['declaration']);
 
-        return ['sale' => $sale, 'company' => $company, 's' => $s, 'brandLogo' => $this->dataUri(public_path('img/logo-full.png')), 'brandIcon' => $this->dataUri(public_path('img/logo-icon.png'))];
+        return ['sale' => $sale, 'company' => $company, 's' => $s, 'brandLogo' => $this->dataUri(public_path('img/pdf/logo-full-navy.jpg')), 'brandIcon' => $this->dataUri(public_path('img/pdf/logo-icon-navy.jpg'))];
     }
 
     public function pdf(Sale $sale)
@@ -81,6 +81,7 @@ class WarrantyService
         return Pdf::loadView('warranty.term', $this->termData($sale))->setPaper('a4');
     }
 
+    /** Só JPG: o servidor não tem a extensão GD, que o gerador de PDF exige para PNG. */
     private function dataUri(string $file): ?string
     {
         if (! is_file($file) || filesize($file) > 2_000_000) {
@@ -88,7 +89,7 @@ class WarrantyService
         }
         $mime = mime_content_type($file) ?: 'image/png';
 
-        return in_array($mime, ['image/png', 'image/jpeg', 'image/webp', 'image/gif'], true)
+        return $mime === 'image/jpeg'
             ? 'data:'.$mime.';base64,'.base64_encode(file_get_contents($file))
             : null;
     }

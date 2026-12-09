@@ -20,8 +20,11 @@
         .f td.k { width: 1%; white-space: nowrap; font-weight: bold; padding-right: 6px; }
         .f td.v { border-bottom: 1px solid #333; font-weight: bold; padding-left: 4px; }
         .f td.sp { width: 16px; }
-        .item { margin-top: 8px; padding: 6px 10px; border: 1px solid #d6d9df; }
-        .item-title { font-weight: bold; font-size: 10.5px; margin-bottom: 3px; }
+        table.list { margin-top: 10px; }
+        table.list th { background: #f1f3f6; text-align: left; font-size: 8.8px; padding: 5px 7px; border-bottom: 1px solid #c9ced6; }
+        table.list td { padding: 5px 7px; border-bottom: 1px solid #e3e6ea; vertical-align: top; }
+        table.list tfoot td { border-bottom: 0; border-top: 1px solid #c9ced6; }
+        .r { text-align: right; } .b { font-weight: bold; }
         h2 { font-size: 12.5px; margin: 12px 0 4px; }
         h3 { font-size: 10.5px; margin: 7px 0 2px; }
         ul { margin: 0; padding-left: 16px; }
@@ -51,33 +54,27 @@
     <tr><td class="k">Data da compra:</td><td class="v">{{ $d->format('d / m / Y') }}</td><td class="sp"></td><td class="k">Venda nº:</td><td class="v">{{ $sale->code }}</td></tr>
 </table>
 
-@foreach ($sale->items as $item)
-    @php
-        $p = $item->product;
-        $details = array_filter(['Marca' => $p?->brand, 'Modelo' => $p?->model, 'Cor' => $p?->color, 'Tamanho' => $p?->size]);
-    @endphp
-    <div class="item keep">
-        <div class="item-title">Produto{{ $plural ? ' '.$loop->iteration : '' }}: {{ $item->description }}@if ((float) $item->quantity != 1) ({{ rtrim(rtrim(number_format((float) $item->quantity, 3, ',', ''), '0'), ',') }} un.)@endif</div>
-        <table class="f">
-            @foreach (array_chunk($details, 2, true) as $pair)
-                <tr>
-                    @foreach ($pair as $label => $value)
-                        <td class="k">{{ $label }}:</td><td class="v">{{ $value }}</td>@if (! $loop->last)<td class="sp"></td>@endif
-                    @endforeach
-                    @if (count($pair) === 1)<td class="sp"></td><td></td><td></td>@endif
-                </tr>
-            @endforeach
-            @if ($s['serial'] && ! $p?->size)
-                <tr><td class="k">IMEI / Nº de série:</td><td class="v" colspan="4">&nbsp;</td></tr>
-            @endif
-            <tr><td class="k">Valor:</td><td class="v">{{ money($item->total) }}</td><td class="sp"></td><td></td><td></td></tr>
-        </table>
-    </div>
-@endforeach
+<table class="list">
+    <thead><tr><th>Produto</th><th>Detalhes</th><th style="text-align: right;">Valor</th></tr></thead>
+    <tbody>
+    @foreach ($sale->items as $item)
+        @php
+            $p = $item->product;
+            $details = array_filter([$p?->brand, $p?->model, $p?->color ? 'Cor '.$p->color : null, $p?->size ? 'Tam. '.$p->size : null, $p?->barcode ? 'Cód. '.$p->barcode : null]);
+            $qty = (float) $item->quantity != 1 ? ' ('.rtrim(rtrim(number_format((float) $item->quantity, 3, ',', ''), '0'), ',').' un.)' : '';
+        @endphp
+        <tr><td class="b">{{ $item->description }}{{ $qty }}</td><td>{{ implode(' · ', $details) ?: '—' }}</td><td class="r">{{ money($item->total) }}</td></tr>
+    @endforeach
+    </tbody>
+    <tfoot><tr><td colspan="2" class="r b">Valor da compra</td><td class="r b">{{ money($sale->total) }}</td></tr></tfoot>
+</table>
 
 <table class="f" style="margin-top: 8px;">
-    <tr><td class="k">Valor da compra:</td><td class="v">{{ money($sale->total) }}</td></tr>
+    <tr><td class="k">Observações:</td><td class="v">&nbsp;</td></tr>
+    <tr><td class="k"></td><td class="v">&nbsp;</td></tr>
 </table>
+<p class="legal" style="margin-top: 2px;">Use as observações para o que for importante: IMEI, nº de série, estado, acessórios entregues etc.</p>
+
 
 <h2>CONDIÇÕES DA GARANTIA</h2>
 <p>A {{ $company->name }} garante o funcionamento {{ $plural ? 'dos produtos descritos' : 'do produto descrito' }} acima pelo prazo de <strong>{{ $s['days'] }} dias</strong>, contados a partir da data da compra, conforme os termos abaixo.</p>

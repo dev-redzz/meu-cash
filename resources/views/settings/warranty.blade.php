@@ -27,12 +27,7 @@
                         <div class="col-6 col-md-4"><x-input name="days" type="number" min="1" max="3650" label="Prazo (dias)" :value="$s['days']" required /></div>
                         <div class="col-6 col-md-8"><x-input name="city" label="Cidade no termo" :value="$s['city']" maxlength="80" placeholder="Ex.: Codó – MA" /></div>
                     </div>
-                    <div class="form-check mt-1">
-                        <input type="hidden" name="serial" value="0">
-                        <input class="form-check-input" type="checkbox" name="serial" id="serial" value="1" @checked($s['serial'])>
-                        <label class="form-check-label" for="serial">Deixar espaço para escrever IMEI / nº de série <span class="text-muted-2">(não aparece em produtos com tamanho, como roupas e calçados)</span></label>
-                    </div>
-                    <p class="small text-muted-2 mt-2 mb-0">Marca, modelo, cor e tamanho saem sozinhos quando estão no cadastro do produto.</p>
+                    <p class="small text-muted-2 mt-2 mb-0">Cada produto mostra só o que tem no cadastro (marca, modelo, cor, tamanho, código). O termo traz uma linha de observações para escrever à mão o que precisar, como IMEI ou nº de série.</p>
                 </div>
             </section>
 

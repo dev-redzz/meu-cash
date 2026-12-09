@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Models\Setting;
 use App\Services\AuditService;
 use App\Services\WarrantyService;
 use Illuminate\Http\RedirectResponse;
@@ -32,7 +31,6 @@ class WarrantySettingController extends Controller
             'declaration' => ['nullable', 'string', 'max:800'],
         ], [], ['days' => 'prazo']);
         $data['enabled'] = $request->boolean('enabled');
-        $data['serial'] = $request->boolean('serial');
 
         if ($request->boolean('reset')) {
             foreach ([...WarrantyService::LISTS, 'declaration'] as $key) {

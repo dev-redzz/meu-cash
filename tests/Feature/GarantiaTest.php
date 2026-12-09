@@ -36,6 +36,8 @@ class GarantiaTest extends TestCase
             $c = Customer::create(['name' => 'Cliente Exemplo', 'document' => '000.000.000-00', 'whatsapp' => '99990000000']);
             $p = Product::create(['name' => 'Celular X', 'model' => 'X-100', 'color' => 'Preto', 'purchase_price' => 500, 'sale_price' => 900, 'initial_quantity' => 1, 'quantity' => 0, 'status' => 'vendido']);
             $sale = Sale::create(['code' => 'V00001', 'customer_id' => $c->id, 'sale_date' => today(), 'payment_method' => 'pix', 'subtotal' => 900, 'total' => 900, 'status' => 'concluida']);
+            $roupa = Product::create(['name' => 'Camiseta', 'size' => 'M', 'purchase_price' => 10, 'sale_price' => 30, 'initial_quantity' => 1, 'quantity' => 0, 'status' => 'vendido']);
+            SaleItem::create(['sale_id' => $sale->id, 'product_id' => $roupa->id, 'description' => 'Camiseta', 'quantity' => 1, 'unit_price' => 30, 'unit_cost' => 10, 'total' => 30]);
             SaleItem::create(['sale_id' => $sale->id, 'product_id' => $p->id, 'description' => 'Celular X', 'quantity' => 1, 'unit_price' => 900, 'unit_cost' => 500, 'total' => 900]);
 
             return $sale;
@@ -48,16 +50,17 @@ class GarantiaTest extends TestCase
 
         $this->actingAs($this->admin)->get("/sales/{$sale->id}")->assertOk()->assertDontSee('Termo de garantia');
 
-        $this->put('/configuracoes/garantia', ['enabled' => '1', 'days' => 120, 'city' => 'Codó – MA', 'serial' => '1'])->assertRedirect();
-        $this->get('/configuracoes/garantia')->assertOk()->assertSee('IMEI / nº de série');
+        $html = fn () => $this->in(fn () => view('warranty.term', app(\App\Services\WarrantyService::class)->termData(Sale::find($sale->id)))->render());
+        $this->put('/configuracoes/garantia', ['enabled' => '1', 'days' => 120, 'city' => 'Codó – MA'])->assertRedirect();
+        $this->get('/configuracoes/garantia')->assertOk()->assertSee('Textos do termo');
         $this->get("/sales/{$sale->id}")->assertSee('Termo de garantia');
 
-        $html = $this->in(fn () => view('warranty.term', app(\App\Services\WarrantyService::class)->termData(Sale::find($sale->id)))->render());
+        $html = $html();
+        $this->assertStringContainsString('Observações:', $html);
+        $this->assertStringContainsString('Tam. M', $html);
         $this->assertStringContainsString('120 dias', $html);
         $this->assertStringContainsString('X-100', $html);
         $this->assertStringContainsString('Preto', $html);
-        $this->assertStringContainsString('IMEI / Nº de série', $html);
-        $this->assertStringNotContainsString('Tamanho', $html);
         $this->assertStringContainsString('Codó – MA', $html);
         $this->assertStringContainsString('avaliado pela Loja Teste', $html);
 
@@ -69,7 +72,6 @@ class GarantiaTest extends TestCase
         $this->actingAs($this->admin)->put('/configuracoes/garantia', ['enabled' => '1', 'days' => 30, 'covers' => "Costura soltando\n\n  Zíper com defeito ", 'excludes' => '', 'conditions' => '', 'declaration' => ''])->assertRedirect();
         $s = $this->in(fn () => app(\App\Services\WarrantyService::class)->settings());
         $this->assertSame(['Costura soltando', 'Zíper com defeito'], $s['covers']);
-        $this->assertFalse($s['serial']);
         $this->assertStringContainsString('Quedas', $s['excludes'][0]);
 
         $this->put('/configuracoes/garantia', ['enabled' => '1', 'days' => 30, 'covers' => 'X', 'reset' => '1']);

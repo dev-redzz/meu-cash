@@ -30,7 +30,7 @@ class WarrantyService
             'Aprovada a garantia, a {loja} fará o conserto ou a troca por produto igual ou de mesmo valor.',
             'A garantia é válida somente com a apresentação deste termo ou do comprovante de compra.',
             'A garantia vale apenas para os produtos descritos neste documento.',
-            'Em celulares e eletrônicos, a {loja} não se responsabiliza por fotos, arquivos e dados guardados no aparelho. Faça backup antes de entregar para análise.',
+            'Em produtos que guardam dados (celular, computador, relógio inteligente...), a {loja} não se responsabiliza por fotos e arquivos. Faça backup antes de entregar para análise.',
         ],
         'declaration' => 'Declaro que recebi os produtos em perfeito estado, conferi no momento da compra e estou ciente de todas as condições descritas neste Termo de Garantia.',
     ];
@@ -40,7 +40,6 @@ class WarrantyService
         $s = [
             'enabled' => Setting::get('warranty_enabled', '0') === '1',
             'days' => (int) (Setting::get('warranty_days') ?: self::DEFAULTS['days']),
-            'serial' => Setting::get('warranty_serial', '0') === '1',
             'city' => Setting::get('warranty_city') ?: trim(Setting::get('fiscal_city', '').(Setting::get('fiscal_uf') ? ' – '.Setting::get('fiscal_uf') : '')),
             'declaration' => Setting::get('warranty_declaration') ?: self::DEFAULTS['declaration'],
         ];
@@ -54,7 +53,6 @@ class WarrantyService
     public function save(array $data): void
     {
         Setting::put('warranty_enabled', ! empty($data['enabled']) ? '1' : '0');
-        Setting::put('warranty_serial', ! empty($data['serial']) ? '1' : '0');
         Setting::put('warranty_days', (string) (int) $data['days']);
         Setting::put('warranty_city', trim((string) ($data['city'] ?? '')));
         Setting::put('warranty_declaration', trim((string) ($data['declaration'] ?? '')));

@@ -35,9 +35,6 @@
                         <label class="form-check-label" for="apply_to_grade">Aplicar nome, preços, categoria, descrição e dados fiscais aos outros {{ $siblings }} {{ $siblings === 1 ? 'item' : 'itens' }} da grade</label>
                     </div>
                 @endif
-                @if (! \App\Support\ProductFields::all() && auth()->user()->isAdmin())
-                    <p class="small text-muted-2 mb-0">Precisa de IMEI, nº de série ou outro dado? <a href="{{ route('tools.fields') }}">Crie campos para os seus produtos</a>.</p>
-                @endif
             </x-form-section>
 
             @unless ($product->exists)

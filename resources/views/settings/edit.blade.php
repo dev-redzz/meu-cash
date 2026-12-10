@@ -23,9 +23,8 @@
         </div>
         @php $docLogo = \App\Support\DocumentLogo::path(); @endphp
         <div class="panel mt-3" id="logo">
-            <div class="panel-header"><h2 class="panel-title">Logo nos documentos</h2></div>
+            <div class="panel-header"><h2 class="panel-title">Logo no termo e no comprovante</h2></div>
             <div class="panel-body">
-                <p class="small text-muted-2 mt-0">Sai no topo do termo de garantia e do comprovante de venda. Sem logo, os documentos usam a logo do Meu Cash.</p>
                 <div class="doc-logo">
                     <div class="doc-logo-preview" data-logo-preview>
                         @if ($docLogo)
@@ -38,7 +37,6 @@
                         <label class="btn btn-light btn-sm mb-1" for="doc-logo-file"><x-icon name="upload" width="15" height="15" /> {{ $docLogo ? 'Trocar logo' : 'Escolher logo' }}</label>
                         <input type="file" id="doc-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="visually-hidden" data-logo-file>
                         <input type="hidden" name="logo" form="doc-logo-form" data-logo-data>
-                        <div class="small text-muted-2">PNG, JPG ou SVG. Fundo transparente vira branco.</div>
                         @error('logo')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
                         <div class="d-flex flex-wrap gap-2 mt-2">
                             <button type="submit" form="doc-logo-form" class="btn btn-primary btn-sm d-none" data-logo-save>Salvar logo</button>

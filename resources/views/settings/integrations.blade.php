@@ -5,11 +5,6 @@
 @section('content')
 @include('settings._tabs')
 
-<div class="integrations-intro">
-    <h2 class="panel-title mb-1">Integrações</h2>
-    <p class="text-muted-2 mb-0">Os serviços que você conecta ao Meu Cash. Clique em um para configurar ou trocar os dados.</p>
-</div>
-
 <div class="integrations-grid">
     @foreach ($items as $item)
         <a href="{{ $item['url'] }}" @class(['integration-card', 'is-on' => $item['on']])>

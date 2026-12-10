@@ -79,7 +79,7 @@ class IntegracoesLogoCamposTest extends TestCase
 
     public function test_campos_do_produto_imei(): void
     {
-        $this->actingAs($this->admin)->get('/products/create')->assertSee('Crie campos para os seus produtos');
+        $this->actingAs($this->admin)->get('/products/create')->assertDontSee('name="extra[', false);
         $this->put('/ferramentas/campos', ['fields' => [['label' => 'IMEI'], ['label' => 'imei']]])->assertSessionHasErrors('fields');
         $this->put('/ferramentas/campos', ['fields' => [['label' => 'IMEI'], ['label' => ''], ['label' => 'Saúde da bateria']]])->assertSessionHasNoErrors();
 

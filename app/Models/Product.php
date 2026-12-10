@@ -17,7 +17,7 @@ class Product extends Model
         'category_id', 'name', 'brand', 'model', 'barcode', 'purchase_date', 'purchase_price', 'expenses_total',
         'sale_price', 'initial_quantity', 'quantity', 'min_stock', 'status', 'notes', 'photos',
         'ncm', 'cest', 'cfop', 'csosn', 'origin', 'unit', 'in_catalog', 'description', 'featured',
-        'variant_group', 'size', 'color',
+        'variant_group', 'size', 'color', 'extra',
     ];
 
     /** Campos iguais em todos os tamanhos e cores de uma grade. */
@@ -49,6 +49,7 @@ class Product extends Model
             'sale_price' => 'decimal:2',
             'status' => ProductStatus::class,
             'photos' => 'array',
+            'extra' => 'array',
             'in_catalog' => 'boolean',
             'featured' => 'boolean',
             'min_stock' => 'integer',
@@ -220,7 +221,7 @@ class Product extends Model
     {
         return $query
             ->when($filters['repor'] ?? null, fn ($q) => $q->lowStock())
-            ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('model', 'like', "%{$term}%")->orWhere('brand', 'like', "%{$term}%")->orWhere('color', 'like', "%{$term}%")->orWhere('barcode', $term)))
+            ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('model', 'like', "%{$term}%")->orWhere('brand', 'like', "%{$term}%")->orWhere('color', 'like', "%{$term}%")->orWhere('barcode', $term)->orWhere('extra', 'like', '%'.addcslashes($term, '%_\\').'%')))
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['brand'] ?? null, fn ($q, $v) => $q->where('brand', $v))
             ->when($filters['status'] ?? null, fn ($q, $v) => $q->where('status', $v))

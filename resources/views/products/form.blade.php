@@ -19,6 +19,9 @@
                     <div class="col-md-4"><x-input name="brand" label="Marca" :value="$product->brand" maxlength="100" list="brands" placeholder="Ex.: Apple" /></div>
                     <div class="col-md-4"><x-input name="model" label="Modelo" :value="$product->model" maxlength="100" placeholder="Ex.: A2633" /></div>
                     <div class="col-md-4" data-no-grade><x-input name="barcode" label="Código de barras" :value="$product->barcode" maxlength="50" placeholder="Bipe ou digite" :help="\App\Models\Setting::get('barcode_auto') === '1' && ! $product->barcode ? 'Deixe em branco para gerar o código da loja.' : null" /></div>
+                    @foreach (\App\Support\ProductFields::all() as $key => $label)
+                        <div class="col-md-4"><x-input name="extra[{{ $key }}]" id="extra-{{ $key }}" :label="$label" :value="old('extra.'.$key, $product->extra[$key] ?? '')" maxlength="80" /></div>
+                    @endforeach
                     @if ($product->exists)
                         <div class="col-6 col-md-4"><x-input name="size" label="Tamanho" :value="$product->size" maxlength="20" list="size-suggestions" placeholder="Ex.: M" /></div>
                         <div class="col-6 col-md-4"><x-input name="color" label="Cor" :value="$product->color" maxlength="30" list="color-suggestions" placeholder="Ex.: Azul" /></div>
@@ -31,6 +34,9 @@
                         <input class="form-check-input" type="checkbox" role="switch" name="apply_to_grade" id="apply_to_grade" value="1" @checked(old('apply_to_grade', '1') == '1')>
                         <label class="form-check-label" for="apply_to_grade">Aplicar nome, preços, categoria, descrição e dados fiscais aos outros {{ $siblings }} {{ $siblings === 1 ? 'item' : 'itens' }} da grade</label>
                     </div>
+                @endif
+                @if (! \App\Support\ProductFields::all() && auth()->user()->isAdmin())
+                    <p class="small text-muted-2 mb-0">Precisa de IMEI, nº de série ou outro dado? <a href="{{ route('tools.fields') }}">Crie campos para os seus produtos</a>.</p>
                 @endif
             </x-form-section>
 

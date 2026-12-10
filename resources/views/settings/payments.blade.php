@@ -4,6 +4,7 @@
 
 @section('content')
 @include('settings._tabs')
+<a href="{{ route('settings.integrations') }}" class="back-link d-inline-flex mb-3"><x-icon name="chevron-left" width="16" height="16" /> Integrações</a>
 <div class="row g-3">
     <div class="col-lg-6">
         <section class="panel">

@@ -146,8 +146,14 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/products/{product}/expenses/{expense}', [ProductExpenseController::class, 'destroy'])->name('products.expenses.destroy');
         Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])->name('sales.cancel');
         Route::post('/notas/{invoice}/cancelar', [\App\Http\Controllers\InvoiceController::class, 'cancel'])->middleware('throttle:10,1')->name('invoices.cancel');
+        Route::get('/ferramentas/campos', [\App\Http\Controllers\Tools\ProductFieldController::class, 'edit'])->name('tools.fields');
+        Route::put('/ferramentas/campos', [\App\Http\Controllers\Tools\ProductFieldController::class, 'update'])->name('tools.fields.update');
         Route::get('/ferramentas/garantia', [\App\Http\Controllers\Tools\WarrantySettingController::class, 'edit'])->name('tools.warranty');
         Route::put('/ferramentas/garantia', [\App\Http\Controllers\Tools\WarrantySettingController::class, 'update'])->name('tools.warranty.update');
+        Route::post('/configuracoes/logo', [\App\Http\Controllers\Settings\DocumentLogoController::class, 'store'])->middleware('throttle:10,1')->name('settings.logo.store');
+        Route::delete('/configuracoes/logo', [\App\Http\Controllers\Settings\DocumentLogoController::class, 'destroy'])->name('settings.logo.destroy');
+        Route::get('/configuracoes/logo', [\App\Http\Controllers\Settings\DocumentLogoController::class, 'show'])->name('settings.logo.show');
+        Route::get('/configuracoes/integracoes', [\App\Http\Controllers\Settings\IntegrationController::class, 'index'])->name('settings.integrations');
         Route::get('/configuracoes/catalogo', [\App\Http\Controllers\Settings\CatalogSettingController::class, 'edit'])->name('settings.catalog');
         Route::put('/configuracoes/catalogo', [\App\Http\Controllers\Settings\CatalogSettingController::class, 'update'])->name('settings.catalog.update');
         Route::get('/configuracoes/nota-fiscal', [\App\Http\Controllers\Settings\FiscalSettingController::class, 'edit'])->name('settings.fiscal');

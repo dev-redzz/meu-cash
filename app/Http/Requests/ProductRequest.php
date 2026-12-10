@@ -24,6 +24,19 @@ class ProductRequest extends MoneyRequest
         $digits['in_catalog'] = $this->has('in_catalog') ? $this->boolean('in_catalog') : true;
         $digits['featured'] = $this->boolean('featured');
 
+        // Campos extras da loja (IMEI, nº de série...): só os que existem e estão preenchidos.
+        // Valores de campos que a loja apagou ficam guardados, caso o campo volte.
+        $fields = array_keys(\App\Support\ProductFields::all());
+        $current = $this->route('product')?->extra ?? [];
+        $extra = array_diff_key(is_array($current) ? $current : [], array_flip($fields));
+        foreach ($fields as $key) {
+            $value = trim((string) data_get($this->input('extra'), $key, ''));
+            if ($value !== '') {
+                $extra[$key] = $value;
+            }
+        }
+        $digits['extra'] = $extra ?: null;
+
         // Grade de tamanho e cor (só no cadastro): cada linha vira um produto. A quantidade total é a soma.
         if (! $this->route('product') && $this->boolean('has_grade')) {
             $grade = collect($this->input('grade', []))
@@ -60,6 +73,8 @@ class ProductRequest extends MoneyRequest
             'category_id' => ['nullable', Rule::exists('categories', 'id')->where('company_id', tenant_id())],
             'brand' => ['nullable', 'string', 'max:100'],
             'model' => ['nullable', 'string', 'max:100'],
+            'extra' => ['nullable', 'array'],
+            'extra.*' => ['nullable', 'string', 'max:80'],
             'barcode' => ['nullable', 'string', 'max:50', Rule::unique('products', 'barcode')->where('company_id', tenant_id())->ignore($this->route('product'))],
             'purchase_date' => ['nullable', 'date'],
             'purchase_price' => ['required', 'numeric', 'min:0', 'max:9999999'],

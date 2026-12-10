@@ -7,6 +7,7 @@
         ['Importar planilha', 'products.import.create', 'products.import.*', 'upload'],
     ];
     if (auth()->user()->isAdmin()) {
+        $toolTabs[] = ['Campos do produto', 'tools.fields', 'tools.fields*', 'pencil'];
         $toolTabs[] = ['Termo de garantia', 'tools.warranty', 'tools.warranty*', 'lock'];
     }
 @endphp

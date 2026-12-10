@@ -41,6 +41,8 @@
         .head-in { position: absolute; left: 36px; right: 40px; top: 14px; }
         .store-name { font-size: 14px; font-weight: bold; line-height: 1.1; color: #fff; }
         .store-doc { font-size: 8.5px; color: #b9c8ef; margin-top: 3px; }
+        .store-logo { background: #fff; border-radius: 12px; padding: 6px 8px; width: 156px; height: 88px; text-align: center; line-height: 76px; }
+        .store-logo img { vertical-align: middle; }
         .title-cell { border-left: 2px solid rgba(255,255,255,.55); padding-left: 20px; }
         .t1 { font-size: 15px; letter-spacing: 1px; color: #fff; }
         .t2 { font-size: 30px; font-weight: bold; font-style: italic; line-height: 1; color: #fff; letter-spacing: .5px; }
@@ -111,7 +113,11 @@
     <img class="wave" src="{{ $wave }}" alt="">
     <div class="head-in">
         <table><tr>
-            <td style="width: 150px; vertical-align: middle;">@if ($brandLogo)<img src="{{ $brandLogo }}" alt="Meu Cash" style="height: 82px; width: 117px;">@endif</td>
+            @if ($storeLogo)
+                <td style="width: 172px; vertical-align: middle;"><div class="store-logo"><img src="{{ $storeLogo['src'] }}" alt="{{ $company->name }}" style="width: {{ $storeLogo['w'] }}px; height: {{ $storeLogo['h'] }}px;"></div></td>
+            @else
+                <td style="width: 150px; vertical-align: middle;">@if ($brandLogo)<img src="{{ $brandLogo }}" alt="Meu Cash" style="height: 82px; width: 117px;">@endif</td>
+            @endif
             <td class="title-cell" style="vertical-align: middle;">
                 <div class="t1">TERMO DE</div>
                 <div class="t2">GARANTIA</div>
@@ -157,7 +163,13 @@
         @foreach ($sale->items as $item)
             @php
                 $p = $item->product;
-                $details = array_filter([$p?->brand, $p?->model, $p?->color ? 'Cor '.$p->color : null, $p?->size ? 'Tam. '.$p->size : null, $p?->barcode ? 'Cód. '.$p->barcode : null]);
+                $details = array_filter([$p?->brand, $p?->model, $p?->color ? 'Cor '.$p->color : null, $p?->size ? 'Tam. '.$p->size : null]);
+                foreach (\App\Support\ProductFields::values($p?->extra) as $label => $value) {
+                    $details[] = $label.': '.$value;
+                }
+                if ($p?->barcode) {
+                    $details[] = 'Cód. '.$p->barcode;
+                }
                 $qty = (float) $item->quantity != 1 ? ' ('.rtrim(rtrim(number_format((float) $item->quantity, 3, ',', ''), '0'), ',').' un.)' : '';
             @endphp
             <tr><td class="b">{{ $item->description }}{{ $qty }}</td><td>{{ implode(' · ', $details) ?: '—' }}</td><td>{{ money($item->total) }}</td></tr>

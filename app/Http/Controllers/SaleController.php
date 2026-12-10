@@ -58,6 +58,8 @@ class SaleController extends Controller
             'stock' => $p->quantity,
             'cost' => $p->unitCost(),
             'barcode' => $p->barcode,
+            // IMEI e outros campos da loja também servem para bipar.
+            'codes' => array_values(array_filter(array_map(fn ($v) => preg_replace('/\s+/', '', (string) $v), $p->extra ?? []))),
         ]);
 
         return view('sales.create', [

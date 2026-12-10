@@ -77,6 +77,7 @@ class ReceiptController extends Controller
             'company' => tenant()->company(),
             'terms' => $terms,
             'portalUrl' => route('portal.login'),
+            'logo' => \App\Support\DocumentLogo::forPdf(120, 54),
         ])->setPaper('a4');
     }
 }

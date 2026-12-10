@@ -19,6 +19,9 @@
                     <div class="col-md-4"><x-input name="brand" label="Marca" :value="$product->brand" maxlength="100" list="brands" placeholder="Ex.: Apple" /></div>
                     <div class="col-md-4"><x-input name="model" label="Modelo" :value="$product->model" maxlength="100" placeholder="Ex.: A2633" /></div>
                     <div class="col-md-4" data-no-grade><x-input name="barcode" label="Código de barras" :value="$product->barcode" maxlength="50" placeholder="Bipe ou digite" :help="\App\Models\Setting::get('barcode_auto') === '1' && ! $product->barcode ? 'Deixe em branco para gerar o código da loja.' : null" /></div>
+                    @foreach (\App\Support\ProductFields::all() as $key => $label)
+                        <div class="col-md-4"><x-input name="extra[{{ $key }}]" id="extra-{{ $key }}" :label="$label" :value="old('extra.'.$key, $product->extra[$key] ?? '')" maxlength="80" /></div>
+                    @endforeach
                     @if ($product->exists)
                         <div class="col-6 col-md-4"><x-input name="size" label="Tamanho" :value="$product->size" maxlength="20" list="size-suggestions" placeholder="Ex.: M" /></div>
                         <div class="col-6 col-md-4"><x-input name="color" label="Cor" :value="$product->color" maxlength="30" list="color-suggestions" placeholder="Ex.: Azul" /></div>

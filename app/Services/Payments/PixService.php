@@ -16,7 +16,7 @@ use RuntimeException;
 
 /**
  * Pix das parcelas pela área do cliente.
- * O dinheiro cai na conta Mercado Pago da LOJA (token salvo em Configurações > Recebimentos).
+ * O dinheiro cai na conta Mercado Pago da LOJA (token salvo em Configurações > Integrações > Mercado Pago).
  */
 class PixService
 {

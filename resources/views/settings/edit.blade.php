@@ -21,6 +21,33 @@
                 <x-input name="target_markup" type="number" min="0" max="1000" label="Lucro desejado sobre o custo (%)" :value="$settings['target_markup']" help="Usado para sugerir o preço de venda no cadastro de produtos. Ex.: 40% sobre um custo de R$ 100 sugere R$ 140." />
             </div>
         </div>
+        @php $docLogo = \App\Support\DocumentLogo::path(); @endphp
+        <div class="panel mt-3" id="logo">
+            <div class="panel-header"><h2 class="panel-title">Logo no termo e no comprovante</h2></div>
+            <div class="panel-body">
+                <div class="doc-logo">
+                    <div class="doc-logo-preview" data-logo-preview>
+                        @if ($docLogo)
+                            <img src="{{ route('settings.logo.show') }}?v={{ crc32($docLogo) }}" alt="Logo atual da loja">
+                        @else
+                            <img src="{{ asset('img/logo-icon.png') }}" alt="Logo do Meu Cash (padrão)" class="is-default">
+                        @endif
+                    </div>
+                    <div class="min-w-0">
+                        <label class="btn btn-light btn-sm mb-1" for="doc-logo-file"><x-icon name="upload" width="15" height="15" /> {{ $docLogo ? 'Trocar logo' : 'Escolher logo' }}</label>
+                        <input type="file" id="doc-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="visually-hidden" data-logo-file>
+                        <input type="hidden" name="logo" form="doc-logo-form" data-logo-data>
+                        @error('logo')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <button type="submit" form="doc-logo-form" class="btn btn-primary btn-sm d-none" data-logo-save>Salvar logo</button>
+                            @if ($docLogo)
+                                <button type="submit" form="doc-logo-remove" class="btn btn-link btn-sm text-danger p-0" data-confirm="Remover a logo da loja? Os documentos voltam a usar a logo do Meu Cash.">Usar a logo do Meu Cash</button>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
         <div class="panel mt-3">
             <div class="panel-header"><h2 class="panel-title">Resumos por e-mail</h2></div>
             <div class="panel-body">
@@ -57,4 +84,44 @@
     </div>
 </form>
 <form method="POST" action="{{ route('settings.summary.preview') }}" id="summary-preview-form" data-no-lock>@csrf</form>
+<form method="POST" action="{{ route('settings.logo.store') }}" id="doc-logo-form">@csrf</form>
+<form method="POST" action="{{ route('settings.logo.destroy') }}" id="doc-logo-remove">@csrf @method('DELETE')</form>
+
+@push('scripts')
+<script>
+// Converte a logo para JPG no navegador (o gerador de PDF do servidor só aceita JPG).
+(() => {
+    const file = document.querySelector('[data-logo-file]');
+    if (!file) return;
+    const data = document.querySelector('[data-logo-data]');
+    const preview = document.querySelector('[data-logo-preview]');
+    const save = document.querySelector('[data-logo-save]');
+    file.addEventListener('change', () => {
+        const f = file.files[0];
+        if (!f) return;
+        const url = URL.createObjectURL(f);
+        const img = new Image();
+        img.onload = () => {
+            const max = 600;
+            let w = img.naturalWidth || 600, h = img.naturalHeight || 600;
+            const scale = Math.min(1, max / Math.max(w, h));
+            w = Math.max(40, Math.round(w * scale)); h = Math.max(40, Math.round(h * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            data.value = canvas.toDataURL('image/jpeg', 0.9);
+            preview.innerHTML = '';
+            const shown = new Image(); shown.src = data.value; shown.alt = 'Nova logo';
+            preview.appendChild(shown);
+            save.classList.remove('d-none');
+            URL.revokeObjectURL(url);
+        };
+        img.onerror = () => { alert('Não consegui abrir essa imagem. Tente um PNG ou JPG.'); URL.revokeObjectURL(url); };
+        img.src = url;
+    });
+})();
+</script>
+@endpush
 @endsection

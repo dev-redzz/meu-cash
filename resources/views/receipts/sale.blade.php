@@ -81,6 +81,9 @@
 
 <table class="head">
     <tr>
+        @if (! empty($logo))
+            <td style="width: {{ $logo['w'] + 14 }}px; padding-right: 12px; vertical-align: middle;"><img src="{{ $logo['src'] }}" alt="" style="width: {{ $logo['w'] }}px; height: {{ $logo['h'] }}px;"></td>
+        @endif
         <td>
             <div class="brand">{{ $company->name }}</div>
             <div class="muted">
@@ -89,7 +92,7 @@
                 @if ($company->phone) Tel./WhatsApp {{ phone_br($company->phone) }} @endif
             </div>
         </td>
-        <td style="text-align: right; width: 62%;">
+        <td style="text-align: right; width: {{ ! empty($logo) ? '38%' : '62%' }};">
             <div class="doc-title">{{ $title }}</div>
             <div class="doc-no">Nº {{ $sale->code }}</div>
             <div class="muted">Data da venda: {{ $sale->sale_date->format('d/m/Y') }}</div>
@@ -137,6 +140,7 @@
                 <tr>
                     <td>
                         <span class="strong">{{ $item->description }}</span>
+                        @foreach (\App\Support\ProductFields::values($item->product?->extra) as $label => $value)<br><span class="muted">{{ $label }}: {{ $value }}</span>@endforeach
                         @if ($item->product?->barcode)<br><span class="muted">Código {{ $item->product->barcode }}</span>@endif
                     </td>
                     <td class="num">{{ $item->quantity }}</td>

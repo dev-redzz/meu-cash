@@ -93,6 +93,9 @@
             @endif
             <div><dt>Marca</dt><dd>{{ $product->brand ?: '—' }}</dd></div>
             <div><dt>Modelo</dt><dd>{{ $product->model ?: '—' }}</dd></div>
+            @foreach (\App\Support\ProductFields::values($product->extra) as $label => $value)
+                <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
+            @endforeach
             <div><dt>Código de barras</dt><dd>
                 @if ($product->barcode)
                     {{ $product->barcode }}

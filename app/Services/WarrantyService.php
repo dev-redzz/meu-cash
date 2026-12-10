@@ -73,7 +73,7 @@ class WarrantyService
         }
         $s['declaration'] = $replace($s['declaration']);
 
-        return ['sale' => $sale, 'company' => $company, 's' => $s, 'brandLogo' => $this->dataUri(public_path('img/pdf/logo-full-navy.jpg')), 'brandIcon' => $this->dataUri(public_path('img/pdf/logo-icon-navy.jpg'))];
+        return ['sale' => $sale, 'company' => $company, 's' => $s, 'storeLogo' => \App\Support\DocumentLogo::forPdf(140, 76), 'brandLogo' => $this->dataUri(public_path('img/pdf/logo-full-navy.jpg')), 'brandIcon' => $this->dataUri(public_path('img/pdf/logo-icon-navy.jpg'))];
     }
 
     public function pdf(Sale $sale)

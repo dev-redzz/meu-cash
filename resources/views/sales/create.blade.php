@@ -240,7 +240,7 @@ function saleForm() {
         scan(code) {
             code = String(code || '').trim();
             if (!code) return;
-            const p = this.products.find(x => x.barcode && x.barcode === code);
+            const p = this.products.find(x => x.barcode && x.barcode === code) || this.products.find(x => (x.codes || []).includes(code.replace(/\s+/g, '')));
             this.scanCode = '';
             if (!p) { this.scanError = true; this.scanMessage = `Nenhum produto disponível com o código ${code}.`; return; }
             let item = this.items.find(i => String(i.product_id) === String(p.id));

@@ -17,6 +17,10 @@ Cada empresa só enxerga os próprios dados.
 - **Catálogo online:** página pública da loja com os produtos em estoque e pedido pelo WhatsApp.
 - **Nota fiscal (NFC-e):** emissão pela Nuvem Fiscal, automática ou pelo botão na venda, com DANFE, XML e cancelamento.
 - **Pix na área do cliente:** a loja conecta o Mercado Pago dela e o cliente paga a parcela pelo Pix, com baixa automática.
+- **Integrações:** Configurações > Integrações reúne Mercado Pago, nota fiscal, loja online e WhatsApp em cartões, com o que está ligado e o que falta.
+- **Termo de garantia:** PDF de cada venda, com textos editáveis em Ferramentas > Termo de garantia.
+- **Logo nos documentos:** em Configurações > Empresa, a loja envia a logo dela para o termo e o comprovante (o navegador converte para JPG, porque o servidor não tem a extensão GD).
+- **Campos do produto:** em Ferramentas > Campos do produto, cada loja cria campos próprios (IMEI, nº de série...). Saem no cadastro, na busca, no caixa (dá para bipar o IMEI) e no termo.
 - **Assinatura das lojas:** teste grátis, plano mensal ou anual pelo Mercado Pago e modo só consulta quando vence (desligada durante o beta).
 - **Versão beta:** selo Beta e botão **Enviar sugestão** dentro do sistema; as mensagens chegam por e-mail e ficam em Plataforma > Sugestões.
 
@@ -97,7 +101,7 @@ As medidas foram conferidas gerando o PDF de cada modelo e lendo os códigos com
 
 ## Catálogo online (loja)
 
-**Configurações > Catálogo online**: ligue, escolha o endereço (ex.: `SEU-DOMINIO/loja/boutique-da-ana`) e o WhatsApp que recebe os pedidos.
+**Configurações > Integrações > Loja online**: ligue, escolha o endereço (ex.: `SEU-DOMINIO/loja/boutique-da-ana`) e o WhatsApp que recebe os pedidos.
 
 - **Cara da loja:** logo, foto de capa, cor da marca, frase de boas-vindas, até 4 destaques (ex.: "Troca em até 7 dias"), Instagram, endereço, horário e formas de pagamento aceitas.
 - **Produtos:** aparecem só os que têm estoque, preço e estão marcados com **Mostrar no catálogo online**. Esgotou, sai sozinho. O campo **Descrição para a loja online** (no cadastro do produto) aparece na página do produto: tecido, medidas, o que acompanha.
@@ -128,7 +132,7 @@ O Meu Cash emite a **NFC-e** (cupom fiscal eletrônico do consumidor, modelo 65)
    ```
    Com `true` tudo vai para o ambiente de testes da Nuvem Fiscal. Cada loja é cadastrada como uma empresa dentro da sua conta; a Nuvem Fiscal cobra de você conforme o plano dela.
 
-**Cada loja, em Configurações > Nota fiscal:**
+**Cada loja, em Configurações > Integrações > Nota fiscal:**
 
 1. Dados da empresa (CNPJ, Inscrição Estadual, razão social, regime) e endereço. O código do município é buscado pelo CEP.
 2. **CSC** (ID e código), gerado no portal da SEFAZ do estado. Homologação e produção têm CSC diferentes.
@@ -144,7 +148,7 @@ Formas de pagamento na nota: dinheiro 01, crédito 03, débito 04, Pix 17, trans
 
 ## Pix na área do cliente (dinheiro vai para a loja)
 
-1. A loja entra em **Configurações > Recebimentos** e cola o **Access Token** do Mercado Pago dela (a própria tela explica onde pegar).
+1. A loja entra em **Configurações > Integrações > Mercado Pago** e cola o **Access Token** do Mercado Pago dela (a própria tela explica onde pegar).
 2. O sistema testa o token na hora e guarda criptografado.
 3. Na área do cliente aparece **Pagar com Pix** em cada parcela em aberto. O cliente lê o QR Code ou copia o código.
 4. Quando o Mercado Pago confirma, a parcela é baixada sozinha (com lançamento no caixa e notificação). A tela do cliente também se atualiza sozinha.

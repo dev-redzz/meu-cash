@@ -87,24 +87,21 @@
 </section>
 
 @if ($clients)
-{{-- Faixa com as lojas passando para o lado. A lista se repete para o carretel não ter buraco. --}}
+{{-- Faixa com as lojas passando para o lado, cada uma uma vez só. --}}
 <section class="site-clients" aria-labelledby="clientes-titulo">
     <h2 id="clientes-titulo" class="clients-title">Lojas que já vendem com o Meu Cash</h2>
     <div class="clients-marquee">
-        @php $reel = array_merge(...array_fill(0, max(4, (int) ceil(8 / count($clients))), $clients)); @endphp
-        @foreach ([false, true] as $copy)
-            <ul class="clients-track" @if ($copy) aria-hidden="true" @endif>
-                @foreach ($reel as $i => [$name, $file])
-                    <li @if ($i >= count($clients) && ! $copy) aria-hidden="true" @endif>
-                        <picture>
-                            <source srcset="{{ asset('img/clientes/'.$file.'.webp') }}" type="image/webp">
-                            <img src="{{ asset('img/clientes/'.$file.'.jpg') }}" alt="" width="56" height="56" loading="lazy" decoding="async">
-                        </picture>
-                        <span>{{ $name }}</span>
-                    </li>
-                @endforeach
-            </ul>
-        @endforeach
+        <ul class="clients-track">
+            @foreach ($clients as [$name, $file])
+                <li>
+                    <picture>
+                        <source srcset="{{ asset('img/clientes/'.$file.'.webp') }}" type="image/webp">
+                        <img src="{{ asset('img/clientes/'.$file.'.jpg') }}" alt="" width="56" height="56" loading="lazy" decoding="async">
+                    </picture>
+                    <span>{{ $name }}</span>
+                </li>
+            @endforeach
+        </ul>
     </div>
 </section>
 @endif

@@ -11,7 +11,7 @@
     <meta property="og:description" content="@yield('description', 'Sistema de vendas, estoque, parcelas e financeiro para lojas.')">
     <meta property="og:image" content="{{ asset('img/logo-full.png') }}">
     @include('partials.head-assets')
-    <link href="{{ asset('css/site.css') }}?v=8" rel="stylesheet">
+    <link href="{{ asset('css/site.css') }}?v=9" rel="stylesheet">
 </head>
 <body class="site-body">
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>

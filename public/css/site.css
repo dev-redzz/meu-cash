@@ -245,3 +245,16 @@
 .site-logo .beta-pill { display: inline-flex; padding: .1rem .5rem; border-radius: 999px; background: var(--mc-brand-soft); color: var(--mc-brand); font-size: .66rem; font-weight: 800; letter-spacing: .04em; }
 [data-bs-theme="dark"] .site-logo .beta-pill { color: #8db0ff; }
 [data-bs-theme="dark"] .legal-toc a.active { color: #8fb3ff; border-left-color: #8fb3ff; }
+
+/* Lojas que usam o Meu Cash */
+.site-clients { background: #05070d; padding: 44px 0 48px; position: relative; overflow: hidden; }
+.site-clients::before { content: ""; position: absolute; inset: 0; background: radial-gradient(40% 80% at 50% 0%, rgba(21, 94, 239, .22), transparent 70%); pointer-events: none; }
+.site-clients .site-container { position: relative; }
+.clients-title { text-align: center; color: #c7d2e6; font-size: 1rem; font-weight: 600; letter-spacing: 0; margin: 0 0 26px; }
+.clients-row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 40px; }
+.clients-row li { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.clients-row img { width: 132px; height: 132px; border-radius: 28px; display: block; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 12px 32px rgba(0, 0, 0, .5); transition: transform .2s ease, box-shadow .2s ease; }
+.clients-row li:hover img { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(141, 176, 255, .35), 0 16px 36px rgba(0, 0, 0, .55); }
+.clients-row span { color: #e7ecf5; font-weight: 600; font-size: .92rem; }
+@media (max-width: 575.98px) { .clients-row { gap: 22px 26px; } .clients-row img { width: 112px; height: 112px; border-radius: 24px; } }
+@media (prefers-reduced-motion: reduce) { .clients-row img { transition: none; } }

@@ -13,6 +13,11 @@
         ['team', 'blue', 'Equipe com permissões', 'Funcionários vendem e cadastram; só o administrador vê o financeiro e exclui registros.'],
         ['store', 'violet', 'Catálogo online', 'Um link com suas peças, fotos e preços. A cliente escolhe e o pedido chega no seu WhatsApp.'],
     ];
+    // Lojas que usam o Meu Cash (com autorização de cada uma). Logo em public/img/clientes/{arquivo}.webp e .jpg.
+    $clients = [
+        ['Upstore', 'upstore'],
+        ['Palhano Imports', 'palhano-imports'],
+    ];
     $faq = [
         ['O que quer dizer versão beta?', 'Que o sistema já está pronto para o dia a dia da loja e segue recebendo melhorias toda semana. Durante o beta o uso é grátis, e dentro do sistema tem o botão Enviar sugestão para você contar o que falta.'],
         ['Preciso instalar alguma coisa?', 'Não. O Meu Cash funciona no navegador do celular, do tablet ou do computador. É só entrar com seu e-mail ou com a conta Google.'],
@@ -81,14 +86,24 @@
     </div>
 </section>
 
-<section class="site-strip">
-    <div class="site-container strip-grid">
-        <div><strong>1 lugar</strong><span>para vendas, estoque e caixa</span></div>
-        <div><strong>Segundos</strong><span>para registrar uma venda parcelada</span></div>
-        <div><strong>24 horas</strong><span>de acesso, de qualquer aparelho</span></div>
-        <div><strong>100%</strong><span>dos dados separados por empresa</span></div>
+@if ($clients)
+{{-- Faixa com as lojas passando para o lado, cada uma uma vez só. --}}
+<section class="site-clients" aria-labelledby="clientes-titulo">
+    <h2 id="clientes-titulo" class="clients-title">Lojas que usam o <span>Meu Cash</span></h2>
+    <div class="clients-marquee">
+        <ul class="clients-track">
+            @foreach ($clients as [$name, $file])
+                <li>
+                    <picture>
+                        <source srcset="{{ asset('img/clientes/'.$file.'.webp') }}" type="image/webp">
+                        <img src="{{ asset('img/clientes/'.$file.'.jpg') }}" alt="{{ $name }}" title="{{ $name }}" width="72" height="72" loading="lazy" decoding="async">
+                    </picture>
+                </li>
+            @endforeach
+        </ul>
     </div>
 </section>
+@endif
 
 <section class="site-section" id="recursos">
     <div class="site-container">

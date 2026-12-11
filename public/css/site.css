@@ -245,3 +245,18 @@
 .site-logo .beta-pill { display: inline-flex; padding: .1rem .5rem; border-radius: 999px; background: var(--mc-brand-soft); color: var(--mc-brand); font-size: .66rem; font-weight: 800; letter-spacing: .04em; }
 [data-bs-theme="dark"] .site-logo .beta-pill { color: #8db0ff; }
 [data-bs-theme="dark"] .legal-toc a.active { color: #8fb3ff; border-left-color: #8fb3ff; }
+
+/* Lojas que usam o Meu Cash: cartões com a logo passando para o lado, cada loja uma vez por volta */
+.site-clients { background: var(--mc-bg, #f5f7fa); border-top: 1px solid var(--mc-line); border-bottom: 1px solid var(--mc-line); padding: 18px 0 22px; overflow: hidden; }
+.clients-title { text-align: center; color: var(--mc-muted); font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; margin: 0 0 14px; }
+.clients-title span { color: var(--mc-brand); }
+.clients-marquee { display: flex; width: max-content; animation: clients-scroll 22s linear infinite; }
+.site-clients { -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+.site-clients:hover .clients-marquee { animation-play-state: paused; }
+.clients-track { list-style: none; margin: 0; padding: 0; display: flex; gap: 14px; flex: none; }
+.clients-track li { width: 150px; height: 64px; flex: none; border-radius: 10px; background: #000; border: 1px solid #1f2633; display: grid; place-items: center; overflow: hidden; box-shadow: 0 1px 2px rgba(16, 24, 40, .06); }
+.clients-track img { width: 72px; height: 72px; display: block; object-fit: contain; transform: scale(1.12); }
+@keyframes clients-scroll { from { transform: translateX(100vw); } to { transform: translateX(-100%); } }
+[data-bs-theme="dark"] .site-clients { background: var(--mc-surface); }
+@media (max-width: 575.98px) { .clients-track li { width: 124px; height: 56px; } .clients-track img { width: 62px; height: 62px; } .clients-marquee { animation-duration: 14s; } }
+@media (prefers-reduced-motion: reduce) { .clients-marquee { animation: none; width: auto; justify-content: center; } }

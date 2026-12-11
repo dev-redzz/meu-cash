@@ -89,16 +89,15 @@
 @if ($clients)
 {{-- Faixa com as lojas passando para o lado, cada uma uma vez só. --}}
 <section class="site-clients" aria-labelledby="clientes-titulo">
-    <h2 id="clientes-titulo" class="clients-title">Lojas que já vendem com o Meu Cash</h2>
+    <h2 id="clientes-titulo" class="clients-title">Lojas que usam o <span>Meu Cash</span></h2>
     <div class="clients-marquee">
         <ul class="clients-track">
             @foreach ($clients as [$name, $file])
                 <li>
                     <picture>
                         <source srcset="{{ asset('img/clientes/'.$file.'.webp') }}" type="image/webp">
-                        <img src="{{ asset('img/clientes/'.$file.'.jpg') }}" alt="" width="56" height="56" loading="lazy" decoding="async">
+                        <img src="{{ asset('img/clientes/'.$file.'.jpg') }}" alt="{{ $name }}" title="{{ $name }}" width="72" height="72" loading="lazy" decoding="async">
                     </picture>
-                    <span>{{ $name }}</span>
                 </li>
             @endforeach
         </ul>

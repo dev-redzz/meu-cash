@@ -246,15 +246,17 @@
 [data-bs-theme="dark"] .site-logo .beta-pill { color: #8db0ff; }
 [data-bs-theme="dark"] .legal-toc a.active { color: #8fb3ff; border-left-color: #8fb3ff; }
 
-/* Lojas que usam o Meu Cash */
-.site-clients { background: #05070d; padding: 44px 0 48px; position: relative; overflow: hidden; }
-.site-clients::before { content: ""; position: absolute; inset: 0; background: radial-gradient(40% 80% at 50% 0%, rgba(21, 94, 239, .22), transparent 70%); pointer-events: none; }
-.site-clients .site-container { position: relative; }
-.clients-title { text-align: center; color: #c7d2e6; font-size: 1rem; font-weight: 600; letter-spacing: 0; margin: 0 0 26px; }
-.clients-row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 28px 40px; }
-.clients-row li { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.clients-row img { width: 132px; height: 132px; border-radius: 28px; display: block; background: #000; box-shadow: 0 0 0 1px rgba(255, 255, 255, .08), 0 12px 32px rgba(0, 0, 0, .5); transition: transform .2s ease, box-shadow .2s ease; }
-.clients-row li:hover img { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(141, 176, 255, .35), 0 16px 36px rgba(0, 0, 0, .55); }
-.clients-row span { color: #e7ecf5; font-weight: 600; font-size: .92rem; }
-@media (max-width: 575.98px) { .clients-row { gap: 22px 26px; } .clients-row img { width: 112px; height: 112px; border-radius: 24px; } }
-@media (prefers-reduced-motion: reduce) { .clients-row img { transition: none; } }
+/* Lojas que usam o Meu Cash: faixa branca com as lojas passando */
+.site-clients { background: #fff; border-top: 1px solid var(--mc-line); border-bottom: 1px solid var(--mc-line); padding: 22px 0 24px; overflow: hidden; }
+.clients-title { text-align: center; color: var(--mc-muted); font-size: .86rem; font-weight: 600; letter-spacing: 0; margin: 0 0 16px; }
+.clients-marquee { display: flex; width: max-content; animation: clients-scroll 40s linear infinite; }
+.site-clients:hover .clients-marquee { animation-play-state: paused; }
+.clients-track { list-style: none; margin: 0; padding: 0; display: flex; flex: none; }
+.clients-track li { display: flex; align-items: center; gap: 12px; padding: 0 30px; flex: none; }
+.clients-track img { width: 56px; height: 56px; border-radius: 14px; display: block; background: #000; }
+.clients-track span { font-weight: 700; font-size: 1.08rem; color: var(--mc-ink); white-space: nowrap; letter-spacing: -.01em; }
+.site-clients { -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+@keyframes clients-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+[data-bs-theme="dark"] .site-clients { background: var(--mc-surface); }
+@media (max-width: 575.98px) { .clients-track li { padding: 0 20px; } .clients-track img { width: 46px; height: 46px; border-radius: 12px; } .clients-track span { font-size: .98rem; } .clients-marquee { animation-duration: 28s; } }
+@media (prefers-reduced-motion: reduce) { .clients-marquee { animation: none; width: auto; justify-content: center; flex-wrap: wrap; } .clients-track[aria-hidden="true"], .clients-track li[aria-hidden="true"] { display: none; } }

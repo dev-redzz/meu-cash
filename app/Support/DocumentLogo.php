@@ -40,7 +40,31 @@ class DocumentLogo
         [$w, $h] = @getimagesizefromstring($bytes) ?: [$maxW, $maxH];
         $scale = min($maxW / max($w, 1), $maxH / max($h, 1));
 
-        return ['src' => 'data:image/jpeg;base64,'.base64_encode($bytes), 'w' => (int) round($w * $scale), 'h' => (int) round($h * $scale)];
+        $bg = self::background();
+
+        return ['src' => 'data:image/jpeg;base64,'.base64_encode($bytes), 'w' => (int) round($w * $scale), 'h' => (int) round($h * $scale), 'bg' => $bg, 'dark' => self::isDark($bg)];
+    }
+
+    /** Cor do fundo da logo: o cabeçalho do termo usa essa cor, para a logo não ficar dentro de um quadrado. */
+    public static function background(): string
+    {
+        $bg = (string) Setting::get('document_logo_bg');
+
+        return preg_match('/^#[0-9a-f]{6}$/i', $bg) ? strtolower($bg) : '#ffffff';
+    }
+
+    public static function setBackground(?string $bg): void
+    {
+        if ($bg !== null && preg_match('/^#[0-9a-f]{6}$/i', $bg)) {
+            Setting::put('document_logo_bg', strtolower($bg));
+        }
+    }
+
+    public static function isDark(string $hex): bool
+    {
+        [$r, $g, $b] = sscanf($hex, '#%02x%02x%02x');
+
+        return (0.299 * $r + 0.587 * $g + 0.114 * $b) < 150;
     }
 
     /** Recebe "data:image/jpeg;base64,..." e guarda. Devolve mensagem de erro ou null. */
@@ -72,5 +96,6 @@ class DocumentLogo
             Storage::disk('local')->delete($old);
         }
         Setting::put('document_logo', '');
+        Setting::put('document_logo_bg', '');
     }
 }

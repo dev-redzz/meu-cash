@@ -66,7 +66,13 @@ class IntegracoesLogoCamposTest extends TestCase
             return $sale;
         });
         $html = $this->in(fn () => view('warranty.term', app(WarrantyService::class)->termData(Sale::find($sale->id)))->render());
-        $this->assertStringContainsString('class="store-logo"', $html);
+        $this->assertStringContainsString('style="background: #ffffff;"', $html);
+        $this->assertStringContainsString('class="head is-store-light"', $html);
+        $this->post('/configuracoes/logo', ['bg' => '#000000'])->assertSessionHasNoErrors();
+        $html = $this->in(fn () => view('warranty.term', app(WarrantyService::class)->termData(Sale::find($sale->id)))->render());
+        $this->assertStringContainsString('style="background: #000000;"', $html);
+        $this->assertStringNotContainsString('class="head is-store-light"', $html);
+        $this->post('/configuracoes/logo', ['bg' => 'preto'])->assertSessionHasErrors('bg');
         $this->assertStringNotContainsString('image/png', $html);
         $this->get("/sales/{$sale->id}/garantia")->assertOk()->assertHeader('content-type', 'application/pdf');
         $this->get("/sales/{$sale->id}/recibo")->assertOk();
@@ -74,7 +80,7 @@ class IntegracoesLogoCamposTest extends TestCase
         $this->delete('/configuracoes/logo')->assertRedirect();
         $this->assertNull($this->in(fn () => DocumentLogo::path()));
         $html = $this->in(fn () => view('warranty.term', app(WarrantyService::class)->termData(Sale::find($sale->id)))->render());
-        $this->assertStringNotContainsString('class="store-logo"', $html);
+        $this->assertStringNotContainsString('style="background: #', $html);
     }
 
     public function test_campos_do_produto_imei(): void
@@ -112,6 +118,14 @@ class IntegracoesLogoCamposTest extends TestCase
             return view('warranty.term', app(WarrantyService::class)->termData($sale))->render();
         });
         $this->assertStringContainsString('IMEI: 356789123456789', $html);
+    }
+
+    public function test_texto_colado_com_marcadores_e_titulos(): void
+    {
+        $this->actingAs($this->admin)->put('/ferramentas/garantia', ['enabled' => '1', 'days' => 90, 'covers' => "A garantia cobre:\n• • Defeitos de funcionamento;\n- Problemas técnicos\n1. Peças com defeito (caso tenha)", 'conditions' => "Importante:\n1) Análise técnica em 72 horas."])->assertRedirect();
+        $s = $this->in(fn () => app(WarrantyService::class)->settings());
+        $this->assertSame(['Defeitos de funcionamento;', 'Problemas técnicos', 'Peças com defeito (caso tenha)'], $s['covers']);
+        $this->assertSame(['Análise técnica em 72 horas.'], $s['conditions']);
     }
 
     public function test_funcionario_nao_mexe_nos_campos_nem_na_logo(): void

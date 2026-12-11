@@ -73,7 +73,7 @@ class WarrantyService
         }
         $s['declaration'] = $replace($s['declaration']);
 
-        return ['sale' => $sale, 'company' => $company, 's' => $s, 'storeLogo' => \App\Support\DocumentLogo::forPdf(140, 76), 'brandLogo' => $this->dataUri(public_path('img/pdf/logo-full-navy.jpg')), 'brandIcon' => $this->dataUri(public_path('img/pdf/logo-icon-navy.jpg'))];
+        return ['sale' => $sale, 'company' => $company, 's' => $s, 'storeLogo' => \App\Support\DocumentLogo::forPdf(160, 92), 'brandLogo' => $this->dataUri(public_path('img/pdf/logo-full-navy.jpg')), 'brandIcon' => $this->dataUri(public_path('img/pdf/logo-icon-navy.jpg'))];
     }
 
     public function pdf(Sale $sale)
@@ -96,6 +96,17 @@ class WarrantyService
 
     private function lines(string $text): array
     {
-        return array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', $text)), fn ($l) => $l !== ''));
+        $out = [];
+        foreach (preg_split('/\r\n|\r|\n/', $text) as $line) {
+            // Tira marcadores colados junto ("•", "-", "1.") — o termo já põe os seus.
+            $line = trim(preg_replace('/^(?:\s*(?:[•●▪◦·*\-–—]+|\d{1,2}[.)\-]|[a-z]\))\s*)+/u', '', $line));
+            // E títulos repetidos, que já existem no termo.
+            if ($line === '' || preg_match('/^(a garantia (n[ãa]o )?cobre|importante|portanto|condi[çc][õo]es( da garantia)?)\s*:?$/iu', $line)) {
+                continue;
+            }
+            $out[] = $line;
+        }
+
+        return $out;
     }
 }

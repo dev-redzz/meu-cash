@@ -26,7 +26,7 @@
             <div class="panel-header"><h2 class="panel-title">Logo no termo e no comprovante</h2></div>
             <div class="panel-body">
                 <div class="doc-logo">
-                    <div class="doc-logo-preview" data-logo-preview>
+                    <div class="doc-logo-preview" data-logo-preview @if ($docLogo) style="background: {{ \App\Support\DocumentLogo::background() }};" @endif>
                         @if ($docLogo)
                             <img src="{{ route('settings.logo.show') }}?v={{ crc32($docLogo) }}" alt="Logo atual da loja">
                         @else
@@ -37,6 +37,10 @@
                         <label class="btn btn-light btn-sm mb-1" for="doc-logo-file"><x-icon name="upload" width="15" height="15" /> {{ $docLogo ? 'Trocar logo' : 'Escolher logo' }}</label>
                         <input type="file" id="doc-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="visually-hidden" data-logo-file>
                         <input type="hidden" name="logo" form="doc-logo-form" data-logo-data>
+                        <label @class(['doc-logo-bg', 'd-none' => ! $docLogo]) data-logo-bg-wrap>
+                            <input type="color" name="bg" form="doc-logo-form" value="{{ \App\Support\DocumentLogo::background() }}" data-logo-bg>
+                            <span>Cor do fundo no termo</span>
+                        </label>
                         @error('logo')<div class="small text-danger mt-1">{{ $message }}</div>@enderror
                         <div class="d-flex flex-wrap gap-2 mt-2">
                             <button type="submit" form="doc-logo-form" class="btn btn-primary btn-sm d-none" data-logo-save>Salvar logo</button>
@@ -96,6 +100,9 @@
     const data = document.querySelector('[data-logo-data]');
     const preview = document.querySelector('[data-logo-preview]');
     const save = document.querySelector('[data-logo-save]');
+    const bg = document.querySelector('[data-logo-bg]');
+    const bgWrap = document.querySelector('[data-logo-bg-wrap]');
+    bg.addEventListener('input', () => { save.classList.remove('d-none'); preview.style.background = bg.value; });
     file.addEventListener('change', () => {
         const f = file.files[0];
         if (!f) return;
@@ -112,6 +119,12 @@
             ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
             ctx.drawImage(img, 0, 0, w, h);
             data.value = canvas.toDataURL('image/jpeg', 0.9);
+            // Cor do fundo da logo (cantos da imagem): o cabeçalho do termo usa essa cor.
+            const px = [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]].map(([x, y]) => ctx.getImageData(x, y, 1, 1).data);
+            const avg = i => Math.round(px.reduce((s, p) => s + p[i], 0) / px.length);
+            bg.value = '#' + [0, 1, 2].map(i => avg(i).toString(16).padStart(2, '0')).join('');
+            bgWrap.classList.remove('d-none');
+            preview.style.background = bg.value;
             preview.innerHTML = '';
             const shown = new Image(); shown.src = data.value; shown.alt = 'Nova logo';
             preview.appendChild(shown);

@@ -41,8 +41,12 @@
         .head-in { position: absolute; left: 36px; right: 40px; top: 14px; }
         .store-name { font-size: 14px; font-weight: bold; line-height: 1.1; color: #fff; }
         .store-doc { font-size: 8.5px; color: #b9c8ef; margin-top: 3px; }
-        .store-logo { background: #fff; border-radius: 12px; padding: 6px 8px; width: 156px; height: 88px; text-align: center; line-height: 76px; }
-        .store-logo img { vertical-align: middle; }
+        /* Com a logo da loja, o cabeçalho usa a cor do fundo da logo: ela se encaixa sem quadrado em volta. */
+        .head.is-store-light { color: #0a2463; }
+        .head.is-store-light .t1, .head.is-store-light .t2, .head.is-store-light .store-name { color: #0a2463; }
+        .head.is-store-light .t3, .head.is-store-light .store-doc { color: #4a5a7d; }
+        .head.is-store-light .title-cell { border-left-color: rgba(10, 36, 99, .3); }
+        .head.is-store-light { border-bottom: 3px solid #1554d1; }
         .title-cell { border-left: 2px solid rgba(255,255,255,.55); padding-left: 20px; }
         .t1 { font-size: 15px; letter-spacing: 1px; color: #fff; }
         .t2 { font-size: 30px; font-weight: bold; font-style: italic; line-height: 1; color: #fff; letter-spacing: .5px; }
@@ -109,12 +113,12 @@
     <td style="text-align: right;" class="muted">{{ $company->name }} · Venda {{ $sale->code }} · {{ now()->format('d/m/Y H:i') }}</td>
 </tr></table></div></div>
 
-<div class="head">
+<div @class(['head', 'is-store-light' => $storeLogo && ! $storeLogo['dark']]) @if ($storeLogo) style="background: {{ $storeLogo['bg'] }};" @endif>
     <img class="wave" src="{{ $wave }}" alt="">
     <div class="head-in">
         <table><tr>
             @if ($storeLogo)
-                <td style="width: 172px; vertical-align: middle;"><div class="store-logo"><img src="{{ $storeLogo['src'] }}" alt="{{ $company->name }}" style="width: {{ $storeLogo['w'] }}px; height: {{ $storeLogo['h'] }}px;"></div></td>
+                <td style="width: {{ $storeLogo['w'] + 20 }}px; vertical-align: middle;"><img src="{{ $storeLogo['src'] }}" alt="{{ $company->name }}" style="width: {{ $storeLogo['w'] }}px; height: {{ $storeLogo['h'] }}px;"></td>
             @else
                 <td style="width: 150px; vertical-align: middle;">@if ($brandLogo)<img src="{{ $brandLogo }}" alt="Meu Cash" style="height: 82px; width: 117px;">@endif</td>
             @endif

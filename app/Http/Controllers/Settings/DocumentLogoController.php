@@ -14,14 +14,18 @@ class DocumentLogoController extends Controller
 {
     public function store(Request $request): RedirectResponse
     {
-        $request->validate(['logo' => ['required', 'string', 'max:1200000']], ['logo.required' => 'Escolha a imagem da logo.']);
+        $request->validate([
+            'logo' => [DocumentLogo::path() ? 'nullable' : 'required', 'string', 'max:1200000'],
+            'bg' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ], ['logo.required' => 'Escolha a imagem da logo.'], ['bg' => 'cor do fundo']);
 
-        if ($error = DocumentLogo::store($request->input('logo'))) {
+        if ($request->filled('logo') && ($error = DocumentLogo::store($request->input('logo')))) {
             return back()->withErrors(['logo' => $error]);
         }
-        AuditService::log('configuracao', 'Logo dos documentos trocada');
+        DocumentLogo::setBackground($request->input('bg'));
+        AuditService::log('configuracao', 'Logo dos documentos atualizada');
 
-        return back()->with('success', 'Logo salva. Ela já sai no termo de garantia e no comprovante.');
+        return back()->with('success', 'Logo salva.');
     }
 
     public function destroy(): RedirectResponse

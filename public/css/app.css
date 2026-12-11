@@ -2287,3 +2287,5 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .field-term span { color: var(--mc-muted); }
 [data-bs-theme="dark"] .field-rows li::before { background: rgba(255, 255, 255, .06); }
 [data-bs-theme="dark"] .field-examples dt, [data-bs-theme="dark"] .field-term b { color: #e7ecf5; }
+.doc-logo-bg { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; font-size: .85rem; color: var(--mc-muted); cursor: pointer; }
+.doc-logo-bg input[type=color] { width: 30px; height: 30px; padding: 0; border: 1px solid var(--mc-line); border-radius: 8px; background: none; cursor: pointer; }

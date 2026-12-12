@@ -77,7 +77,16 @@ class ProductController extends Controller
     {
         $product->load(['category', 'expenses', 'saleItems.sale.customer']);
 
-        return view('products.show', ['product' => $product, 'grade' => $product->isVariant() ? $product->gradeProducts() : collect()]);
+        $waits = $product->waits()->with('customer')->orderByRaw('notified_at IS NOT NULL')->latest('id')->limit(50)->get();
+        $showWaits = $product->quantity <= 0 || $waits->isNotEmpty();
+
+        return view('products.show', [
+            'product' => $product,
+            'grade' => $product->isVariant() ? $product->gradeProducts() : collect(),
+            'waits' => $waits,
+            'showWaits' => $showWaits,
+            'waitCustomers' => $showWaits ? \App\Models\Customer::orderBy('name')->get(['id', 'name', 'whatsapp']) : collect(),
+        ]);
     }
 
     public function edit(Product $product): View

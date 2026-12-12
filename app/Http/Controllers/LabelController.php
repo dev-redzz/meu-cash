@@ -46,6 +46,7 @@ class LabelController extends Controller
             'layout' => $this->savedLayout(),
             'dx' => (float) Setting::get('label_dx', 0),
             'dy' => (float) Setting::get('label_dy', 0),
+            'rotate' => (int) Setting::get('label_rotate', 0),
         ]);
     }
 
@@ -61,6 +62,7 @@ class LabelController extends Controller
             'skip' => ['nullable', 'integer', 'min:0', 'max:200'],
             'dx' => ['nullable', 'numeric', 'between:-15,15'],
             'dy' => ['nullable', 'numeric', 'between:-15,15'],
+            'rotate' => ['nullable', 'in:0,90,270'],
         ]);
 
         $qty = collect($data['qty'])->map(fn ($q) => (int) $q)->filter(fn ($q) => $q > 0);
@@ -75,6 +77,9 @@ class LabelController extends Controller
         Setting::put('label_layout', $key);
         Setting::put('label_dx', (string) $dx);
         Setting::put('label_dy', (string) $dy);
+        // Algumas impressoras térmicas puxam a etiqueta de lado: girar o desenho resolve sem mexer no driver.
+        $rotate = (int) ($data['rotate'] ?? Setting::get('label_rotate', 0));
+        Setting::put('label_rotate', (string) $rotate);
 
         $products = Product::whereIn('id', $qty->keys())->get()->keyBy('id');
         $missing = $products->filter(fn ($p) => ! $p->barcode);
@@ -112,7 +117,9 @@ class LabelController extends Controller
         if ($layout['roll']) {
             $chunks = (int) ceil(count($labels) / 40);
             $layout['rows'] = (int) ceil(count($labels) / $chunks);
-            $layout['page'] = [$layout['page'][0], round($layout['rows'] * $layout['h'], 2)];
+            // A tira precisa ser mais alta que larga: deitada (ex.: 1 etiqueta de 72 × 40), o Chrome manda a página
+            // em paisagem e a impressora de cupom imprime a etiqueta de lado.
+            $layout['page'] = [$layout['page'][0], max(round($layout['rows'] * $layout['h'], 2), $layout['page'][0] + 4)];
         }
 
         // Etiquetas já usadas no começo da folha ficam em branco.
@@ -127,6 +134,7 @@ class LabelController extends Controller
             'padX' => $padX,
             'dx' => $dx,
             'dy' => $dy,
+            'rotate' => $layout['sheet'] || $layout['roll'] ? 0 : $rotate,
             'showPrice' => (bool) ($data['price'] ?? true),
             'showStore' => (bool) ($data['store'] ?? true),
             'store' => tenant()->company()->name,

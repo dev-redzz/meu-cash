@@ -17,9 +17,16 @@
             default => [5, 6.5, 9, 5, 1.1],
         };
         $nameLines = $h >= 24 || $w < 45 ? 2 : 1;
+        // Etiqueta girada: a página troca largura por altura e o desenho gira dentro dela.
+        [$PW, $PH] = $rotate ? [$ph, $pw] : [$pw, $ph];
+        $turn = match ($rotate) {
+            90 => 'translateX('.$ph.'mm) rotate(90deg)',
+            270 => 'translateY('.$pw.'mm) rotate(-90deg)',
+            default => 'none',
+        };
     @endphp
     <style>
-        @page { size: {{ $pw }}mm {{ $ph }}mm; margin: 0; }
+        @page { size: {{ $PW }}mm {{ $PH }}mm; margin: 0; }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         body { font-family: Arial, Helvetica, sans-serif; color: #000; background: #e8ecf3; }
@@ -37,7 +44,12 @@
         .tips .warn { color: #b42318; font-weight: 600; }
 
         .pages { padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-        .page { position: relative; width: {{ $pw }}mm; height: {{ $ph }}mm; background: #fff; overflow: hidden; contain: size layout paint; box-shadow: 0 2px 10px rgba(15, 23, 42, .18); flex: none; }
+        .page { position: relative; width: {{ $PW }}mm; height: {{ $PH }}mm; background: #fff; overflow: hidden; contain: size layout paint; box-shadow: 0 2px 10px rgba(15, 23, 42, .18); flex: none; }
+        .turn { position: absolute; top: 0; left: 0; width: {{ $pw }}mm; height: {{ $ph }}mm; transform-origin: 0 0; transform: {{ $turn }}; }
+        .rotate { display: inline-flex; gap: 6px; align-items: center; }
+        .rotate a { color: #fff; text-decoration: none; border: 1px solid rgba(255, 255, 255, .35); border-radius: 999px; padding: 6px 12px; font-weight: 600; }
+        .rotate a.on { background: #fff; color: #0b1426; border-color: #fff; }
+        .rotate a:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
         .grid { position: absolute; top: {{ $layout['top'] + $dy }}mm; left: {{ $layout['left'] + $dx }}mm; display: grid; grid-template-columns: repeat({{ $layout['cols'] }}, {{ $w }}mm); grid-auto-rows: {{ $h }}mm; column-gap: {{ $layout['gapx'] }}mm; row-gap: {{ $layout['gapy'] }}mm; }
         .label { width: {{ $w }}mm; height: {{ $h }}mm; overflow: hidden; padding: {{ $padY }}mm {{ $padX }}mm; display: flex; flex-direction: column; gap: {{ $h >= 28 ? 0.8 : 0.5 }}mm; outline: 1px dashed #c3ccda; outline-offset: -1px; }
         .label.empty { outline-style: dotted; }
@@ -69,6 +81,13 @@
 <body>
 <div class="bar">
     <button type="button" onclick="window.print()">Imprimir {{ $count }} {{ $count === 1 ? 'etiqueta' : 'etiquetas' }}</button>
+    @unless ($sheet || $layout['roll'])
+        <span class="rotate" aria-label="Girar a etiqueta"><span class="muted">Saiu de lado?</span>
+            @foreach ([0 => 'Normal', 90 => 'Girar ↻', 270 => 'Girar ↺'] as $deg => $text)
+                <a href="{{ request()->fullUrlWithQuery(['rotate' => $deg]) }}" @class(['on' => $rotate === $deg]) @if ($rotate === $deg) aria-current="true" @endif>{{ $text }}</a>
+            @endforeach
+        </span>
+    @endunless
     <span><strong>{{ $layout['label'] }}</strong> <span class="muted">· {{ $layout['hint'] }} · {{ count($pages) }} {{ $sheet ? (count($pages) === 1 ? 'folha' : 'folhas') : ($layout['roll'] ? (count($pages) === 1 ? 'tira' : 'tiras') : (count($pages) === 1 ? 'linha' : 'linhas')) }}</span></span>
 </div>
 <div class="tips">
@@ -77,14 +96,14 @@
         @if ($sheet)
             <li>Tamanho do papel: <strong>{{ $pw == 210 ? 'A4' : 'Carta (Letter)' }}</strong>.</li>
         @else
-            <li>Destino: a impressora {{ $layout['roll'] ? 'de cupom' : 'térmica' }}. Tamanho do papel: <strong>{{ $layout['roll'] ? 'o de '.str_replace('.', ',', $pw).' mm de largura (ex.: '.str_replace('.', ',', $pw).'.00x297.00)' : str_replace('.', ',', $pw).' × '.str_replace('.', ',', $ph).' mm' }}</strong>. Se não aparecer, crie esse tamanho nas <em>Preferências de impressão</em> da impressora, no Windows.</li>
+            <li>Destino: a impressora {{ $layout['roll'] ? 'de cupom' : 'térmica' }}. Tamanho do papel: <strong>{{ $layout['roll'] ? 'o de '.str_replace('.', ',', $pw).' mm de largura (ex.: '.str_replace('.', ',', $pw).'.00x297.00)' : str_replace('.', ',', $PW).' × '.str_replace('.', ',', $PH).' mm' }}</strong>. Se não aparecer, crie esse tamanho nas <em>Preferências de impressão</em> da impressora, no Windows.</li>
         @endif
         <li>Margens: <strong>Nenhuma</strong>.</li>
         <li>Escala: <strong>Padrão / 100%</strong> (nunca "Ajustar à página").</li>
         <li class="warn">Desmarque <strong>Cabeçalhos e rodapés</strong>. Marcado, sai a data, o endereço do site e o número da página no papel.</li>
     </ol>
     @unless ($sheet || $layout['roll'])
-        <p class="tips-note"><strong>Saiu uma etiqueta e um pedaço grande em branco?</strong> A impressora não está reconhecendo o espaço entre as etiquetas. Nas <em>Preferências de impressão</em> da impressora (Painel de Controle › Impressoras), escolha o papel {{ str_replace('.', ',', $pw) }} × {{ str_replace('.', ',', $ph) }} mm e o tipo de mídia <strong>"Etiqueta com espaço (gap)"</strong>, e faça a <strong>calibração</strong> (na maioria das térmicas: segure o botão FEED até puxar 2 ou 3 etiquetas). Se o seu papel for um rolo liso, sem picote entre as etiquetas, use o modelo <strong>Bobina de cupom</strong>.</p>
+        <p class="tips-note"><strong>Saiu uma etiqueta e um pedaço grande em branco?</strong> A impressora não está reconhecendo o espaço entre as etiquetas. Nas <em>Preferências de impressão</em> da impressora (Painel de Controle › Impressoras), escolha o papel {{ str_replace('.', ',', $PW) }} × {{ str_replace('.', ',', $PH) }} mm e o tipo de mídia <strong>"Etiqueta com espaço (gap)"</strong>, e faça a <strong>calibração</strong> (na maioria das térmicas: segure o botão FEED até puxar 2 ou 3 etiquetas). Se o seu papel for um rolo liso, sem picote entre as etiquetas, use o modelo <strong>Bobina de cupom</strong>.</p>
     @endunless
     @if ($layout['roll'])
         <p class="tips-note">As etiquetas saem coladas, uma embaixo da outra, com uma linha tracejada para cortar.</p>
@@ -98,7 +117,7 @@
 <div class="pages">
     @foreach ($pages as $slots)
         <div class="page{{ $layout['roll'] ? ' roll' : '' }}">
-            <div class="grid">
+            <div class="turn"><div class="grid">
                 @foreach ($slots as $label)
                     @if (! $label)
                         <div class="label empty"></div>
@@ -119,7 +138,7 @@
                         </div>
                     @endif
                 @endforeach
-            </div>
+            </div></div>
         </div>
     @endforeach
 </div>

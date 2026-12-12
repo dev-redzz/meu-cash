@@ -238,7 +238,18 @@ class GradeTest extends TestCase
         $this->get('/etiquetas/imprimir?layout=termica-60x40&qty['.$id.']=2')
             ->assertOk()
             ->assertSee('size: 60mm 40mm', false)
-            ->assertSee('Etiqueta com espaço (gap)');
+            ->assertSee('Etiqueta com espaço (gap)')
+            ->assertSee('Saiu de lado?');
+
+        // Uma etiqueta só na bobina: a tira fica em pé (mais alta que larga), senão sai de lado.
+        $this->get('/etiquetas/imprimir?layout=cupom-80&qty['.$id.']=1')->assertSee('size: 72mm 76mm', false)->assertDontSee('Saiu de lado?');
+
+        // Térmica girada: a página troca largura por altura e o desenho gira; a escolha fica salva.
+        $this->get('/etiquetas/imprimir?layout=termica-60x40&rotate=90&qty['.$id.']=1')
+            ->assertSee('size: 40mm 60mm', false)->assertSee('translateX(40mm) rotate(90deg)', false);
+        $this->get('/etiquetas/imprimir?layout=termica-60x40&qty['.$id.']=1')->assertSee('size: 40mm 60mm', false);
+        $this->get('/etiquetas/imprimir?layout=termica-60x40&rotate=0&qty['.$id.']=1')->assertSee('size: 60mm 40mm', false);
+        $this->get('/etiquetas/imprimir?layout=a4-21&rotate=90&qty['.$id.']=1')->assertSee('size: 210mm 297mm', false);
     }
 
     public function test_produto_em_destaque_aparece_primeiro_com_selo(): void

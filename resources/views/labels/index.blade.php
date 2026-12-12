@@ -79,9 +79,17 @@
                     </div>
                 </fieldset>
 
-                <details class="labels-adjust mb-3" @if ($dx || $dy) open @endif>
-                    <summary>Ajuste fino (se imprimir deslocado)</summary>
+                <details class="labels-adjust mb-3" @if ($dx || $dy || $rotate) open @endif>
+                    <summary>Ajuste fino (se imprimir deslocado ou de lado)</summary>
                     <div class="row g-2 mt-1">
+                        <div class="col-12">
+                            <label class="form-label small" for="rotate">Etiqueta térmica saindo de lado</label>
+                            <select name="rotate" id="rotate" class="form-select form-select-sm">
+                                @foreach ([0 => 'Normal', 90 => 'Girar para a direita', 270 => 'Girar para a esquerda'] as $deg => $text)
+                                    <option value="{{ $deg }}" @selected($rotate === $deg)>{{ $text }}</option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="col-6">
                             <label class="form-label small" for="dx">Para a direita (mm)</label>
                             <input type="number" name="dx" id="dx" class="form-control form-control-sm" step="0.5" min="-15" max="15" value="{{ $dx }}">

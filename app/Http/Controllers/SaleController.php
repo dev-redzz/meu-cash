@@ -62,13 +62,37 @@ class SaleController extends Controller
             'codes' => array_values(array_filter(array_map(fn ($v) => preg_replace('/\s+/', '', (string) $v), $p->extra ?? []))),
         ]);
 
+        // Venda a partir de um orçamento: os itens, o cliente e o desconto já vêm preenchidos.
+        $quote = $request->integer('orcamento') ? \App\Models\Quote::with('items')->open()->find($request->integer('orcamento')) : null;
+        $quoteItems = null;
+        $quoteWarnings = [];
+        if ($quote) {
+            $available = $products->keyBy('id');
+            $quoteItems = $quote->items->map(function ($item) use ($available, &$quoteWarnings) {
+                $p = $item->product_id ? $available->get($item->product_id) : null;
+                if ($item->product_id && (! $p || $p['stock'] < $item->quantity)) {
+                    $quoteWarnings[] = $item->description.($p ? ': só '.$p['stock'].' em estoque' : ': sem estoque, entrou como item avulso');
+                }
+
+                return [
+                    'product_id' => $p ? $item->product_id : '',
+                    'description' => $p ? '' : $item->description,
+                    'quantity' => $p ? min($item->quantity, $p['stock']) : $item->quantity,
+                    'unit_price' => number_format((float) $item->unit_price, 2, ',', ''),
+                ];
+            })->all();
+        }
+
         return view('sales.create', [
+            'quote' => $quote,
+            'quoteItems' => $quoteItems,
+            'quoteWarnings' => $quoteWarnings,
             'customers' => Customer::orderBy('name')->get(['id', 'name', 'whatsapp', 'phone']),
             'products' => $products,
             'sellers' => User::where('company_id', tenant_id())->where('active', true)->orderBy('name')->get(['id', 'name']),
             'methods' => PaymentMethod::options(),
             'receivingMethods' => PaymentMethod::receiving(),
-            'selectedCustomer' => $request->integer('customer_id') ?: null,
+            'selectedCustomer' => $request->integer('customer_id') ?: $quote?->customer_id,
             'selectedProduct' => $request->integer('product_id') ?: null,
         ]);
     }
@@ -82,6 +106,10 @@ class SaleController extends Controller
         }
 
         $sale = $this->sales->create($data);
+
+        if ($request->integer('quote_id') && ($quote = \App\Models\Quote::open()->find($request->integer('quote_id')))) {
+            app(\App\Services\QuoteService::class)->convert($quote, $sale);
+        }
 
         $fiscal = app(\App\Services\Fiscal\InvoiceService::class);
         if ($fiscal->autoEnabled()) {

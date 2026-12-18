@@ -96,14 +96,16 @@ class CatalogService
      * com as combinações em "variants" (as esgotadas vão com estoque 0 para aparecerem riscadas).
      *
      * @param  callable(Product, int): string  $photoUrl
+     * @param  Collection<int, Product>|null  $sellable  outra lista (ex.: catálogo em PDF, que não depende da loja online)
      */
-    public function items(callable $photoUrl, int $newDays = 14): Collection
+    public function items(callable $photoUrl, int $newDays = 14, ?Collection $sellable = null): Collection
     {
-        $sellable = $this->products();
+        $catalogOnly = $sellable === null;
+        $sellable ??= $this->products();
         $newSince = now()->subDays($newDays);
         $groups = $sellable->pluck('variant_group')->filter()->unique()->values();
         $members = $groups->isEmpty() ? collect() : Product::whereIn('variant_group', $groups)
-            ->where('in_catalog', true)
+            ->when($catalogOnly, fn ($q) => $q->where('in_catalog', true))
             ->where('status', '!=', \App\Enums\ProductStatus::Cancelado->value)
             ->get()
             ->groupBy('variant_group');

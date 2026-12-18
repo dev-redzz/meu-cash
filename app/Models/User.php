@@ -26,6 +26,7 @@ class User extends Authenticatable
             'active' => 'boolean',
             'commission_rate' => 'decimal:2',
             'monthly_goal' => 'decimal:2',
+            'news_seen_at' => 'datetime',
         ];
     }
 

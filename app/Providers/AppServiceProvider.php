@@ -36,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
                 'pendingOrders' => \App\Models\CatalogOrder::pending()->count(),
                 'showOrders' => \App\Models\Setting::get('catalog_enabled', '0') === '1' || \App\Models\CatalogOrder::exists(),
                 'companyName' => tenant()->company()?->name ?? 'Meu Cash',
+                'unseenNews' => auth()->check() ? \App\Models\Announcement::unseenFor(auth()->user())->count() : 0,
             ]);
         });
     }

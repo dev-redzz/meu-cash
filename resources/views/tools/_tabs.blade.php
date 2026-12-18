@@ -3,6 +3,7 @@
     $toolTabs = [
         ['Código de barras', 'tools.barcodes', 'tools.barcodes*', 'barcode'],
         ['Etiquetas', 'labels.index', 'labels.*', 'printer'],
+        ['Catálogo em PDF', 'tools.catalog-pdf', 'tools.catalog-pdf*', 'whatsapp'],
         ['Categorias', 'categories.index', 'categories.*', 'tag'],
         ['Importar planilha', 'products.import.create', 'products.import.*', 'upload'],
     ];

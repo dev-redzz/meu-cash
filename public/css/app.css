@@ -2306,3 +2306,34 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .wait-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--mc-line); }
 .wait-list li { display: flex; align-items: center; gap: .75rem; padding: .65rem 1.25rem; border-bottom: 1px solid var(--mc-line); }
 .wait-list li.is-done { opacity: .6; }
+
+/* O que há de novo */
+.dot-count.dot-news { background: var(--mc-primary, #2563eb); }
+.news-card { display: flex; align-items: center; gap: .9rem; padding: .85rem 1rem; margin-bottom: 1rem; border-radius: 14px; background: linear-gradient(90deg, #eef4ff, #f6f2ff); border: 1px solid #dbe4ff; }
+.news-card-icon { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; background: #fff; color: #4f46e5; box-shadow: 0 1px 2px rgba(15,23,42,.06); }
+.news-card-title { font-weight: 700; color: var(--mc-ink, #0f172a); font-size: .93rem; }
+.news-card-body { color: var(--mc-muted, #475467); font-size: .85rem; }
+.news-card .btn-close { font-size: .7rem; }
+@media (max-width: 575.98px) { .news-card { flex-wrap: wrap; } .news-card .btn-light { order: 3; } }
+.news-list { max-width: 760px; display: flex; flex-direction: column; gap: .75rem; }
+.news-item { display: flex; align-items: flex-start; gap: 1rem; padding: 1rem 1.15rem; border-radius: 14px; background: #fff; border: 1px solid var(--mc-line, #e4e7ec); }
+.news-item.is-new { border-color: #c7d2fe; box-shadow: 0 0 0 3px #eef2ff; }
+.news-date { width: 46px; flex-shrink: 0; text-align: center; border-radius: 10px; background: #f2f4f7; padding: .35rem 0; line-height: 1.1; }
+.news-date span { display: block; font-weight: 800; font-size: 1.15rem; color: var(--mc-ink, #0f172a); }
+.news-date small { text-transform: lowercase; color: var(--mc-muted, #667085); font-size: .72rem; }
+.news-title { font-size: 1rem; font-weight: 700; margin: 0 0 .2rem; }
+.news-badge { display: inline-block; margin-right: .45rem; padding: .05rem .45rem; border-radius: 999px; background: #4f46e5; color: #fff; font-size: .68rem; font-weight: 700; vertical-align: 2px; }
+.news-body { margin: 0; color: var(--mc-muted, #475467); font-size: .9rem; }
+@media (max-width: 575.98px) { .news-item { flex-wrap: wrap; } .news-item .btn { margin-left: 62px; } }
+
+/* Catálogo em PDF */
+.pdf-cats { display: flex; flex-wrap: wrap; gap: .45rem; }
+.pdf-cat { position: relative; cursor: pointer; margin: 0; }
+.pdf-cat input { position: absolute; opacity: 0; pointer-events: none; }
+.pdf-cat span { display: inline-flex; align-items: center; gap: .4rem; padding: .42rem .8rem; border-radius: 999px; border: 1px solid var(--mc-line); background: var(--mc-surface, #fff); color: var(--mc-muted); font-weight: 600; font-size: .84rem; transition: all .15s ease; }
+.pdf-cat small { font-size: .72rem; padding: 0 .38rem; border-radius: 999px; background: var(--mc-soft, #f2f4f7); }
+.pdf-cat input:checked + span { border-color: #12b76a; background: #ecfdf3; color: #067647; }
+.pdf-cat input:checked + span small { background: #d1fadf; }
+.pdf-cat input:focus-visible + span { outline: 2px solid #12b76a; outline-offset: 2px; }
+.pdf-result-head { display: flex; align-items: center; gap: .85rem; }
+.pdf-file-icon { width: 46px; height: 56px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; background: #fef3f2; color: #d92d20; font-weight: 800; font-size: .78rem; border: 1px solid #fecdca; }

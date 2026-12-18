@@ -88,6 +88,8 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::post('/minha-conta/sair-dos-outros', [\App\Http\Controllers\AccountController::class, 'logoutOthers'])->name('account.logout-others');
     Route::redirect('/ferramentas', '/ferramentas/codigos')->name('tools.index');
     Route::get('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'index'])->name('tools.barcodes');
+    Route::get('/ferramentas/catalogo-pdf', [\App\Http\Controllers\Tools\CatalogPdfController::class, 'index'])->name('tools.catalog-pdf');
+    Route::get('/ferramentas/catalogo-pdf/dados', [\App\Http\Controllers\Tools\CatalogPdfController::class, 'data'])->middleware('throttle:30,1')->name('tools.catalog-pdf.data');
     Route::put('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'update'])->name('tools.barcodes.update');
     Route::post('/ferramentas/codigos/gerar', [\App\Http\Controllers\Tools\BarcodeController::class, 'generate'])->middleware('throttle:10,1')->name('tools.barcodes.generate');
     Route::post('/products/{product}/codigo', [\App\Http\Controllers\Tools\BarcodeController::class, 'product'])->name('products.barcode');
@@ -130,6 +132,8 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::get('/notificacoes/{notification}', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/notificacoes/ler-todas', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('/notificacoes/verificar', [NotificationController::class, 'refresh'])->name('notifications.refresh');
+    Route::get('/novidades', [\App\Http\Controllers\NewsController::class, 'index'])->name('news.index');
+    Route::post('/novidades/visto', [\App\Http\Controllers\NewsController::class, 'seen'])->name('news.seen');
 
     Route::middleware('platform')->group(function () {
         Route::get('/plataforma', [PlatformController::class, 'index'])->name('platform.index');
@@ -137,6 +141,9 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::post('/plataforma/backup', [PlatformController::class, 'backupNow'])->middleware('throttle:5,10')->name('platform.backup');
         Route::get('/plataforma/backup/baixar', [PlatformController::class, 'backupDownload'])->middleware('throttle:5,10')->name('platform.backup.download');
         Route::get('/plataforma/erros', [PlatformController::class, 'errors'])->name('platform.errors');
+        Route::get('/plataforma/novidades', [\App\Http\Controllers\Platform\AnnouncementController::class, 'index'])->name('platform.news');
+        Route::post('/plataforma/novidades', [\App\Http\Controllers\Platform\AnnouncementController::class, 'store'])->name('platform.news.store');
+        Route::delete('/plataforma/novidades/{announcement}', [\App\Http\Controllers\Platform\AnnouncementController::class, 'destroy'])->name('platform.news.destroy');
         Route::get('/plataforma/sugestoes', [PlatformController::class, 'feedback'])->name('platform.feedback');
         Route::post('/plataforma/sugestoes/lidas', [PlatformController::class, 'feedbackRead'])->name('platform.feedback.read');
         Route::post('/plataforma/empresas/{company}/cortesia', [PlatformController::class, 'courtesy'])->name('platform.courtesy');

@@ -4,13 +4,22 @@
 
 @section('content')
 @php
-    $oldItems = old('items');
+    $oldItems = old('items') ?: $quoteItems;
+    $initialDiscount = old('discount', $quote && $quote->discount > 0 ? number_format((float) $quote->discount, 2, ',', '') : '');
     if (! $oldItems) {
         $oldItems = [['product_id' => $selectedProduct, 'description' => '', 'quantity' => 1, 'unit_price' => '']];
     }
 @endphp
+@if ($quote)
+    <div class="alert alert-info d-flex flex-wrap gap-2 align-items-center">
+        <x-icon name="receipt" width="18" height="18" />
+        <span>Venda do orçamento <a href="{{ route('quotes.show', $quote) }}" class="fw-semibold">{{ $quote->code }}</a>{{ ! $quote->customer_id ? ' de '.$quote->name().' (sem cadastro: escolha ou cadastre o cliente se for parcelar)' : '' }}. Confira e escolha a forma de pagamento.</span>
+        @if ($quoteWarnings)<span class="w-100 small text-warning-emphasis">Atenção: {{ implode('; ', $quoteWarnings) }}.</span>@endif
+    </div>
+@endif
 <form method="POST" action="{{ route('sales.store') }}" x-data="saleForm()" x-init="init()" @submit="submitting = true">
     @csrf
+    @if ($quote)<input type="hidden" name="quote_id" value="{{ $quote->id }}">@endif
     <div class="row g-3">
         <div class="col-xl-8">
             <div class="panel mb-3">
@@ -163,7 +172,7 @@
                         <div class="installments-box-foot" x-text="`${count}x de ${brl(remaining() / Math.max(1, count || 1))}`"></div>
                     </div>
 
-                    <div class="mt-3"><x-textarea name="notes" label="Observações" rows="2" /></div>
+                    <div class="mt-3"><x-textarea name="notes" label="Observações" rows="2" :value="$quote?->notes" /></div>
                 </div>
             </div>
         </div>
@@ -203,7 +212,7 @@ function saleForm() {
         })),
         customer: @json((string) old('customer_id', $selectedCustomer ?? '')),
         method: @json(old('payment_method', 'pix')),
-        discount: @json(old('discount', '')),
+        discount: @json($initialDiscount),
         down: @json(old('down_payment', '')),
         count: Number(@json(old('installments_count', 1))) || 1,
         firstDue: @json(old('first_due_date', now()->addMonthNoOverflow()->toDateString())),

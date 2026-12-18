@@ -102,6 +102,13 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::get('/buscar', \App\Http\Controllers\SearchController::class)->name('search');
     Route::resource('sales', SaleController::class)->except('destroy');
     Route::get('/pedidos', [\App\Http\Controllers\OrderController::class, 'index'])->name('orders.index');
+    Route::resource('orcamentos', \App\Http\Controllers\QuoteController::class)->parameters(['orcamentos' => 'quote'])->names('quotes');
+    Route::get('/orcamentos/{quote}/whatsapp', [\App\Http\Controllers\QuoteController::class, 'whatsapp'])->name('quotes.whatsapp');
+    Route::post('/orcamentos/{quote}/recusar', [\App\Http\Controllers\QuoteController::class, 'refuse'])->name('quotes.refuse');
+    Route::post('/orcamentos/{quote}/reabrir', [\App\Http\Controllers\QuoteController::class, 'reopen'])->name('quotes.reopen');
+    Route::post('/products/{product}/espera', [\App\Http\Controllers\ProductWaitController::class, 'store'])->name('waits.store');
+    Route::get('/espera/{wait}/avisar', [\App\Http\Controllers\ProductWaitController::class, 'notify'])->name('waits.notify');
+    Route::delete('/espera/{wait}', [\App\Http\Controllers\ProductWaitController::class, 'destroy'])->name('waits.destroy');
     Route::post('/pedidos/{order}/confirmar', [\App\Http\Controllers\OrderController::class, 'confirm'])->whereNumber('order')->name('orders.confirm');
     Route::post('/pedidos/{order}/recusar', [\App\Http\Controllers\OrderController::class, 'reject'])->whereNumber('order')->name('orders.reject');
     Route::post('/hoje/feito', [\App\Http\Controllers\DashboardController::class, 'check'])->name('today.check');

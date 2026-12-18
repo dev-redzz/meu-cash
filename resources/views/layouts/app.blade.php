@@ -19,6 +19,7 @@
         'Operação' => [
             ['Dashboard', 'dashboard', 'dashboard', 'home', false],
             ['Vendas', 'sales.index', 'sales.*', 'cart', false],
+            ['Orçamentos', 'quotes.index', 'quotes.*', 'receipt', false],
             ...($showOrders ? [['Pedidos online', 'orders.index', 'orders.*', 'bag', false]] : []),
             ['Clientes', 'customers.index', 'customers.*', 'users', false],
         ],
@@ -39,7 +40,7 @@
     ];
     $tabs = [
         ['Início', 'dashboard', 'dashboard', 'home'],
-        ['Vendas', 'sales.index', 'sales.*', 'cart'],
+        ['Vendas', 'sales.index', 'sales.*|quotes.*', 'cart'],
         ['Produtos', 'products.index', 'products.*|categories.*|stock.*|tools.*|labels.*', 'box'],
         ['Clientes', 'customers.index', 'customers.*', 'users'],
     ];

@@ -119,6 +119,10 @@
 
 @include('products._grade')
 
+@if ($showWaits)
+    @include('products._waits')
+@endif
+
 <div class="row g-3 mb-3">
     <div class="col-6 col-xl-3"><x-stat label="Total investido" icon="arrow-out" accent="amber" :value="money($product->totalInvested())" :hint="'Compra '.money((float) $product->purchase_price * max(1, $product->initial_quantity)).' + despesas '.money($product->expenses_total)" /></div>
     <div class="col-6 col-xl-3"><x-stat label="Faturamento esperado" icon="dollar" accent="blue" :value="money((float) $product->sale_price * max(1, $product->initial_quantity))" :hint="max(1, $product->initial_quantity).' × '.money($product->sale_price)" /></div>

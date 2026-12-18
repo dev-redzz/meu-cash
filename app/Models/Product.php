@@ -66,6 +66,11 @@ class Product extends Model
         return $this->hasMany(ProductExpense::class)->latest('date');
     }
 
+    public function waits(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProductWait::class);
+    }
+
     public function saleItems(): HasMany
     {
         return $this->hasMany(SaleItem::class);

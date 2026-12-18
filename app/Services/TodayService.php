@@ -63,6 +63,21 @@ class TodayService
             ];
         }
 
+        // Chegou o que o cliente pediu: produto voltou ao estoque e tem gente esperando.
+        $arrived = \App\Models\ProductWait::waiting()
+            ->whereHas('product', fn ($q) => $q->where('quantity', '>', 0))
+            ->with('product')->get()->groupBy('product_id');
+        foreach ($arrived->take(4) as $waits) {
+            $product = $waits->first()->product;
+            $names = $waits->pluck('name')->map(fn ($n) => str($n)->explode(' ')->first());
+            $tasks[] = [
+                'key' => 'arrived-'.$product->id, 'tone' => 'order',
+                'title' => 'Chegou '.$product->fullName(),
+                'text' => ($waits->count() === 1 ? $names->first().' está esperando.' : $names->take(3)->join(', ', ' e ').($waits->count() > 3 ? ' e mais '.($waits->count() - 3) : '').' estão esperando.'),
+                'action' => ['label' => 'Avisar', 'url' => route('products.show', $product).'#espera'],
+            ];
+        }
+
         // Atrasadas.
         $late = Installment::open()->whereDate('due_date', '<', $today->toDateString());
         $lateCount = (clone $late)->count();

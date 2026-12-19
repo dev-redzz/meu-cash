@@ -54,6 +54,7 @@ class DashboardController extends Controller
         $todaySales = Sale::completed()->whereDate('sale_date', $today);
 
         return view('dashboard', [
+            'latestNews' => \App\Models\Announcement::unseenFor($request->user())->first(),
             'period' => $period,
             'compare' => $previous,
             'summary' => $summary,

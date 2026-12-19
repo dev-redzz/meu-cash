@@ -69,6 +69,7 @@
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-3">
                     <a href="{{ route('platform.errors') }}" class="btn btn-cta btn-cta-light btn-cta-sm"><span class="btn-cta-icon"><x-icon name="eye" width="14" height="14" /></span>Ver erros</a>
+                    <a href="{{ route('platform.news') }}" class="btn btn-cta btn-cta-light btn-cta-sm"><span class="btn-cta-icon"><x-icon name="sparkles" width="14" height="14" /></span>Novidades</a>
                     <a href="{{ route('platform.feedback') }}" class="btn btn-cta btn-cta-light btn-cta-sm"><span class="btn-cta-icon"><x-icon name="note" width="14" height="14" /></span>Sugestões @if ($unreadFeedback)<span class="pill pill-danger ms-1">{{ $unreadFeedback }} novas</span>@else ({{ $totalFeedback }}) @endif</a>
                 </div>
             </div>

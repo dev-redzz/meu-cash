@@ -20,6 +20,17 @@
 
 @section('content')
 <div class="dash2">
+    @if ($latestNews)
+        <div class="news-card">
+            <span class="news-card-icon"><x-icon name="sparkles" width="18" height="18" /></span>
+            <div class="min-w-0 flex-grow-1">
+                <div class="news-card-title">Novidade: {{ $latestNews->title }}</div>
+                <div class="news-card-body">{{ $latestNews->body }}</div>
+            </div>
+            <a href="{{ route('news.index') }}" class="btn btn-light btn-sm flex-shrink-0">Ver novidades</a>
+            <form method="POST" action="{{ route('news.seen') }}" class="flex-shrink-0">@csrf<button class="btn-close" aria-label="Fechar novidade"></button></form>
+        </div>
+    @endif
 
     <div class="dash2-top">
         <section class="panel dash2-perf">

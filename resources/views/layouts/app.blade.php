@@ -100,6 +100,12 @@
 
             <div class="topbar-actions">
                 <a href="{{ route('search') }}" class="btn btn-icon btn-ghost d-md-none" aria-label="Buscar"><x-icon name="search" /></a>
+                <a href="{{ route('news.index') }}" class="btn btn-icon btn-ghost position-relative" aria-label="O que há de novo{{ $unseenNews ? ' ('.$unseenNews.' para ver)' : '' }}" title="O que há de novo">
+                    <x-icon name="sparkles" />
+                    @if ($unseenNews > 0)
+                        <span class="dot-count dot-news">{{ $unseenNews > 9 ? '9+' : $unseenNews }}</span>
+                    @endif
+                </a>
                 <a href="{{ route('notifications.index') }}" class="btn btn-icon btn-ghost position-relative" aria-label="Notificações">
                     <x-icon name="bell" />
                     @if ($unreadNotifications > 0)

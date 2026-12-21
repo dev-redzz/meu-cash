@@ -46,6 +46,6 @@ class PasswordLoginController extends Controller
             throw ValidationException::withMessages(['email' => 'Seu acesso foi desativado. Fale com o administrador da sua empresa.']);
         }
 
-        return $login->loginAndRedirect($request, $user, $request->boolean('remember'));
+        return $login->loginAndRedirect($request, $user, $request->boolean('remember'), 'com e-mail e senha');
     }
 }

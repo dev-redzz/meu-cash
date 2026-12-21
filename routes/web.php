@@ -43,6 +43,8 @@ Route::prefix('cliente')->name('portal.')->group(function () {
         Route::get('/parcelas/{installment}/pix/situacao', [\App\Http\Controllers\Portal\PixController::class, 'status'])->whereNumber('installment')->middleware('throttle:40,1')->name('pix.status');
     });
 });
+Route::get('/conta/proteger/{user}', [\App\Http\Controllers\Auth\ProtectAccountController::class, 'show'])->whereNumber('user')->middleware(['signed', 'throttle:20,1'])->name('account.protect');
+Route::post('/conta/proteger/{user}', [\App\Http\Controllers\Auth\ProtectAccountController::class, 'store'])->whereNumber('user')->middleware(['signed', 'throttle:10,1']);
 Route::post('/webhooks/mercadopago/loja/{company}', [\App\Http\Controllers\MercadoPagoWebhookController::class, 'store'])->whereNumber('company')->middleware('throttle:120,1')->name('webhooks.mercadopago.store');
 Route::post('/webhooks/mercadopago/plataforma', [\App\Http\Controllers\MercadoPagoWebhookController::class, 'platform'])->middleware('throttle:120,1')->name('webhooks.mercadopago.platform');
 Route::get('/loja/{slug}', [\App\Http\Controllers\CatalogController::class, 'show'])->where('slug', '[a-z0-9-]+')->middleware('throttle:120,1')->name('catalog.show');
@@ -86,6 +88,7 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::post('/minha-conta/email', [\App\Http\Controllers\AccountController::class, 'email'])->middleware('throttle:4,1')->name('account.email');
     Route::get('/minha-conta/email/{user}/confirmar', [\App\Http\Controllers\AccountController::class, 'confirmEmail'])->middleware('signed')->name('account.email.confirm');
     Route::post('/minha-conta/sair-dos-outros', [\App\Http\Controllers\AccountController::class, 'logoutOthers'])->name('account.logout-others');
+    Route::delete('/minha-conta/aparelhos/{key}', [\App\Http\Controllers\AccountController::class, 'logoutDevice'])->where('key', '[a-f0-9]{20}')->name('account.logout-device');
     Route::redirect('/ferramentas', '/ferramentas/codigos')->name('tools.index');
     Route::get('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'index'])->name('tools.barcodes');
     Route::get('/ferramentas/catalogo-pdf', [\App\Http\Controllers\Tools\CatalogPdfController::class, 'index'])->name('tools.catalog-pdf');

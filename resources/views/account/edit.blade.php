@@ -4,31 +4,6 @@
 
 @section('subtitle', 'Seus dados de acesso. Só você vê e muda o que está aqui.')
 
-@php
-    $device = function (?string $ua) {
-        $ua = (string) $ua;
-        $browser = match (true) {
-            str_contains($ua, 'Edg/') => 'Edge',
-            str_contains($ua, 'OPR/') => 'Opera',
-            str_contains($ua, 'SamsungBrowser') => 'Samsung Internet',
-            str_contains($ua, 'Chrome/') => 'Chrome',
-            str_contains($ua, 'Firefox/') => 'Firefox',
-            str_contains($ua, 'Safari/') => 'Safari',
-            default => 'Navegador',
-        };
-        $system = match (true) {
-            str_contains($ua, 'Android') => 'Android',
-            str_contains($ua, 'iPhone') || str_contains($ua, 'iPad') => 'iPhone/iPad',
-            str_contains($ua, 'Windows') => 'Windows',
-            str_contains($ua, 'Mac OS') => 'Mac',
-            str_contains($ua, 'Linux') => 'Linux',
-            default => 'aparelho',
-        };
-        $mobile = in_array($system, ['Android', 'iPhone/iPad'], true);
-
-        return [$browser.' no '.$system, $mobile ? 'phone' : 'monitor'];
-    };
-@endphp
 
 @section('content')
 <div class="row g-3">
@@ -110,19 +85,26 @@
                 <span class="stat-icon accent-green"><x-icon name="monitor" width="18" height="18" /></span>
                 <div class="min-w-0">
                     <h2 class="panel-title">Aparelhos conectados</h2>
-                    <p class="form-section-desc">Onde sua conta está aberta agora.</p>
+                    <p class="form-section-desc">Onde sua conta está aberta agora. Se ela for aberta num aparelho novo, avisamos no seu e-mail.</p>
                 </div>
             </header>
             <ul class="list-unstyled mb-0 device-list">
                 @forelse ($sessions as $session)
-                    @php [$label, $icon] = $device($session->user_agent); @endphp
+                    @php [$label, $icon] = \App\Support\DeviceName::from($session->user_agent); $isCurrent = $session->id === $currentSession; @endphp
                     <li>
                         <span class="device-icon"><x-icon :name="$icon" width="18" height="18" /></span>
                         <div class="min-w-0 flex-grow-1">
                             <div class="fw-semibold">{{ $label }}</div>
-                            <div class="small text-muted-2">{{ $session->id === $currentSession ? 'Este aparelho' : 'Ativo '.\Illuminate\Support\Carbon::createFromTimestamp($session->last_activity)->locale('pt_BR')->diffForHumans() }}</div>
+                            <div class="small text-muted-2">{{ $isCurrent ? 'Este aparelho' : 'Ativo '.\Illuminate\Support\Carbon::createFromTimestamp($session->last_activity)->locale('pt_BR')->diffForHumans() }}@if ($session->ip_address) · IP {{ $session->ip_address }}@endif</div>
                         </div>
-                        @if ($session->id === $currentSession)<span class="badge rounded-pill device-now">Agora</span>@endif
+                        @if ($isCurrent)
+                            <span class="badge rounded-pill device-now">Agora</span>
+                        @else
+                            <form method="POST" action="{{ route('account.logout-device', \App\Support\DeviceName::sessionKey($session->id)) }}" data-confirm="Tirar sua conta do {{ $label }}?">
+                                @csrf @method('DELETE')
+                                <button class="btn btn-light btn-sm device-out">Sair</button>
+                            </form>
+                        @endif
                     </li>
                 @empty
                     <li class="text-muted-2 small">Só este aparelho.</li>

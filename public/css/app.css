@@ -2337,3 +2337,5 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .pdf-cat input:focus-visible + span { outline: 2px solid #12b76a; outline-offset: 2px; }
 .pdf-result-head { display: flex; align-items: center; gap: .85rem; }
 .pdf-file-icon { width: 46px; height: 56px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; background: #fef3f2; color: #d92d20; font-weight: 800; font-size: .78rem; border: 1px solid #fecdca; }
+.device-out { color: #b42318; font-weight: 600; }
+.device-out:hover { background: #fef3f2; color: #b42318; }

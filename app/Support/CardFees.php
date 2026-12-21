@@ -5,7 +5,7 @@ namespace App\Support;
 use App\Models\Setting;
 
 /**
- * Taxas da maquininha configuradas pela loja (Configurações › Taxas da maquininha).
+ * Taxas da maquininha configuradas pela loja (Ferramentas › Vendas e caixa › Taxas da maquininha).
  * Crédito parcelado = taxa à vista + taxa extra por parcela depois da 1ª.
  */
 class CardFees

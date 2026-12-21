@@ -46,7 +46,7 @@ class CustomerController extends Controller
         $today = Carbon::today()->toDateString();
 
         $sales = $customer->sales()->latest('sale_date')->get();
-        $installments = $customer->installments()->with('sale')->open()->orderBy('due_date')->get();
+        $installments = $customer->installments()->with('sale')->open()->orderBy('due_date')->get()->each->setRelation('customer', $customer);
         $payments = $customer->payments()->with(['installment', 'sale'])->latest('paid_at')->get();
 
         $totals = [

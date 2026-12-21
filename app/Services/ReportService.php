@@ -70,7 +70,8 @@ class ReportService
         foreach ($now as $label => [$value, $isMoney]) {
             $old = $before[$label][0];
             $change = abs($old) >= 0.01 ? round(($value - $old) / abs($old) * 100) : null;
-            $rows[] = [$label, $isMoney ? money($value) : (string) $value, $isMoney ? money($old) : (string) $old, $change === null ? '—' : ($change >= 0 ? '+' : '').$change.'%'];
+            $m = fn ($v) => $v < 0 ? '− '.money(abs($v)) : money($v);
+            $rows[] = [$label, $isMoney ? $m($value) : (string) $value, $isMoney ? $m($old) : (string) $old, $change === null ? '—' : ($change >= 0 ? '+' : '').$change.'%'];
         }
         $overdue = $insights->overdue();
         $rows[] = ['Atrasado hoje', money($overdue['total']), '—', $overdue['count'].' parcelas'];

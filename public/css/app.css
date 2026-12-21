@@ -2279,14 +2279,8 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .field-rows { list-style: none; counter-reset: f; padding: 0; margin: 0 0 .75rem; display: grid; gap: .5rem; }
 .field-rows li { display: flex; align-items: center; gap: .5rem; counter-increment: f; }
 .field-rows li::before { content: counter(f); width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--mc-soft); color: var(--mc-muted); font-size: .78rem; font-weight: 700; display: grid; place-items: center; }
-.field-examples { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: .86rem; }
-.field-examples dt { font-weight: 600; color: var(--mc-ink); }
-.field-examples dd { margin: 0; color: var(--mc-muted); }
-.field-term { border: 1px solid var(--mc-line); border-radius: 12px; padding: .7rem .85rem; display: flex; flex-direction: column; gap: 2px; font-size: .86rem; }
-.field-term b { color: var(--mc-ink); }
-.field-term span { color: var(--mc-muted); }
 [data-bs-theme="dark"] .field-rows li::before { background: rgba(255, 255, 255, .06); }
-[data-bs-theme="dark"] .field-examples dt, [data-bs-theme="dark"] .field-term b { color: #e7ecf5; }
+
 .doc-logo-bg { display: inline-flex; align-items: center; gap: .5rem; margin-top: .5rem; font-size: .85rem; color: var(--mc-muted); cursor: pointer; }
 .doc-logo-bg input[type=color] { width: 30px; height: 30px; padding: 0; border: 1px solid var(--mc-line); border-radius: 8px; background: none; cursor: pointer; }
 
@@ -2347,12 +2341,9 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 [data-bs-theme="dark"] .pdf-file-icon { background: rgba(240, 68, 56, .12); border-color: rgba(240, 68, 56, .35); color: #fda29b; }
 .device-out { color: #b42318; font-weight: 600; }
 .device-out:hover { background: #fef3f2; color: #b42318; }
-.two-factor-state { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; font-size: .9rem; padding: .35rem .7rem; border-radius: 999px; }
-.two-factor-state.is-on { background: #dcfae6; color: #067647; }
 .two-factor-code { font-size: 1.5rem; letter-spacing: .4em; text-align: center; font-weight: 700; }
 [data-bs-theme="dark"] .device-out { color: #f97066; }
 [data-bs-theme="dark"] .device-out:hover { background: rgba(240, 68, 56, .12); color: #fda29b; }
-[data-bs-theme="dark"] .two-factor-state.is-on { background: rgba(18, 183, 106, .14); color: #75e0a7; }
 [data-bs-theme="dark"] .device-now { background: rgba(18, 183, 106, .14); color: #75e0a7; }
 [data-bs-theme="dark"] .account-email .badge.text-bg-light { background: rgba(255, 255, 255, .08) !important; color: #e3e8f0 !important; border-color: #2c394e !important; }
 .two-factor-switch { display: flex; align-items: center; gap: .6rem; padding-left: 0; }
@@ -2489,3 +2480,17 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 
 /* Venda: a coluna do resumo desce junto com a página (nada fica preso no topo). */
 .sale-side { position: static; }
+
+.tools-switch { display: inline-flex; align-items: center; gap: .4rem; font-size: .85rem; font-weight: 600; color: var(--mc-muted); text-decoration: none; padding: .45rem .8rem; border-radius: 10px; }
+.tools-switch:hover { background: var(--mc-soft); color: var(--mc-primary, #155eef); }
+[data-bs-theme="dark"] .btn-light:disabled, [data-bs-theme="dark"] .btn-light.disabled { background: var(--mc-soft); border-color: var(--mc-line); color: var(--mc-faint); opacity: .7; }
+
+/* ===== Página Ferramentas (cartões) ===== */
+.tool-groups { display: grid; gap: 1.75rem; }
+.tool-group-title { display: flex; align-items: center; gap: .65rem; font-size: 1.05rem; font-weight: 800; margin: 0 0 .8rem; }
+.tool-grid { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.tool-card { display: flex; gap: .8rem; align-items: flex-start; padding: 1rem 1.1rem; border: 1px solid var(--mc-line); border-radius: 16px; background: var(--mc-surface, #fff); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.tool-card:hover { border-color: var(--mc-primary, #155eef); box-shadow: 0 6px 18px rgba(21, 94, 239, .08); }
+.tool-card-icon { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--mc-soft); color: var(--mc-primary, #155eef); }
+.tool-card-title { display: block; font-weight: 700; }
+.tool-card-desc { display: block; font-size: .85rem; color: var(--mc-faint); margin-top: .15rem; line-height: 1.35; }

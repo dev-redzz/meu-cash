@@ -1,18 +1,9 @@
-{{-- Ferramentas de produtos: tudo o que ajuda a organizar o cadastro, num lugar só. --}}
+{{-- Ferramentas: uma barra de abas por categoria (produtos ou vendas), com um atalho para a outra. --}}
 @php
-    $toolTabs = [
-        ['Código de barras', 'tools.barcodes', 'tools.barcodes*', 'barcode'],
-        ['Etiquetas', 'labels.index', 'labels.*', 'printer'],
-        ['Catálogo em PDF', 'tools.catalog-pdf', 'tools.catalog-pdf*', 'whatsapp'],
-        ['Categorias', 'categories.index', 'categories.*', 'tag'],
-        ['Importar planilha', 'products.import.create', 'products.import.*', 'upload'],
-    ];
-    if (auth()->user()->isAdmin()) {
-        $toolTabs[] = ['Campos do produto', 'tools.fields', 'tools.fields*', 'pencil'];
-        $toolTabs[] = ['Termo de garantia', 'tools.warranty', 'tools.warranty*', 'lock'];
-    }
+    $isAdmin = auth()->user()->isAdmin();
+    [$groupTitle, $groupIcon, $toolTabs, $groupKey] = \App\Support\ToolMenu::current($isAdmin) ?? ['Ferramentas', 'wrench', [], null];
 @endphp
-<nav class="mb-3" aria-label="Ferramentas de produtos">
+<nav class="mb-3" aria-label="{{ $groupTitle }}">
     <ul class="nav nav-tabs-plain tools-tabs">
         @foreach ($toolTabs as [$label, $route, $pattern, $icon])
             <li class="nav-item">
@@ -23,3 +14,6 @@
         @endforeach
     </ul>
 </nav>
+@push('page-actions')
+    <a href="{{ route('tools.index') }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="wrench" width="16" height="16" /></span>Todas as ferramentas</a>
+@endpush

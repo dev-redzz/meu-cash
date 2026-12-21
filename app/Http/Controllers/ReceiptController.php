@@ -64,7 +64,7 @@ class ReceiptController extends Controller
 
     private function pdf(Sale $sale)
     {
-        $sale->load(['customer', 'user', 'items.product', 'installments' => fn ($q) => $q->orderBy('number'), 'payments' => fn ($q) => $q->orderBy('paid_at')]);
+        $sale->load(['customer', 'user', 'items.product', 'installments' => fn ($q) => $q->orderBy('number'), 'payments' => fn ($q) => $q->with('installment')->orderBy('paid_at')]);
         $sale->customer?->ensureAccessCode();
 
         $terms = collect(preg_split('/\r\n|\r|\n/', (string) \App\Models\Setting::get('receipt_terms')))

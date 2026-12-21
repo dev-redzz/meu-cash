@@ -12,11 +12,11 @@ class Category extends Model
 {
     use BelongsToCompany;
 
-    protected $fillable = ['name', 'type'];
+    protected $fillable = ['name', 'type', 'monthly_goal', 'commission_rate'];
 
     protected function casts(): array
     {
-        return ['type' => CategoryType::class];
+        return ['type' => CategoryType::class, 'monthly_goal' => 'decimal:2', 'commission_rate' => 'decimal:2'];
     }
 
     public function products(): HasMany

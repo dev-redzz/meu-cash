@@ -163,6 +163,7 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/plataforma/erros/resolvidos', [PlatformController::class, 'clearResolved'])->name('platform.errors.clear');
     });
 
+    Route::get('/minhas-vendas', [SellerController::class, 'mine'])->name('sellers.mine');
     Route::get('/caixa', [\App\Http\Controllers\CashController::class, 'index'])->name('cash.index');
     Route::post('/caixa/abrir', [\App\Http\Controllers\CashController::class, 'open'])->name('cash.open');
     Route::post('/caixa/movimento', [\App\Http\Controllers\CashController::class, 'move'])->name('cash.move');
@@ -198,6 +199,7 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/sales/{sale}', [SaleController::class, 'destroy'])->name('sales.destroy');
 
         Route::get('/vendedores', SellerController::class)->name('sellers.index');
+        Route::put('/vendedores/categorias', [SellerController::class, 'categories'])->name('sellers.categories');
         Route::get('/financeiro', [FinanceController::class, 'index'])->name('finance.index');
         Route::post('/financeiro/lancamentos', [FinanceController::class, 'store'])->name('finance.store');
         Route::delete('/financeiro/lancamentos/{transaction}', [FinanceController::class, 'destroy'])->name('finance.destroy');

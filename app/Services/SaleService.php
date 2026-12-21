@@ -77,12 +77,21 @@ class SaleService
 
             $seller = User::where('company_id', tenant_id())->find($data['user_id'] ?? null) ?? auth()->user();
             $rate = round((float) ($seller?->commission_rate ?? 0), 2);
+            // Comissão por regra: a categoria do produto pode ter comissão própria, que vale no lugar da do vendedor.
+            $commission = 0.0;
+            $share = $subtotal > 0 ? $total / $subtotal : 0;
+            foreach ($lines as $line) {
+                $lineRate = $line['product']?->category?->commission_rate;
+                $commission += $line['total'] * $share * (float) ($lineRate ?? $rate) / 100;
+            }
+            $commission = round($commission, 2);
+            $rate = $total > 0 ? round($commission / $total * 100, 2) : $rate;
 
             $sale = Sale::create([
                 'customer_id' => $data['customer_id'] ?? null,
                 'user_id' => $seller?->id,
                 'commission_rate' => $rate,
-                'commission' => round($total * $rate / 100, 2),
+                'commission' => $commission,
                 'sale_date' => $data['sale_date'],
                 'subtotal' => $subtotal,
                 'discount' => $discount,

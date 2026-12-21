@@ -144,7 +144,7 @@
                                 <span>{{ number_format($goal->progress, 0, ',', '.') }}%</span>
                             </div>
                             <div class="min-w-0">
-                                <div class="fw-semibold">{{ $title }} no mês</div>
+                                <a href="{{ route('sellers.mine') }}" class="fw-semibold text-body">{{ $title }} no mês</a>
                                 <div class="small text-muted-2">{{ money($goal->done) }} de {{ money($goal->goal) }}</div>
                                 <div class="small {{ $goal->missing > 0 ? 'text-muted-2' : 'text-positive fw-semibold' }}">{{ $goal->missing > 0 ? 'Faltam '.money($goal->missing).' · '.money($goal->per_day).'/dia' : 'Meta batida' }}</div>
                             </div>

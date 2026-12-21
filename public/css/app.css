@@ -2454,3 +2454,15 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 @media (min-width: 992px) { .forecast-notes { grid-template-columns: repeat(4, 1fr); } }
 .forecast-notes > div { border: 1px solid var(--mc-line); border-radius: 12px; padding: .5rem .7rem; display: flex; flex-direction: column; }
 .forecast-notes span { font-size: .75rem; color: var(--mc-faint); }
+
+/* ===== Minhas vendas (painel do vendedor) ===== */
+.mine-hero { background: linear-gradient(135deg, #0b1f4d, #133a8a); color: #fff; border-radius: 20px; padding: 1.4rem 1.5rem; }
+.mine-hero-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 992px) { .mine-hero-grid { grid-template-columns: repeat(4, 1fr); } }
+.mine-hero-grid > div { display: flex; flex-direction: column; }
+.mine-hero-grid span { font-size: .82rem; color: #b8c7e6; }
+.mine-hero-grid strong { font-size: 1.55rem; font-weight: 800; letter-spacing: -.01em; }
+.mine-hero-grid small { color: #b8c7e6; font-size: .78rem; }
+.mine-hero-bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.15); margin-top: 1.1rem; overflow: hidden; }
+.mine-hero-bar > span { display: block; height: 100%; border-radius: 99px; background: #5fe3a1; }
+.mine-hero-note { font-size: .8rem; color: #b8c7e6; margin-top: .4rem; }

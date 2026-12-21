@@ -4,31 +4,6 @@
 
 @section('subtitle', 'Seus dados de acesso. Só você vê e muda o que está aqui.')
 
-@php
-    $device = function (?string $ua) {
-        $ua = (string) $ua;
-        $browser = match (true) {
-            str_contains($ua, 'Edg/') => 'Edge',
-            str_contains($ua, 'OPR/') => 'Opera',
-            str_contains($ua, 'SamsungBrowser') => 'Samsung Internet',
-            str_contains($ua, 'Chrome/') => 'Chrome',
-            str_contains($ua, 'Firefox/') => 'Firefox',
-            str_contains($ua, 'Safari/') => 'Safari',
-            default => 'Navegador',
-        };
-        $system = match (true) {
-            str_contains($ua, 'Android') => 'Android',
-            str_contains($ua, 'iPhone') || str_contains($ua, 'iPad') => 'iPhone/iPad',
-            str_contains($ua, 'Windows') => 'Windows',
-            str_contains($ua, 'Mac OS') => 'Mac',
-            str_contains($ua, 'Linux') => 'Linux',
-            default => 'aparelho',
-        };
-        $mobile = in_array($system, ['Android', 'iPhone/iPad'], true);
-
-        return [$browser.' no '.$system, $mobile ? 'phone' : 'monitor'];
-    };
-@endphp
 
 @section('content')
 <div class="row g-3">
@@ -83,6 +58,37 @@
             </div>
         </section>
 
+        <section class="panel mb-3" id="duas-etapas">
+            <header class="form-section-head">
+                <span class="stat-icon accent-{{ $user->two_factor || $twoFactorRequired ? 'green' : 'amber' }}"><x-icon name="lock" width="18" height="18" /></span>
+                <div class="min-w-0">
+                    <h2 class="panel-title">Login em duas etapas</h2>
+                    <p class="form-section-desc">Ao entrar com e-mail e senha num aparelho novo, pedimos também um código enviado para o seu e-mail. Quem descobrir sua senha não entra sem ele.</p>
+                </div>
+            </header>
+            <div class="panel-body">
+                @if (! $user->hasPassword())
+                    <p class="small text-muted-2 mb-0">Você entra com o Google, que já faz essa verificação. Se criar uma senha, pode ligar aqui também.</p>
+                @elseif ($twoFactorRequired)
+                    <div class="two-factor-state is-on"><x-icon name="check" width="16" height="16" /> Ligado: sua empresa exige o login em duas etapas.</div>
+                @elseif ($user->two_factor)
+                    <div class="two-factor-state is-on mb-3"><x-icon name="check" width="16" height="16" /> Ligado</div>
+                    <form method="POST" action="{{ route('account.two-factor') }}" class="row g-2 align-items-end">
+                        @csrf @method('PUT')
+                        <input type="hidden" name="enabled" value="0">
+                        <div class="col-sm-7"><x-input name="current_password" type="password" label="Senha atual, para desligar" autocomplete="current-password" class="mb-0" /></div>
+                        <div class="col-sm-5 mb-3"><button class="btn btn-light w-100">Desligar</button></div>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('account.two-factor') }}">
+                        @csrf @method('PUT')
+                        <input type="hidden" name="enabled" value="1">
+                        <button class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="lock" width="16" height="16" /></span>Ligar login em duas etapas</button>
+                    </form>
+                @endif
+            </div>
+        </section>
+
         <section class="panel" id="email">
             <header class="form-section-head">
                 <span class="stat-icon accent-violet"><x-icon name="note" width="18" height="18" /></span>
@@ -110,19 +116,26 @@
                 <span class="stat-icon accent-green"><x-icon name="monitor" width="18" height="18" /></span>
                 <div class="min-w-0">
                     <h2 class="panel-title">Aparelhos conectados</h2>
-                    <p class="form-section-desc">Onde sua conta está aberta agora.</p>
+                    <p class="form-section-desc">Onde sua conta está aberta agora. Se ela for aberta num aparelho novo, avisamos no seu e-mail.</p>
                 </div>
             </header>
             <ul class="list-unstyled mb-0 device-list">
                 @forelse ($sessions as $session)
-                    @php [$label, $icon] = $device($session->user_agent); @endphp
+                    @php [$label, $icon] = \App\Support\DeviceName::from($session->user_agent); $isCurrent = $session->id === $currentSession; @endphp
                     <li>
                         <span class="device-icon"><x-icon :name="$icon" width="18" height="18" /></span>
                         <div class="min-w-0 flex-grow-1">
                             <div class="fw-semibold">{{ $label }}</div>
-                            <div class="small text-muted-2">{{ $session->id === $currentSession ? 'Este aparelho' : 'Ativo '.\Illuminate\Support\Carbon::createFromTimestamp($session->last_activity)->locale('pt_BR')->diffForHumans() }}</div>
+                            <div class="small text-muted-2">{{ $isCurrent ? 'Este aparelho' : 'Ativo '.\Illuminate\Support\Carbon::createFromTimestamp($session->last_activity)->locale('pt_BR')->diffForHumans() }}@if ($session->ip_address) · IP {{ $session->ip_address }}@endif</div>
                         </div>
-                        @if ($session->id === $currentSession)<span class="badge rounded-pill device-now">Agora</span>@endif
+                        @if ($isCurrent)
+                            <span class="badge rounded-pill device-now">Agora</span>
+                        @else
+                            <form method="POST" action="{{ route('account.logout-device', \App\Support\DeviceName::sessionKey($session->id)) }}" data-confirm="Tirar sua conta do {{ $label }}?">
+                                @csrf @method('DELETE')
+                                <button class="btn btn-light btn-sm device-out">Sair</button>
+                            </form>
+                        @endif
                     </li>
                 @empty
                     <li class="text-muted-2 small">Só este aparelho.</li>

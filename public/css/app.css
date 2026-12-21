@@ -2355,3 +2355,8 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 [data-bs-theme="dark"] .two-factor-state.is-on { background: rgba(18, 183, 106, .14); color: #75e0a7; }
 [data-bs-theme="dark"] .device-now { background: rgba(18, 183, 106, .14); color: #75e0a7; }
 [data-bs-theme="dark"] .account-email .badge.text-bg-light { background: rgba(255, 255, 255, .08) !important; color: #e3e8f0 !important; border-color: #2c394e !important; }
+.two-factor-switch { display: flex; align-items: center; gap: .6rem; padding-left: 0; }
+.two-factor-switch .form-check-input { width: 2.9em; height: 1.55em; margin: 0; float: none; cursor: pointer; }
+.two-factor-switch .form-check-input:disabled { cursor: not-allowed; }
+.two-factor-switch .form-check-label { font-size: .95rem; }
+.two-factor-confirm { max-width: 360px; }

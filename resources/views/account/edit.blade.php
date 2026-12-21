@@ -67,25 +67,33 @@
                 </div>
             </header>
             <div class="panel-body">
-                @if (! $user->hasPassword())
-                    <p class="small text-muted-2 mb-0">Você entra com o Google, que já faz essa verificação. Se criar uma senha, pode ligar aqui também.</p>
-                @elseif ($twoFactorRequired)
-                    <div class="two-factor-state is-on"><x-icon name="check" width="16" height="16" /> Ligado: sua empresa exige o login em duas etapas.</div>
-                @elseif ($user->two_factor)
-                    <div class="two-factor-state is-on mb-3"><x-icon name="check" width="16" height="16" /> Ligado</div>
-                    <form method="POST" action="{{ route('account.two-factor') }}" class="row g-2 align-items-end">
-                        @csrf @method('PUT')
-                        <input type="hidden" name="enabled" value="0">
-                        <div class="col-sm-7"><x-input name="current_password" type="password" label="Senha atual, para desligar" autocomplete="current-password" class="mb-0" /></div>
-                        <div class="col-sm-5 mb-3"><button class="btn btn-light w-100">Desligar</button></div>
-                    </form>
-                @else
-                    <form method="POST" action="{{ route('account.two-factor') }}">
-                        @csrf @method('PUT')
-                        <input type="hidden" name="enabled" value="1">
-                        <button class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="lock" width="16" height="16" /></span>Ligar login em duas etapas</button>
-                    </form>
-                @endif
+                @php
+                    $tfLocked = ! $user->hasPassword() || $twoFactorRequired;
+                    $tfOn = $twoFactorRequired || ($user->hasPassword() && $user->two_factor);
+                    $tfAsk = $errors->has('two_factor_password');
+                @endphp
+                <form method="POST" action="{{ route('account.two-factor') }}" data-two-factor data-on="{{ $tfOn ? '1' : '0' }}">
+                    @csrf @method('PUT')
+                    <input type="hidden" name="enabled" value="{{ $tfOn && ! $tfAsk ? '1' : '0' }}" data-tf-value>
+                    <div class="form-check form-switch two-factor-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="two_factor_switch" @checked($tfOn && ! $tfAsk) @disabled($tfLocked) data-tf-switch>
+                        <label class="form-check-label fw-semibold" for="two_factor_switch">{{ $tfOn ? 'Ligado' : 'Desligado' }}</label>
+                    </div>
+                    @if (! $user->hasPassword())
+                        <p class="small text-muted-2 mt-2 mb-0">Você entra com o Google, que já faz essa verificação. Se criar uma senha, pode ligar aqui também.</p>
+                    @elseif ($twoFactorRequired)
+                        <p class="small text-muted-2 mt-2 mb-0">Sua empresa exige o login em duas etapas. Só um administrador pode desligar.</p>
+                    @endif
+                    @if ($tfOn && ! $tfLocked)
+                        <div class="two-factor-confirm mt-3" data-tf-confirm @if (! $tfAsk) hidden @endif>
+                            <x-input name="two_factor_password" type="password" label="Digite sua senha para desligar" autocomplete="current-password" />
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-primary btn-sm">Desligar</button>
+                                <button type="button" class="btn btn-light btn-sm" data-tf-cancel>Cancelar</button>
+                            </div>
+                        </div>
+                    @endif
+                </form>
             </div>
         </section>
 
@@ -153,4 +161,33 @@
         </section>
     </div>
 </div>
+@push('scripts')
+<script>
+// Chave do login em duas etapas: ligar salva na hora; desligar pede a senha antes.
+(() => {
+    const form = document.querySelector('[data-two-factor]');
+    const sw = form?.querySelector('[data-tf-switch]');
+    if (!sw || sw.disabled) return;
+    const value = form.querySelector('[data-tf-value]');
+    const confirm = form.querySelector('[data-tf-confirm]');
+    const wasOn = form.dataset.on === '1';
+    const label = form.querySelector('.form-check-label');
+    const sync = () => { label.textContent = sw.checked ? 'Ligado' : 'Desligado'; };
+    sync();
+    sw.addEventListener('change', () => {
+        sync();
+        if (!wasOn && sw.checked) { value.value = '1'; form.submit(); return; }
+        if (wasOn && !sw.checked && confirm) {
+            value.value = '0';
+            confirm.hidden = false;
+            confirm.querySelector('input[type=password]')?.focus();
+        }
+        if (wasOn && sw.checked && confirm) { value.value = '1'; confirm.hidden = true; }
+    });
+    form.querySelector('[data-tf-cancel]')?.addEventListener('click', () => {
+        sw.checked = true; value.value = '1'; confirm.hidden = true; sync();
+    });
+})();
+</script>
+@endpush
 @endsection

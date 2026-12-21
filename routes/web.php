@@ -94,7 +94,7 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::post('/minha-conta/sair-dos-outros', [\App\Http\Controllers\AccountController::class, 'logoutOthers'])->name('account.logout-others');
     Route::put('/minha-conta/duas-etapas', [\App\Http\Controllers\AccountController::class, 'twoFactor'])->middleware('throttle:6,1')->name('account.two-factor');
     Route::delete('/minha-conta/aparelhos/{key}', [\App\Http\Controllers\AccountController::class, 'logoutDevice'])->where('key', '[a-f0-9]{20}')->name('account.logout-device');
-    Route::get('/ferramentas', [\App\Http\Controllers\Tools\SaleSettingController::class, 'index'])->name('tools.index');
+    Route::redirect('/ferramentas', '/ferramentas/codigos')->name('tools.index');
     Route::get('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'index'])->name('tools.barcodes');
     Route::get('/ferramentas/catalogo-pdf', [\App\Http\Controllers\Tools\CatalogPdfController::class, 'index'])->name('tools.catalog-pdf');
     Route::get('/ferramentas/catalogo-pdf/dados', [\App\Http\Controllers\Tools\CatalogPdfController::class, 'data'])->middleware('throttle:30,1')->name('tools.catalog-pdf.data');

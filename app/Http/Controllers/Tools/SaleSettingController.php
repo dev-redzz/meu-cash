@@ -13,11 +13,6 @@ use Illuminate\View\View;
 /** Ferramentas de Vendas e caixa: taxas da maquininha e regras de venda. */
 class SaleSettingController extends Controller
 {
-    public function index(): View
-    {
-        return view('tools.index');
-    }
-
     public function fees(): View
     {
         return view('tools.fees', ['fees' => CardFees::config()]);

@@ -226,7 +226,8 @@
         </div>
 
         <div class="col-xl-4">
-            <div class="panel position-sticky" style="top: 80px;">
+          <div class="sale-side">
+            <div class="panel">
                 <div class="form-section-head"><span class="stat-icon accent-amber"><x-icon name="receipt" width="18" height="18" /></span><div class="min-w-0"><h2 class="panel-title">Resumo</h2></div></div>
                 <div class="panel-body">
                     <div class="d-flex justify-content-between mb-1"><span>Subtotal</span><span class="num" x-text="brl(subtotal())"></span></div>
@@ -277,6 +278,7 @@
                 </template>
                 <div class="panel-body pt-2 small text-muted-2">Valor que cai na conta. @can('admin')<a href="{{ route('settings.edit') }}#taxas">Ajustar taxas</a>@endcan</div>
             </div>
+          </div>
         </div>
     </div>
 </form>

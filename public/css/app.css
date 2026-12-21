@@ -2486,3 +2486,6 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .help-item ol li { margin-bottom: .3rem; }
 .ticket-row { padding: .85rem 1.25rem; border-top: 1px solid var(--mc-line); }
 .feedback-reply { font-size: .85rem; background: var(--mc-soft); border: 1px solid var(--mc-line); border-radius: 10px; padding: .5rem .7rem; }
+
+/* Venda: a coluna do resumo desce junto com a página (nada fica preso no topo). */
+.sale-side { position: static; }

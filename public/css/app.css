@@ -2339,3 +2339,6 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .pdf-file-icon { width: 46px; height: 56px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; background: #fef3f2; color: #d92d20; font-weight: 800; font-size: .78rem; border: 1px solid #fecdca; }
 .device-out { color: #b42318; font-weight: 600; }
 .device-out:hover { background: #fef3f2; color: #b42318; }
+.two-factor-state { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; font-size: .9rem; padding: .35rem .7rem; border-radius: 999px; }
+.two-factor-state.is-on { background: #dcfae6; color: #067647; }
+.two-factor-code { font-size: 1.5rem; letter-spacing: .4em; text-align: center; font-weight: 700; }

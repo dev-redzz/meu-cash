@@ -92,12 +92,12 @@ class LoginController extends Controller
         return $this->loginAndRedirect($request, $user);
     }
 
-    public function loginAndRedirect(Request $request, User $user, bool $remember = true, string $how = 'com Google'): RedirectResponse
+    public function loginAndRedirect(Request $request, User $user, bool $remember = true, string $how = 'com Google', bool $verified = false): RedirectResponse
     {
         Auth::login($user, $remember);
         $request->session()->regenerate();
 
-        $device = app(\App\Services\LoginDeviceService::class)->register($request, $user);
+        $device = app(\App\Services\LoginDeviceService::class)->register($request, $user, $verified);
 
         if ($user->company) {
             tenant()->set($user->company);

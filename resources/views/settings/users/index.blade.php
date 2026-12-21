@@ -104,6 +104,26 @@
                 <strong>Administrador</strong> acessa tudo. <strong>Funcionário</strong> registra vendas, clientes, produtos e recebimentos, mas não vê financeiro, relatórios e configurações, nem exclui registros.
             </div>
         </form>
+
+        <form method="POST" action="{{ route('users.two-factor') }}" class="panel mt-3">
+            @csrf @method('PUT')
+            <header class="form-section-head">
+                <span class="stat-icon accent-{{ $requireTwoFactor ? 'green' : 'amber' }}"><x-icon name="lock" width="18" height="18" /></span>
+                <div class="min-w-0">
+                    <h2 class="panel-title">Login em duas etapas</h2>
+                    <p class="form-section-desc">Quem entrar com e-mail e senha num aparelho novo recebe um código no e-mail. O aparelho fica confirmado por 30 dias.</p>
+                </div>
+            </header>
+            <div class="panel-body">
+                <div class="form-check form-switch mb-2">
+                    <input type="hidden" name="require_two_factor" value="0">
+                    <input class="form-check-input" type="checkbox" role="switch" name="require_two_factor" id="require_two_factor" value="1" @checked($requireTwoFactor)>
+                    <label class="form-check-label fw-semibold" for="require_two_factor">Exigir de toda a equipe</label>
+                </div>
+                <p class="small text-muted-2">Desligado, cada pessoa escolhe em Minha conta. Quem entra com Google usa a verificação do próprio Google.</p>
+                <button class="btn btn-light">Salvar</button>
+            </div>
+        </form>
     </div>
 </div>
 @endsection

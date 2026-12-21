@@ -42,6 +42,8 @@ class AuditLog extends Model
         'usuario_criado' => 'Usuário criado',
         'usuario_editado' => 'Usuário editado',
         'configuracoes' => 'Configurações alteradas',
+        'seguranca' => 'Segurança',
+        'conta' => 'Minha conta',
         'backup_gerado' => 'Backup gerado',
         'backup_restaurado' => 'Backup restaurado',
         'whatsapp' => 'Mensagem WhatsApp',

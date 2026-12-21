@@ -24,6 +24,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'active' => 'boolean',
+            'two_factor' => 'boolean',
             'commission_rate' => 'decimal:2',
             'monthly_goal' => 'decimal:2',
             'news_seen_at' => 'datetime',

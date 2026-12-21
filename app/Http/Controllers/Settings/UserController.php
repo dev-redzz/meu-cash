@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Settings;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\CompanyInvitation;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\AuditService;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +20,7 @@ class UserController extends Controller
         return view('settings.users.index', [
             'users' => User::where('company_id', tenant_id())->orderBy('name')->get(),
             'invitations' => CompanyInvitation::pending()->with('inviter')->latest()->get(),
+            'requireTwoFactor' => Setting::get('require_two_factor', '0') === '1',
         ]);
     }
 
@@ -39,6 +41,18 @@ class UserController extends Controller
         AuditService::log('usuario_criado', "Convite enviado para {$data['email']}");
 
         return back()->with('success', "Pronto. Peça para {$data['email']} entrar no Meu Cash com essa conta Google.");
+    }
+
+    /** Exigir (ou não) o login em duas etapas de toda a equipe. */
+    public function twoFactor(Request $request): RedirectResponse
+    {
+        $required = $request->boolean('require_two_factor');
+        Setting::put('require_two_factor', $required ? '1' : '0');
+        AuditService::log('seguranca', $required ? 'Passou a exigir login em duas etapas da equipe' : 'Deixou de exigir login em duas etapas da equipe');
+
+        return back()->with('success', $required
+            ? 'Pronto: quem entrar com e-mail e senha num aparelho novo vai precisar do código do e-mail.'
+            : 'O login em duas etapas agora é escolha de cada pessoa.');
     }
 
     public function cancelInvite(CompanyInvitation $invitation): RedirectResponse

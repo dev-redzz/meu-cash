@@ -56,6 +56,9 @@ Route::get('/recibo/{sale}', [ReceiptController::class, 'public'])->middleware([
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [PasswordLoginController::class, 'store'])->name('login.store');
+    Route::get('/login/codigo', [\App\Http\Controllers\Auth\TwoFactorController::class, 'create'])->name('login.code');
+    Route::post('/login/codigo', [\App\Http\Controllers\Auth\TwoFactorController::class, 'store'])->middleware('throttle:10,1')->name('login.code.store');
+    Route::post('/login/codigo/reenviar', [\App\Http\Controllers\Auth\TwoFactorController::class, 'resend'])->middleware('throttle:6,1')->name('login.code.resend');
     Route::get('/criar-conta', [RegisterController::class, 'create'])->name('register');
     Route::post('/criar-conta', [RegisterController::class, 'store'])->middleware('throttle:6,1')->name('register.store');
     Route::get('/esqueci-minha-senha', [PasswordResetController::class, 'request'])->name('password.request');
@@ -88,6 +91,7 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::post('/minha-conta/email', [\App\Http\Controllers\AccountController::class, 'email'])->middleware('throttle:4,1')->name('account.email');
     Route::get('/minha-conta/email/{user}/confirmar', [\App\Http\Controllers\AccountController::class, 'confirmEmail'])->middleware('signed')->name('account.email.confirm');
     Route::post('/minha-conta/sair-dos-outros', [\App\Http\Controllers\AccountController::class, 'logoutOthers'])->name('account.logout-others');
+    Route::put('/minha-conta/duas-etapas', [\App\Http\Controllers\AccountController::class, 'twoFactor'])->middleware('throttle:6,1')->name('account.two-factor');
     Route::delete('/minha-conta/aparelhos/{key}', [\App\Http\Controllers\AccountController::class, 'logoutDevice'])->where('key', '[a-f0-9]{20}')->name('account.logout-device');
     Route::redirect('/ferramentas', '/ferramentas/codigos')->name('tools.index');
     Route::get('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'index'])->name('tools.barcodes');
@@ -197,6 +201,7 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::post('/configuracoes/resumo-semanal/previa', [SettingController::class, 'previewSummary'])->middleware('throttle:5,10')->name('settings.summary.preview');
         Route::get('/equipe', [UserController::class, 'index'])->name('users.index');
         Route::post('/equipe/convites', [UserController::class, 'invite'])->name('users.invite');
+        Route::put('/equipe/duas-etapas', [UserController::class, 'twoFactor'])->name('users.two-factor');
         Route::delete('/equipe/convites/{invitation}', [UserController::class, 'cancelInvite'])->name('users.invite.cancel');
         Route::patch('/equipe/{user}', [UserController::class, 'update'])->name('users.update');
         Route::get('/auditoria', [AuditLogController::class, 'index'])->name('audit.index');

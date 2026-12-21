@@ -58,6 +58,37 @@
             </div>
         </section>
 
+        <section class="panel mb-3" id="duas-etapas">
+            <header class="form-section-head">
+                <span class="stat-icon accent-{{ $user->two_factor || $twoFactorRequired ? 'green' : 'amber' }}"><x-icon name="lock" width="18" height="18" /></span>
+                <div class="min-w-0">
+                    <h2 class="panel-title">Login em duas etapas</h2>
+                    <p class="form-section-desc">Ao entrar com e-mail e senha num aparelho novo, pedimos também um código enviado para o seu e-mail. Quem descobrir sua senha não entra sem ele.</p>
+                </div>
+            </header>
+            <div class="panel-body">
+                @if (! $user->hasPassword())
+                    <p class="small text-muted-2 mb-0">Você entra com o Google, que já faz essa verificação. Se criar uma senha, pode ligar aqui também.</p>
+                @elseif ($twoFactorRequired)
+                    <div class="two-factor-state is-on"><x-icon name="check" width="16" height="16" /> Ligado: sua empresa exige o login em duas etapas.</div>
+                @elseif ($user->two_factor)
+                    <div class="two-factor-state is-on mb-3"><x-icon name="check" width="16" height="16" /> Ligado</div>
+                    <form method="POST" action="{{ route('account.two-factor') }}" class="row g-2 align-items-end">
+                        @csrf @method('PUT')
+                        <input type="hidden" name="enabled" value="0">
+                        <div class="col-sm-7"><x-input name="current_password" type="password" label="Senha atual, para desligar" autocomplete="current-password" class="mb-0" /></div>
+                        <div class="col-sm-5 mb-3"><button class="btn btn-light w-100">Desligar</button></div>
+                    </form>
+                @else
+                    <form method="POST" action="{{ route('account.two-factor') }}">
+                        @csrf @method('PUT')
+                        <input type="hidden" name="enabled" value="1">
+                        <button class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="lock" width="16" height="16" /></span>Ligar login em duas etapas</button>
+                    </form>
+                @endif
+            </div>
+        </section>
+
         <section class="panel" id="email">
             <header class="form-section-head">
                 <span class="stat-icon accent-violet"><x-icon name="note" width="18" height="18" /></span>

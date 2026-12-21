@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Campos do produto')
+@section('title', 'Ferramentas de produtos')
 
 @php
     $rows = collect($fields)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all();

@@ -3,11 +3,10 @@
 @section('title', 'Inventário')
 
 @section('subtitle')
-    Bipe ou digite cada unidade que está na loja.
+    <a href="{{ route('stock.index') }}" class="back-link"><x-icon name="arrow-left" width="15" height="15" /> Estoque</a>
 @endsection
 
 @section('content')
-@include('tools._tabs')
 <div x-data="inventory(@js($products))" x-init="load()">
     <div class="row g-3">
         <div class="col-xl-5">

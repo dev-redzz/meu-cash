@@ -12,28 +12,20 @@ class ToolMenu
     public static function groups(): array
     {
         return [
-            'produtos' => ['Produtos e estoque', 'box', [
+            'produtos' => ['Ferramentas de produtos', 'box', [
                 ['Código de barras', 'tools.barcodes', 'tools.barcodes*', 'barcode', 'Gera códigos para o que não vem com etiqueta.', false],
                 ['Etiquetas', 'labels.index', 'labels.*', 'printer', 'Imprime etiquetas com preço e código.', false],
                 ['Catálogo em PDF', 'tools.catalog-pdf', 'tools.catalog-pdf*', 'whatsapp', 'Monta um catálogo para mandar no WhatsApp.', false],
                 ['Categorias', 'categories.index', 'categories.*', 'tag', 'Organiza produtos, despesas e serviços.', false],
                 ['Importar planilha', 'products.import.create', 'products.import.*', 'upload', 'Cadastra muitos produtos de uma vez.', false],
-                ['Inventário', 'stock.inventory', 'stock.inventory*', 'layers', 'Conta o estoque pelo leitor ou pela câmera.', false],
                 ['Campos do produto', 'tools.fields', 'tools.fields*', 'pencil', 'Campos extras do cadastro, como IMEI.', true],
                 ['Termo de garantia', 'tools.warranty', 'tools.warranty*', 'lock', 'Texto e prazo do termo de garantia.', true],
             ]],
-            'vendas' => ['Vendas e caixa', 'cart', [
+            'vendas' => ['Ferramentas de vendas', 'cart', [
                 ['Caixa do dia', 'cash.index', 'cash.*', 'wallet', 'Abre, retira e fecha conferindo cada forma.', false],
                 ['Taxas da maquininha', 'tools.fees', 'tools.fees*', 'dollar', 'Débito, crédito e parcelas: base do lucro líquido.', true],
                 ['Regras de venda', 'tools.sale-rules', 'tools.sale-rules*', 'receipt', 'Desconto máximo sem aprovação e pós-venda.', true],
                 ['Aprovações', 'approvals.index', 'approvals.*', 'check', 'Pedidos da equipe esperando você.', true],
-            ]],
-            'equipe' => ['Equipe e metas', 'team', [
-                ['Metas e comissões', 'sellers.index', 'sellers.index', 'chart', 'Meta e comissão por vendedor e por categoria.', true],
-                ['Minhas vendas', 'sellers.mine', 'sellers.mine', 'trend-up', 'Suas vendas, comissão e meta do mês.', false],
-            ]],
-            'ajuda' => ['Ajuda e aplicativo', 'note', [
-                ['Ajuda e suporte', 'help.index', 'help.*', 'note', 'Passo a passo das telas e seus chamados.', false],
             ]],
         ];
     }
@@ -55,10 +47,10 @@ class ToolMenu
     /** Categoria da página aberta agora (para as abas). */
     public static function current(bool $admin): ?array
     {
-        foreach (self::visible($admin) as [$title, $icon, $items]) {
+        foreach (self::visible($admin) as $key => [$title, $icon, $items]) {
             foreach ($items as $item) {
                 if (request()->routeIs($item[2])) {
-                    return [$title, $icon, $items];
+                    return [$title, $icon, $items, $key];
                 }
             }
         }

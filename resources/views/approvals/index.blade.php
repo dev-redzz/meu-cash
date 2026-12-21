@@ -1,8 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Aprovações')
+@section('title', 'Ferramentas de vendas')
 
-@section('subtitle', 'O que a equipe pediu para você liberar: desconto acima do limite, cancelamento de venda e ajuste de estoque.')
 
 @section('content')
 @include('tools._tabs')

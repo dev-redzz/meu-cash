@@ -1,8 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Caixa')
+@section('title', 'Ferramentas de vendas')
 
-@section('subtitle', 'Abra com o troco, registre retiradas e feche conferindo cada forma de pagamento.')
 
 @section('content')
 @include('tools._tabs')

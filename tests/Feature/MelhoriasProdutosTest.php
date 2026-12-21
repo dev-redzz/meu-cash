@@ -82,7 +82,7 @@ class MelhoriasProdutosTest extends TestCase
     public function test_taxas_da_maquininha_nas_configuracoes(): void
     {
         $this->actingAs($this->admin)->get('/configuracoes')->assertOk()->assertDontSee('Taxas da maquininha');
-        $this->get('/ferramentas/maquininha')->assertOk()->assertSee('Quanto a maquininha cobra')->assertSee('Vendas e caixa');
+        $this->get('/ferramentas/maquininha')->assertOk()->assertSee('Quanto a maquininha cobra')->assertSee('Ferramentas de vendas');
         $this->put('/ferramentas/maquininha', ['card_fee_debit' => '1,50', 'card_fee_credit' => '3,00', 'card_fee_installment' => '1,00'])->assertRedirect();
         $this->assertEquals(1.5, tenant()->run($this->admin->company, fn () => \App\Support\CardFees::debit()));
         $this->get('/ferramentas/regras-de-venda')->assertOk()->assertSee('Desconto com aprovação');

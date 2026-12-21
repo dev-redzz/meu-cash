@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Código de barras')
+@section('title', 'Ferramentas de produtos')
 
 @section('content')
 @include('tools._tabs')

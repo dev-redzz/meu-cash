@@ -171,7 +171,7 @@
                 <h1 class="page-title">@hasSection('heading') @yield('heading') @else @yield('title') @endif</h1>
                 @hasSection('subtitle')<p class="page-subtitle">@yield('subtitle')</p>@endif
             </div>
-            <div class="page-actions">@yield('actions')</div>
+            <div class="page-actions">@yield('actions')@stack('page-actions')</div>
         </div>
         @include('partials.flash')
         @include('billing._notice')

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Termo de garantia')
+@section('title', 'Ferramentas de produtos')
 
 @section('content')
 @include('tools._tabs')

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Importar planilha')
+@section('title', 'Ferramentas de produtos')
 
 
 @section('content')

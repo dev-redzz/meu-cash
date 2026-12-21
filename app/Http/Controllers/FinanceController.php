@@ -34,7 +34,15 @@ class FinanceController extends Controller
             ->get()
             ->groupBy(fn ($row) => $row->type->value);
 
+        $insights = app(\App\Services\FinanceInsightService::class);
+        $fees = $insights->cardFees($period);
+
         return view('finance.index', [
+            'fees' => $fees,
+            'net' => $insights->netProfit($period, $fees),
+            'forecast' => $insights->forecast(30),
+            'overdue' => $insights->overdue(),
+            'cash' => \App\Models\CashSession::current(),
             'period' => $period,
             'summary' => $this->finance->summary($period),
             'byOrigin' => $byOrigin,

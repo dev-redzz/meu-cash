@@ -163,6 +163,10 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/plataforma/erros/resolvidos', [PlatformController::class, 'clearResolved'])->name('platform.errors.clear');
     });
 
+    Route::get('/caixa', [\App\Http\Controllers\CashController::class, 'index'])->name('cash.index');
+    Route::post('/caixa/abrir', [\App\Http\Controllers\CashController::class, 'open'])->name('cash.open');
+    Route::post('/caixa/movimento', [\App\Http\Controllers\CashController::class, 'move'])->name('cash.move');
+    Route::post('/caixa/fechar', [\App\Http\Controllers\CashController::class, 'close'])->name('cash.close');
     Route::post('/aprovacoes/desconto', [\App\Http\Controllers\ApprovalController::class, 'discount'])->middleware('throttle:20,1')->name('approvals.discount');
     Route::get('/aprovacoes/{approval}/status', [\App\Http\Controllers\ApprovalController::class, 'status'])->name('approvals.status');
     Route::post('/sales/{sale}/pedir-cancelamento', [\App\Http\Controllers\ApprovalController::class, 'cancelSale'])->name('sales.cancel.request');

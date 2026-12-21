@@ -2441,3 +2441,16 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .approval-row form { margin: 0; }
 .sim-row { padding-top: .55rem; padding-bottom: .55rem; }
 .sim-row small { display: block; font-size: .76rem; color: var(--mc-faint); }
+
+/* ===== Financeiro: caixa futuro ===== */
+.forecast-bars { display: flex; align-items: flex-end; gap: 3px; height: 130px; }
+.forecast-bars > span { flex: 1; min-width: 3px; border-radius: 3px 3px 0 0; background: #84adff; }
+.forecast-bars > span.has-in { background: #155eef; }
+.forecast-bars > span.is-low { background: #f04438; }
+[data-bs-theme="dark"] .forecast-bars > span { background: rgba(132,173,255,.55); }
+[data-bs-theme="dark"] .forecast-bars > span.has-in { background: #528bff; }
+[data-bs-theme="dark"] .forecast-bars > span.is-low { background: #f97066; }
+.forecast-notes { display: grid; grid-template-columns: repeat(2, 1fr); gap: .5rem; margin-top: .9rem; }
+@media (min-width: 992px) { .forecast-notes { grid-template-columns: repeat(4, 1fr); } }
+.forecast-notes > div { border: 1px solid var(--mc-line); border-radius: 12px; padding: .5rem .7rem; display: flex; flex-direction: column; }
+.forecast-notes span { font-size: .75rem; color: var(--mc-faint); }

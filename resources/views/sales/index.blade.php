@@ -3,6 +3,7 @@
 @section('title', 'Vendas')
 
 @section('actions')
+    <a href="{{ route('cash.index') }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="wallet" width="16" height="16" /></span>Caixa</a>
     <a href="{{ route('sales.create') }}" class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="plus" width="16" height="16" /></span>Nova venda</a>
 @endsection
 

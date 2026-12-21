@@ -2487,9 +2487,5 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .ticket-row { padding: .85rem 1.25rem; border-top: 1px solid var(--mc-line); }
 .feedback-reply { font-size: .85rem; background: var(--mc-soft); border: 1px solid var(--mc-line); border-radius: 10px; padding: .5rem .7rem; }
 
-/* Venda: a coluna do resumo anda inteira (sem um quadro passar por cima do outro). */
-@media (min-width: 1200px) {
-    .sale-side { position: sticky; top: 80px; max-height: calc(100vh - 150px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-bottom: 2px; border-radius: 18px; }
-    .sale-side::-webkit-scrollbar { width: 6px; }
-    .sale-side::-webkit-scrollbar-thumb { background: var(--mc-line-strong); border-radius: 99px; }
-}
+/* Venda: a coluna do resumo desce junto com a página (nada fica preso no topo). */
+.sale-side { position: static; }

@@ -32,6 +32,14 @@
                 </div>
             </div>
         </div>
+        <div class="panel mt-3" id="vendas">
+            <div class="panel-header"><h2 class="panel-title">Vendas</h2></div>
+            <div class="panel-body">
+                <x-input name="max_discount" type="number" min="0" max="100" label="Desconto máximo sem aprovação (%)" :value="$settings['max_discount']" help="Acima disso, o funcionário pede aprovação e você aprova pelo celular. Administradores não precisam." />
+                <x-input name="followup_days" type="number" min="0" max="60" label="Pós-venda: mandar mensagem depois de quantos dias" :value="$settings['followup_days']" help="Aparece em Hoje na sua loja com o botão do WhatsApp. Deixe 0 para não usar." />
+                <x-textarea name="whatsapp_template_posvenda" label="Mensagem de pós-venda" rows="3" :value="$settings['whatsapp_template_posvenda']" help="Use {cliente}, {produto} e {empresa}." />
+            </div>
+        </div>
         @php $docLogo = \App\Support\DocumentLogo::path(); @endphp
         <div class="panel mt-3" id="logo">
             <div class="panel-header"><h2 class="panel-title">Logo no termo e no comprovante</h2></div>

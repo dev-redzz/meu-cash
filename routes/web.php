@@ -163,7 +163,14 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/plataforma/erros/resolvidos', [PlatformController::class, 'clearResolved'])->name('platform.errors.clear');
     });
 
+    Route::post('/aprovacoes/desconto', [\App\Http\Controllers\ApprovalController::class, 'discount'])->middleware('throttle:20,1')->name('approvals.discount');
+    Route::get('/aprovacoes/{approval}/status', [\App\Http\Controllers\ApprovalController::class, 'status'])->name('approvals.status');
+    Route::post('/sales/{sale}/pedir-cancelamento', [\App\Http\Controllers\ApprovalController::class, 'cancelSale'])->name('sales.cancel.request');
+
     Route::middleware('role:admin')->group(function () {
+        Route::get('/aprovacoes', [\App\Http\Controllers\ApprovalController::class, 'index'])->name('approvals.index');
+        Route::post('/aprovacoes/{approval}/aprovar', [\App\Http\Controllers\ApprovalController::class, 'approve'])->name('approvals.approve');
+        Route::post('/aprovacoes/{approval}/recusar', [\App\Http\Controllers\ApprovalController::class, 'refuse'])->name('approvals.refuse');
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
         Route::post('/customers/{customer}/codigo', [\App\Http\Controllers\CustomerAccessController::class, 'regenerate'])->name('customers.access.regenerate');
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');

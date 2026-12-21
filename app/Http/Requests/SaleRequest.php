@@ -34,7 +34,19 @@ class SaleRequest extends MoneyRequest
             $down = $this->input('payment_method') === 'parcelado' ? 0 : $total;
         }
 
-        $this->merge(['items' => $items, 'discount' => $this->input('discount') ?? 0, 'down_payment' => $down]);
+        // Várias formas de pagamento: o que foi pago agora é a soma das formas.
+        $splits = collect($this->input('splits', []))
+            ->filter(fn ($row) => is_array($row) && filled($row['method'] ?? null) && (float) to_decimal($row['amount'] ?? 0) > 0)
+            ->map(fn ($row) => ['method' => (string) $row['method'], 'amount' => to_decimal($row['amount'])])
+            ->values()->all();
+        if (count($splits) >= 2) {
+            $down = round(collect($splits)->sum(fn ($r) => (float) $r['amount']), 2);
+            $this->merge(['payment_method' => collect($splits)->sortByDesc(fn ($r) => (float) $r['amount'])->first()['method']]);
+        } else {
+            $splits = [];
+        }
+
+        $this->merge(['items' => $items, 'discount' => $this->input('discount') ?? 0, 'down_payment' => $down, 'splits' => $splits]);
     }
 
     public function messages(): array
@@ -67,6 +79,12 @@ class SaleRequest extends MoneyRequest
             'first_due_date' => ['nullable', 'date', 'after_or_equal:sale_date', 'before_or_equal:'.now()->addYears(5)->toDateString()],
             'interval_days' => ['nullable', 'integer', 'min:0', 'max:365'],
             'notes' => ['nullable', 'string', 'max:5000'],
+            'splits' => ['nullable', 'array', 'max:6'],
+            'splits.*.method' => ['required', Rule::in(array_keys(PaymentMethod::receiving()))],
+            'splits.*.amount' => ['required', 'numeric', 'min:0.01'],
+            'card_installments' => ['nullable', 'integer', 'min:1', 'max:24'],
+            'followup' => ['nullable', 'boolean'],
+            'approval_id' => ['nullable', 'integer'],
         ];
     }
 

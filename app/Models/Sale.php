@@ -18,12 +18,16 @@ class Sale extends Model
     protected $fillable = [
         'code', 'customer_id', 'user_id', 'sale_date', 'subtotal', 'discount', 'total', 'cost_total',
         'profit', 'commission_rate', 'commission', 'down_payment', 'payment_method', 'installments_count', 'status', 'notes',
+        'payment_split', 'card_installments', 'followup_at',
     ];
 
     protected function casts(): array
     {
         return [
             'sale_date' => 'date',
+            'payment_split' => 'array',
+            'followup_at' => 'date',
+            'card_installments' => 'integer',
             'subtotal' => 'decimal:2',
             'discount' => 'decimal:2',
             'total' => 'decimal:2',

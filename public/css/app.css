@@ -2424,3 +2424,20 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .inv-pick { max-height: 360px; overflow: auto; margin: 0 -1.25rem -1.25rem; }
 .inv-pick > li { padding: .5rem 1.25rem; }
 .inv-qty { width: 84px; flex: none; text-align: right; }
+
+/* ===== Venda: espera, várias formas, aprovação de desconto ===== */
+.held-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .7rem .9rem; margin-bottom: 1rem; border: 1px dashed var(--mc-line-strong); border-radius: 14px; background: var(--mc-soft); }
+.held-bar-title { display: inline-flex; align-items: center; gap: .35rem; font-weight: 700; margin-right: .25rem; }
+.held-chip { display: inline-flex; align-items: center; border: 1px solid var(--mc-line); background: var(--mc-surface, #fff); border-radius: 99px; overflow: hidden; }
+.held-chip > button { border: 0; background: none; padding: .3rem .7rem; font-size: .85rem; color: inherit; }
+.held-chip > button:first-child:hover { background: var(--mc-soft); }
+.held-chip-x { padding: .3rem .55rem !important; color: var(--mc-faint) !important; border-left: 1px solid var(--mc-line) !important; }
+.split-box { border: 1px solid var(--mc-line); border-radius: 14px; padding: .75rem; background: var(--mc-soft); }
+.split-row { display: grid; grid-template-columns: 1fr 140px 34px; gap: .5rem; align-items: center; margin-bottom: .5rem; }
+.split-foot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.discount-alert { margin: 0 1.25rem 1rem; padding: .8rem .9rem; border-radius: 12px; background: #fffaeb; border: 1px solid #fedf89; color: #93370d; }
+[data-bs-theme="dark"] .discount-alert { background: rgba(247,144,9,.12); border-color: rgba(247,144,9,.35); color: #fec84b; }
+.approval-row { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .85rem 1.25rem; border-top: 1px solid var(--mc-line); }
+.approval-row form { margin: 0; }
+.sim-row { padding-top: .55rem; padding-bottom: .55rem; }
+.sim-row small { display: block; font-size: .76rem; color: var(--mc-faint); }

@@ -103,6 +103,17 @@ class StockController extends Controller
     public function applyInventory(Request $request, \App\Services\ProductService $service): \Illuminate\Http\RedirectResponse
     {
         $data = $request->validate(['counts' => ['required', 'array', 'max:5000'], 'counts.*' => ['integer', 'min:0', 'max:100000']]);
+        if (! $request->user()->isAdmin()) {
+            $diffs = collect($data['counts'])->filter(fn ($n, $id) => ($p = Product::find((int) $id)) && (int) $p->quantity !== (int) $n);
+            if ($diffs->isEmpty()) {
+                return redirect()->route('stock.index')->with('success', 'Inventário conferido: tudo bateu com o sistema.');
+            }
+            app(\App\Services\ApprovalService::class)->request($request->user(), 'estoque',
+                'Inventário com diferença em '.$diffs->count().' '.($diffs->count() === 1 ? 'produto' : 'produtos'), ['kind' => 'inventario', 'counts' => $diffs->all()]);
+
+            return redirect()->route('stock.index')->with('success', 'Contagem enviada ao dono. O estoque muda quando ele aprovar.');
+        }
+
         $changed = 0;
         foreach ($data['counts'] as $id => $counted) {
             if ($product = Product::find((int) $id)) {

@@ -188,6 +188,14 @@ class ProductController extends Controller
             'loss_note' => ['nullable', 'string', 'max:255'],
         ], [], ['loss_quantity' => 'quantidade', 'loss_reason' => 'motivo']);
 
+        if (! $request->user()->isAdmin()) {
+            app(\App\Services\ApprovalService::class)->request($request->user(), 'estoque',
+                "Perda de {$data['loss_quantity']} un. de {$product->fullName()} (".\App\Models\ProductEvent::REASONS[$data['loss_reason']].')',
+                ['kind' => 'perda', 'product_id' => $product->id, 'quantity' => (int) $data['loss_quantity'], 'reason' => $data['loss_reason'], 'note' => $data['loss_note'] ?? null]);
+
+            return redirect()->route('products.show', $product)->with('success', 'Pedido enviado ao dono. A perda sai do estoque quando ele aprovar.');
+        }
+
         $this->products->loss($product, (int) $data['loss_quantity'], $data['loss_reason'], $data['loss_note'] ?? null);
 
         return redirect()->route('products.show', $product)->with('success', "Perda de {$data['loss_quantity']} un. registrada.");

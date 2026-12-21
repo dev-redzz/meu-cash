@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
+
 use App\Enums\InstallmentStatus;
 use App\Enums\ProductStatus;
 use App\Enums\SaleStatus;
@@ -92,6 +94,10 @@ class SaleService
                 'installments_count' => $count,
                 'status' => SaleStatus::Concluida,
                 'notes' => $data['notes'] ?? null,
+                'payment_split' => ! empty($data['splits']) ? array_map(fn ($r) => ['method' => $r['method'], 'amount' => round((float) $r['amount'], 2)], $data['splits']) : null,
+                'card_installments' => max(1, (int) ($data['card_installments'] ?? 1)),
+                'followup_at' => ! empty($data['followup']) && $data['customer_id'] && (int) Setting::get('followup_days') > 0
+                    ? Carbon::parse($data['sale_date'])->addDays((int) Setting::get('followup_days'))->toDateString() : null,
             ]);
 
             $sale->update(['code' => $this->nextCode($sale)]);
@@ -111,8 +117,18 @@ class SaleService
                 }
             }
 
-            $downMethod = $data['down_payment_method'] ?? $data['payment_method'];
-            $this->installments->registerDownPayment($sale, $down, $sale->sale_date, $downMethod === 'parcelado' ? 'outro' : $downMethod);
+            if (! empty($data['splits'])) {
+                // Cada forma vira um pagamento próprio (e uma entrada no caixa com a forma certa).
+                $left = $down;
+                foreach ($data['splits'] as $i => $row) {
+                    $amount = $i === count($data['splits']) - 1 ? $left : min($left, round((float) $row['amount'], 2));
+                    $this->installments->registerDownPayment($sale, $amount, $sale->sale_date, $row['method']);
+                    $left = round($left - $amount, 2);
+                }
+            } else {
+                $downMethod = $data['down_payment_method'] ?? $data['payment_method'];
+                $this->installments->registerDownPayment($sale, $down, $sale->sale_date, $downMethod === 'parcelado' ? 'outro' : $downMethod);
+            }
 
             if ($remaining > 0) {
                 $this->installments->generate(
@@ -136,14 +152,29 @@ class SaleService
 
     public function update(Sale $sale, array $data): Sale
     {
+        $before = ['customer' => $sale->customerName(), 'date' => $sale->sale_date?->format('d/m/Y'), 'notes' => (string) $sale->notes, 'seller' => $sale->user?->firstName()];
         $sale->update($data);
+        $sale->refresh();
+        $changes = [];
+        if ($before['customer'] !== $sale->customerName()) {
+            $changes[] = "cliente {$before['customer']} → {$sale->customerName()}";
+        }
+        if ($before['date'] !== $sale->sale_date?->format('d/m/Y')) {
+            $changes[] = "data {$before['date']} → {$sale->sale_date->format('d/m/Y')}";
+        }
+        if ($before['seller'] !== $sale->user?->firstName()) {
+            $changes[] = 'vendedor '.($before['seller'] ?? '—').' → '.($sale->user?->firstName() ?? '—');
+        }
+        if ($before['notes'] !== (string) $sale->notes) {
+            $changes[] = 'observações';
+        }
 
         if (array_key_exists('customer_id', $data)) {
             $sale->installments()->update(['customer_id' => $data['customer_id']]);
             $sale->payments()->update(['customer_id' => $data['customer_id']]);
         }
 
-        AuditService::log('venda_editada', "Venda {$sale->code} editada", $sale);
+        AuditService::log('venda_editada', "Venda {$sale->code} editada".($changes ? ': '.implode('; ', $changes) : ''), $sale);
 
         return $sale;
     }

@@ -38,6 +38,14 @@
             </ul>
         </div>
     @endcan
+    @cannot('admin')
+        @if ($sale->status->value === 'concluida')
+            <form method="POST" action="{{ route('sales.cancel.request', $sale) }}" data-confirm="Pedir ao dono para cancelar esta venda?">
+                @csrf
+                <button class="btn btn-cta btn-cta-light btn-cta-warn"><span class="btn-cta-icon"><x-icon name="alert" width="16" height="16" /></span>Pedir cancelamento</button>
+            </form>
+        @endif
+    @endcannot
 @endsection
 
 @section('content')
@@ -61,7 +69,17 @@
                     <dd class="col-7">
                         @if ($sale->customer)<a href="{{ route('customers.show', $sale->customer) }}">{{ $sale->customer->name }}</a>@else Consumidor final @endif
                     </dd>
-                    <dt class="col-5 text-muted-2 fw-normal">Pagamento</dt><dd class="col-7">{{ $sale->payment_method->label() }}</dd>
+                    <dt class="col-5 text-muted-2 fw-normal">Pagamento</dt>
+                    <dd class="col-7">
+                        @if ($sale->payment_split)
+                            @foreach ($sale->payment_split as $part)
+                                <div>{{ \App\Enums\PaymentMethod::tryFrom($part['method'])?->label() ?? $part['method'] }} · {{ money($part['amount']) }}</div>
+                            @endforeach
+                        @else
+                            {{ $sale->payment_method->label() }}
+                        @endif
+                        @if ($sale->card_installments > 1)<div class="text-muted-2">Cartão em {{ $sale->card_installments }}x</div>@endif
+                    </dd>
                     <dt class="col-5 text-muted-2 fw-normal">Entrada</dt><dd class="col-7">{{ money($sale->down_payment) }}</dd>
                     <dt class="col-5 text-muted-2 fw-normal">Parcelas</dt><dd class="col-7">{{ $sale->installments_count ?: 'À vista' }}</dd>
                     <dt class="col-5 text-muted-2 fw-normal">Vendedor</dt><dd class="col-7">{{ $sale->user?->name ?? '—' }}</dd>
@@ -73,6 +91,24 @@
                 </dl>
                 @if ($sale->notes)<hr><p class="mb-0" style="white-space: pre-line">{{ $sale->notes }}</p>@endif
             </div>
+        </div>
+        @if ($sale->followup_at)
+            <div class="panel mt-3">
+                <div class="panel-header"><h2 class="panel-title">Pós-venda</h2>
+                    <span @class(['pill', 'pill-success' => $sale->followup_at->lte(today()), 'pill-info' => $sale->followup_at->gt(today())])>{{ $sale->followup_at->gt(today()) ? 'agendado' : 'é hoje' }}</span>
+                </div>
+                <div class="panel-body small">Em {{ $sale->followup_at->format('d/m/Y') }} aparece em <strong>Hoje na sua loja</strong> o botão para perguntar no WhatsApp se deu tudo certo.</div>
+            </div>
+        @endif
+        <div class="panel mt-3">
+            <div class="panel-header"><h2 class="panel-title">Alterações desta venda</h2></div>
+            @forelse ($history as $log)
+                <div class="list-row small">
+                    <span class="min-w-0"><span class="text-muted-2">{{ $log->created_at->format('d/m H:i') }} ·</span> <strong>{{ $log->user?->firstName() ?? 'Sistema' }}:</strong> {{ $log->description }}</span>
+                </div>
+            @empty
+                <div class="panel-body small text-muted-2">Nenhuma alteração.</div>
+            @endforelse
         </div>
         @include('sales._invoice')
     </div>

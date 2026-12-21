@@ -3,6 +3,7 @@
 @section('title', 'Estoque')
 
 @section('actions')
+    <a href="{{ route('stock.inventory') }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="barcode" width="16" height="16" /></span>Fazer inventário</a>
     <a href="{{ route('products.create') }}" class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="plus" width="16" height="16" /></span>Novo produto</a>
 @endsection
 
@@ -13,6 +14,34 @@
     <div class="col-6 col-lg-3"><x-stat label="Valor estimado de venda" icon="dollar" accent="green" :value="money($totals['sale_value'])" /></div>
     <div class="col-6 col-lg-3"><x-stat label="Lucro potencial" icon="trend-up" accent="violet" :value="money($totals['potential'])" tone="positive" /></div>
 </div>
+
+@if ($stale['items']->isNotEmpty())
+    <section class="panel mb-3">
+        <header class="form-section-head">
+            <span class="stat-icon accent-amber"><x-icon name="clock" width="18" height="18" /></span>
+            <div class="min-w-0">
+                <h2 class="panel-title">Produtos parados</h2>
+                <p class="form-section-desc">Em estoque e sem vender há 30 dias ou mais · {{ money($stale['invested']) }} parados no estoque.</p>
+            </div>
+            <nav class="status-chips ms-auto" aria-label="Ver parados">
+                @foreach ([30 => 'dot-info', 60 => 'dot-warning', 90 => 'dot-danger'] as $days => $dot)
+                    <a href="{{ route('stock.index', ['parados' => $days]) }}" @class(['status-chip', $dot, 'active' => (int) ($filters['parados'] ?? 0) === $days])>{{ $days }}+ dias <span>{{ collect($stale['groups'])->filter(fn ($n, $d) => $d >= $days)->sum() }}</span></a>
+                @endforeach
+            </nav>
+        </header>
+        <ul class="entry-list stale-list">
+            @foreach ($stale['items'] as $p)
+                <li>
+                    <div class="min-w-0 flex-grow-1">
+                        <a href="{{ route('products.show', $p) }}" class="fw-semibold text-body">{{ $p->fullName() }}</a>
+                        <div class="small text-muted-2">{{ $p->quantity }} un. · {{ money($p->stockInvested()) }} investido · {{ $p->never_sold ? 'nunca vendeu' : 'última venda há '.$p->stale_days.' dias' }}</div>
+                    </div>
+                    <span @class(['pill', 'pill-danger' => $p->stale_days >= 90, 'pill-warning' => $p->stale_days >= 60 && $p->stale_days < 90, 'pill-info' => $p->stale_days < 60])>{{ $p->stale_days }} dias</span>
+                </li>
+            @endforeach
+        </ul>
+    </section>
+@endif
 
 <div class="panel">
     <div class="panel-toolbar">

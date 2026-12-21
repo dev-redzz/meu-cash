@@ -2393,3 +2393,34 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .customize-item { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem .9rem; border: 1px solid var(--mc-line); border-radius: 12px; cursor: pointer; font-weight: 600; }
 .dash2-svg.is-clickable { cursor: pointer; }
 .dash2-tip small.dash2-tip-go { display: block; color: var(--mc-primary, #155eef); font-weight: 600; }
+
+/* ===== Produto: histórico, gráfico de preço ===== */
+.history-list { max-height: 560px; overflow: auto; }
+.history-icon { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--mc-soft, #f2f4f7); color: var(--mc-muted, #55627a); }
+.history-list .is-venda .history-icon { background: #e8f8ef; color: #067647; }
+.history-list .is-entrada .history-icon, .history-list .is-cadastro .history-icon { background: #edf3ff; color: #155eef; }
+.history-list .is-perda .history-icon { background: #fff0ef; color: #c4320a; }
+.history-list .is-preco .history-icon, .history-list .is-troca .history-icon { background: #f2efff; color: #5925dc; }
+[data-bs-theme="dark"] .history-list .is-venda .history-icon { background: rgba(23,178,106,.15); color: #75e0a7; }
+[data-bs-theme="dark"] .history-list .is-entrada .history-icon, [data-bs-theme="dark"] .history-list .is-cadastro .history-icon { background: rgba(41,112,255,.15); color: #84adff; }
+[data-bs-theme="dark"] .history-list .is-perda .history-icon { background: rgba(240,68,56,.15); color: #fda29b; }
+[data-bs-theme="dark"] .history-list .is-preco .history-icon, [data-bs-theme="dark"] .history-list .is-troca .history-icon { background: rgba(122,90,248,.18); color: #bdb4fe; }
+.history-list .is-canceled { opacity: .55; }
+.history-qty { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.history-qty.is-in { color: var(--mc-positive, #067647); }
+.history-qty.is-out { color: var(--mc-negative, #b42318); }
+.price-chart { width: 100%; height: auto; overflow: visible; }
+.price-line { fill: none; stroke: #155eef; stroke-width: 3; stroke-linejoin: round; }
+.price-dot { fill: #fff; stroke: #155eef; stroke-width: 2.5; }
+.price-label { font-size: 12px; font-weight: 700; fill: currentColor; }
+[data-bs-theme="dark"] .price-line, [data-bs-theme="dark"] .price-dot { stroke: #84adff; }
+[data-bs-theme="dark"] .price-dot { fill: #0f172a; }
+
+/* ===== Inventário ===== */
+.inv-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+.inv-summary > div { border: 1px solid var(--mc-line); border-radius: 12px; padding: .6rem .75rem; display: flex; flex-direction: column; }
+.inv-summary span { font-size: .78rem; color: var(--mc-faint); }
+.inv-summary strong { font-size: 1.15rem; }
+.inv-pick { max-height: 360px; overflow: auto; margin: 0 -1.25rem -1.25rem; }
+.inv-pick > li { padding: .5rem 1.25rem; }
+.inv-qty { width: 84px; flex: none; text-align: right; }

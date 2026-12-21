@@ -4,7 +4,7 @@ namespace App\Http\Requests;
 
 class SettingRequest extends MoneyRequest
 {
-    protected array $moneyFields = ['initial_balance', 'monthly_goal'];
+    protected array $moneyFields = ['initial_balance', 'monthly_goal', 'card_fee_debit', 'card_fee_credit', 'card_fee_installment'];
 
     public function rules(): array
     {
@@ -17,6 +17,9 @@ class SettingRequest extends MoneyRequest
             'due_reminder_days' => ['required', 'integer', 'min:0', 'max:30'],
             'target_markup' => ['nullable', 'integer', 'min:0', 'max:1000'],
             'weekly_summary' => ['nullable', 'boolean'],
+            'card_fee_debit' => ['nullable', 'numeric', 'min:0', 'max:30'],
+            'card_fee_credit' => ['nullable', 'numeric', 'min:0', 'max:30'],
+            'card_fee_installment' => ['nullable', 'numeric', 'min:0', 'max:10'],
             'receipt_terms' => ['nullable', 'string', 'max:5000'],
             'whatsapp_template_lembrete' => ['required', 'string', 'max:1000'],
             'whatsapp_template_vence_hoje' => ['required', 'string', 'max:1000'],

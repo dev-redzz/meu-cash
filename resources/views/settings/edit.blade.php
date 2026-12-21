@@ -21,6 +21,17 @@
                 <x-input name="target_markup" type="number" min="0" max="1000" label="Lucro desejado sobre o custo (%)" :value="$settings['target_markup']" help="Usado para sugerir o preço de venda no cadastro de produtos. Ex.: 40% sobre um custo de R$ 100 sugere R$ 140." />
             </div>
         </div>
+        <div class="panel mt-3" id="taxas">
+            <div class="panel-header"><h2 class="panel-title">Taxas da maquininha</h2></div>
+            <div class="panel-body">
+                <p class="small text-muted-2">Usadas no simulador de cartão da venda, no lucro líquido do produto e no valor que cai na conta no financeiro. Confira no app da sua maquininha.</p>
+                <div class="row gx-3">
+                    <div class="col-sm-4"><x-input name="card_fee_debit" label="Débito (%)" :value="number_format((float) $settings['card_fee_debit'], 2, ',', '.')" inputmode="decimal" /></div>
+                    <div class="col-sm-4"><x-input name="card_fee_credit" label="Crédito à vista (%)" :value="number_format((float) $settings['card_fee_credit'], 2, ',', '.')" inputmode="decimal" /></div>
+                    <div class="col-sm-4"><x-input name="card_fee_installment" label="A mais por parcela (%)" :value="number_format((float) $settings['card_fee_installment'], 2, ',', '.')" inputmode="decimal" help="Soma a cada parcela depois da 1ª." /></div>
+                </div>
+            </div>
+        </div>
         @php $docLogo = \App\Support\DocumentLogo::path(); @endphp
         <div class="panel mt-3" id="logo">
             <div class="panel-header"><h2 class="panel-title">Logo no termo e no comprovante</h2></div>

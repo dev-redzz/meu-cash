@@ -50,10 +50,10 @@ class FinanceService
 
     public function balance(): float
     {
-        $in = (float) FinancialTransaction::where('type', TransactionType::Entrada->value)->sum('amount');
-        $out = (float) FinancialTransaction::where('type', TransactionType::Saida->value)->sum('amount');
+        // Uma consulta só para entradas e saídas.
+        $row = FinancialTransaction::query()->selectRaw('SUM(CASE WHEN type = ? THEN amount ELSE 0 END) as ins, SUM(CASE WHEN type = ? THEN amount ELSE 0 END) as outs', [TransactionType::Entrada->value, TransactionType::Saida->value])->first();
 
-        return round((float) Setting::get('initial_balance', 0) + $in - $out, 2);
+        return round((float) Setting::get('initial_balance', 0) + (float) $row->ins - (float) $row->outs, 2);
     }
 
     public function totalsBetween(Carbon $start, Carbon $end): array

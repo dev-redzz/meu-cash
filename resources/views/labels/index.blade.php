@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Ferramentas de produtos')
+@section('title', 'Etiquetas')
 
 @section('subtitle', 'Escolha os produtos e quantas etiquetas de cada. Produto sem código de barras ganha um código da loja na hora.')
 

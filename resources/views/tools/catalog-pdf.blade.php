@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Ferramentas de produtos')
+@section('title', 'Catálogo em PDF')
 
 @section('content')
 @include('tools._tabs')

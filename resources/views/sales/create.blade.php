@@ -17,7 +17,7 @@
         @if ($quoteWarnings)<span class="w-100 small text-warning-emphasis">Atenção: {{ implode('; ', $quoteWarnings) }}.</span>@endif
     </div>
 @endif
-<form method="POST" action="{{ route('sales.store') }}" x-data="saleForm()" x-init="init()" @submit="submitting = true">
+<form method="POST" action="{{ route('sales.store') }}" data-offline-queue="venda" x-data="saleForm()" x-init="init()" @submit="submitting = true">
     @csrf
     @if ($quote)<input type="hidden" name="quote_id" value="{{ $quote->id }}">@endif
     <input type="hidden" name="approval_id" :value="approval && approval.status === 'aprovado' ? approval.id : ''">

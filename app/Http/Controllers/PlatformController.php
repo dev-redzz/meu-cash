@@ -158,4 +158,19 @@ class PlatformController extends Controller
 
         return back()->with('success', 'Tudo marcado como lido.');
     }
+
+    /** Responde um chamado: a resposta aparece em Ajuda e suporte e chega no sino da empresa. */
+    public function feedbackReply(Request $request, Feedback $feedback): RedirectResponse
+    {
+        $data = $request->validate(['reply' => ['required', 'string', 'min:2', 'max:3000'], 'status' => ['required', 'in:respondido,resolvido']]);
+        $feedback->update(['reply' => $data['reply'], 'status' => $data['status'], 'replied_at' => now(), 'read_at' => $feedback->read_at ?? now()]);
+
+        if ($feedback->company) {
+            tenant()->run($feedback->company, fn () => app(\App\Services\NotificationService::class)->notify(
+                'chamado', 'O suporte respondeu seu chamado #'.$feedback->id, \Illuminate\Support\Str::limit($data['reply'], 140), route('help.index').'#chamados',
+            ));
+        }
+
+        return back()->with('success', 'Resposta enviada.');
+    }
 }

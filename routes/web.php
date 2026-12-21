@@ -157,12 +157,14 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/plataforma/novidades/{announcement}', [\App\Http\Controllers\Platform\AnnouncementController::class, 'destroy'])->name('platform.news.destroy');
         Route::get('/plataforma/sugestoes', [PlatformController::class, 'feedback'])->name('platform.feedback');
         Route::post('/plataforma/sugestoes/lidas', [PlatformController::class, 'feedbackRead'])->name('platform.feedback.read');
+        Route::post('/plataforma/sugestoes/{feedback}/responder', [PlatformController::class, 'feedbackReply'])->name('platform.feedback.reply');
         Route::post('/plataforma/empresas/{company}/cortesia', [PlatformController::class, 'courtesy'])->name('platform.courtesy');
         Route::patch('/plataforma/empresas/{company}/isencao', [PlatformController::class, 'exempt'])->name('platform.exempt');
         Route::patch('/plataforma/erros/{report}/resolver', [PlatformController::class, 'resolveError'])->name('platform.errors.resolve');
         Route::delete('/plataforma/erros/resolvidos', [PlatformController::class, 'clearResolved'])->name('platform.errors.clear');
     });
 
+    Route::get('/ajuda', [\App\Http\Controllers\HelpController::class, 'index'])->name('help.index');
     Route::get('/minhas-vendas', [SellerController::class, 'mine'])->name('sellers.mine');
     Route::get('/caixa', [\App\Http\Controllers\CashController::class, 'index'])->name('cash.index');
     Route::post('/caixa/abrir', [\App\Http\Controllers\CashController::class, 'open'])->name('cash.open');

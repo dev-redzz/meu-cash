@@ -143,6 +143,8 @@
                         <li><a class="dropdown-item" href="{{ route('account.edit') }}"><x-icon name="user" width="16" height="16" /> Minha conta</a></li>
                         <li><a class="dropdown-item" href="{{ route('sellers.mine') }}"><x-icon name="chart" width="16" height="16" /> Minhas vendas</a></li>
                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#feedbackModal"><x-icon name="note" width="16" height="16" /> Enviar sugestão</button></li>
+                        <li><a class="dropdown-item" href="{{ route('help.index') }}"><x-icon name="note" width="16" height="16" /> Ajuda e suporte</a></li>
+                        <li><button type="button" class="dropdown-item" data-install-app hidden><x-icon name="download" width="16" height="16" /> Instalar o app</button></li>
                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#shortcutsModal"><x-icon name="monitor" width="16" height="16" /> Atalhos do teclado <kbd class="ms-auto">?</kbd></button></li>
                         @can('admin')
                             <li><a class="dropdown-item" href="{{ route('users.index') }}"><x-icon name="team" width="16" height="16" /> Equipe</a></li>
@@ -209,7 +211,22 @@
         'p' => ['Novo produto', route('products.create')],
     ];
 @endphp
-<script type="application/json" id="shortcuts-data">{!! json_encode(['search' => route('search'), 'go' => array_map(fn ($i) => $i[1], $shortcutGo), 'new' => array_map(fn ($i) => $i[1], $shortcutNew)], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) !!}</script>
+@php
+    $fPages = array_filter([
+        'nova_venda' => ['Nova venda', route('sales.create')],
+        'buscar' => ['Buscar', route('search')],
+        'etiquetas' => ['Etiquetas', route('labels.index')],
+        'novo_produto' => ['Novo produto', route('products.create')],
+        'novo_cliente' => ['Novo cliente', route('customers.create')],
+        'caixa' => ['Caixa', route('cash.index')],
+        'estoque' => ['Estoque', route('stock.index')],
+        'inventario' => ['Inventário', route('stock.inventory')],
+        'orcamento' => ['Novo orçamento', route('quotes.create')],
+        'minhas_vendas' => ['Minhas vendas', route('sellers.mine')],
+        'financeiro' => $isAdmin ? ['Financeiro', route('finance.index')] : null,
+    ]);
+@endphp
+<script type="application/json" id="shortcuts-data">{!! json_encode(['search' => route('search'), 'go' => array_map(fn ($i) => $i[1], $shortcutGo), 'new' => array_map(fn ($i) => $i[1], $shortcutNew), 'pages' => array_map(fn ($i) => ['label' => $i[0], 'url' => $i[1]], $fPages)], JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES) !!}</script>
 <div class="modal fade" id="feedbackModal" tabindex="-1" aria-labelledby="feedbackTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form method="POST" action="{{ route('feedback.store') }}" class="modal-content">
@@ -220,7 +237,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
             </div>
             <div class="modal-body">
-                <p class="small text-muted-2">O Meu Cash está em versão beta. Sua opinião decide o que melhora primeiro.</p>
+                <p class="small text-muted-2">O Meu Cash está em versão beta. Sua opinião decide o que melhora primeiro. A resposta aparece em <a href="{{ route('help.index') }}#chamados">Ajuda e suporte</a> e no sino.</p>
                 <div class="feedback-types" role="radiogroup" aria-label="Tipo">
                     @foreach (\App\Models\Feedback::TYPES as $value => [$label])
                         <label><input type="radio" name="type" value="{{ $value }}" @checked($loop->first)> <span>{{ $label }}</span></label>
@@ -265,6 +282,19 @@
                         <div class="shortcut-row"><span>{{ $label }}</span><span><kbd>G</kbd> <kbd>{{ strtoupper($key) }}</kbd></span></div>
                     @endforeach
                 </section>
+                <section class="shortcuts-mine" data-fkeys>
+                    <h3>Seus atalhos <span class="fw-normal text-muted-2">(escolha o que cada tecla abre; vale neste aparelho e funciona até digitando)</span></h3>
+                    <div class="fkeys-grid">
+                        @foreach (['F2', 'F3', 'F4', 'F6', 'F7', 'F8', 'F9'] as $fk)
+                            <label class="shortcut-row"><kbd>{{ $fk }}</kbd>
+                                <select class="form-select form-select-sm" data-fkey="{{ $fk }}" aria-label="O que a tecla {{ $fk }} abre">
+                                    <option value="">Nada</option>
+                                    @foreach ($fPages as $pk => [$plabel])<option value="{{ $pk }}">{{ $plabel }}</option>@endforeach
+                                </select>
+                            </label>
+                        @endforeach
+                    </div>
+                </section>
             </div>
         </div>
     </div>
@@ -272,7 +302,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/pt.js"></script>
-<script src="{{ asset('js/app.js') }}?v=18"></script>
+<script src="{{ asset('js/app.js') }}?v=19"></script>
 @stack('scripts')
 @include('partials.cookie-notice')
 </body>

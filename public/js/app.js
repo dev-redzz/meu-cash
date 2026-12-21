@@ -782,3 +782,118 @@ document.querySelectorAll('[data-undo-toast]').forEach(function (note) {
         setTimeout(function () { mark(item, true, 'Lembrado'); item.querySelector('.today-check').disabled = true; }, 300);
     });
 })();
+
+/* App instalável: service worker e botão "Instalar o app" quando o navegador oferece. */
+(function () {
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+        window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+    }
+    var deferred = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferred = e;
+        document.querySelectorAll('[data-install-app]').forEach(function (el) { el.hidden = false; });
+    });
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-install-app]');
+        if (!btn || !deferred) return;
+        deferred.prompt();
+        deferred.userChoice.finally(function () { deferred = null; btn.hidden = true; });
+    });
+})();
+
+/* Sem internet: a venda fica guardada neste aparelho e sobe sozinha quando a conexão volta. */
+(function () {
+    var KEY = 'mc-fila-vendas';
+    var read = function () { try { return JSON.parse(localStorage.getItem(KEY) || '[]') || []; } catch (e) { return []; } };
+    var write = function (list) { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} };
+    var bar = null;
+    var render = function () {
+        var list = read();
+        var offline = !navigator.onLine;
+        if (!offline && !list.length) { if (bar) { bar.remove(); bar = null; } return; }
+        if (!bar) { bar = document.createElement('div'); bar.className = 'offline-bar'; bar.setAttribute('role', 'status'); document.body.appendChild(bar); }
+        bar.classList.toggle('is-offline', offline);
+        bar.textContent = (offline ? 'Sem internet' : 'Enviando') + (list.length ? ' · ' + list.length + (list.length === 1 ? ' venda guardada' : ' vendas guardadas') : ' · as vendas ficam guardadas neste aparelho');
+    };
+    var syncing = false;
+    var sync = function () {
+        var list = read();
+        if (syncing || !navigator.onLine || !list.length) { render(); return; }
+        syncing = true;
+        render();
+        fetch('/sales/create', { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
+            var m = html.match(/name="csrf-token" content="([^"]+)"/);
+            if (!m) throw new Error('sem sessão');
+            var token = m[1];
+            return list.reduce(function (chain, item) {
+                return chain.then(function (done) {
+                    var body = new FormData();
+                    item.fields.forEach(function (f) { body.append(f[0], f[1]); });
+                    body.set('_token', token);
+                    return fetch(item.action, { method: 'POST', body: body, credentials: 'same-origin' }).then(function (res) {
+                        var ok = res.ok && !/\/sales\/create/.test(res.url);
+                        if (ok) done.push(item.id);
+                        return done;
+                    }).catch(function () { return done; });
+                });
+            }, Promise.resolve([]));
+        }).then(function (done) {
+            write(read().filter(function (i) { return done.indexOf(i.id) === -1; }));
+            if (done.length) {
+                var t = document.createElement('div');
+                t.className = 'offline-bar is-done'; t.setAttribute('role', 'status');
+                t.textContent = done.length + (done.length === 1 ? ' venda guardada foi enviada.' : ' vendas guardadas foram enviadas.');
+                document.body.appendChild(t);
+                setTimeout(function () { t.remove(); }, 4000);
+            }
+        }).catch(function () {}).finally(function () { syncing = false; render(); });
+    };
+
+    document.addEventListener('submit', function (e) {
+        var form = e.target.closest('form[data-offline-queue]');
+        if (!form || navigator.onLine) return;
+        e.preventDefault();
+        var fields = [];
+        new FormData(form).forEach(function (v, k) { if (k !== '_token' && typeof v === 'string') fields.push([k, v]); });
+        var list = read();
+        list.push({ id: Date.now(), action: form.action, fields: fields, label: form.getAttribute('data-offline-queue'), at: new Date().toISOString() });
+        write(list);
+        alert('Sem internet: a venda ficou guardada neste aparelho e será enviada quando a conexão voltar.');
+        window.location.reload();
+    }, true);
+
+    window.addEventListener('online', sync);
+    window.addEventListener('offline', render);
+    document.addEventListener('DOMContentLoaded', sync);
+})();
+
+/* Atalhos F2 a F9 escolhidos pela pessoa (guardados neste aparelho). */
+(function () {
+    var KEY = 'mc-atalhos-f';
+    var data = {};
+    try { data = JSON.parse((document.getElementById('shortcuts-data') || {}).textContent || '{}'); } catch (e) {}
+    var pages = data.pages || {};
+    var defaults = { F2: 'nova_venda', F4: 'buscar', F8: 'etiquetas' };
+    var load = function () { try { return Object.assign({}, defaults, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return defaults; } };
+    document.addEventListener('keydown', function (e) {
+        if (!/^F[2-9]$/.test(e.key) || e.ctrlKey || e.altKey || e.metaKey) return;
+        var target = load()[e.key];
+        if (!target || !pages[target]) return;
+        e.preventDefault();
+        window.location.href = pages[target].url;
+    });
+    document.addEventListener('DOMContentLoaded', function () {
+        var box = document.querySelector('[data-fkeys]');
+        if (!box) return;
+        var map = load();
+        box.querySelectorAll('select[data-fkey]').forEach(function (sel) {
+            sel.value = map[sel.getAttribute('data-fkey')] || '';
+            sel.addEventListener('change', function () {
+                var current = load();
+                current[sel.getAttribute('data-fkey')] = sel.value;
+                try { localStorage.setItem(KEY, JSON.stringify(current)); } catch (e) {}
+            });
+        });
+    });
+})();

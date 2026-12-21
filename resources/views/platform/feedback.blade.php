@@ -29,7 +29,20 @@
                         <div class="small text-muted-2 mt-1">
                             {{ $item->user?->name ?? 'Usuário removido' }}@if ($item->user) · <a href="mailto:{{ $item->user->email }}">{{ $item->user->email }}</a>@endif
                             · {{ $item->company?->name ?? '—' }} · {{ $item->created_at->diffForHumans() }}
+                            · <span class="pill pill-{{ $item->statusColor() }}">#{{ $item->id }} {{ $item->statusLabel() }}</span>
                         </div>
+                        @if ($item->reply)<div class="feedback-reply mt-2"><strong>Resposta:</strong> {{ $item->reply }}</div>@endif
+                        <details class="mt-2">
+                            <summary class="small fw-semibold">{{ $item->reply ? 'Responder de novo' : 'Responder' }}</summary>
+                            <form method="POST" action="{{ route('platform.feedback.reply', $item) }}" class="mt-2">
+                                @csrf
+                                <textarea name="reply" rows="3" class="form-control form-control-sm" required maxlength="3000" aria-label="Resposta para o chamado {{ $item->id }}">{{ $item->reply }}</textarea>
+                                <div class="d-flex gap-2 mt-2">
+                                    <button name="status" value="respondido" class="btn btn-sm btn-light">Responder</button>
+                                    <button name="status" value="resolvido" class="btn btn-sm btn-success">Responder e resolver</button>
+                                </div>
+                            </form>
+                        </details>
                     </div>
                 </li>
             @endforeach

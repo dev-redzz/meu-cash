@@ -2466,3 +2466,23 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .mine-hero-bar { height: 10px; border-radius: 99px; background: rgba(255,255,255,.15); margin-top: 1.1rem; overflow: hidden; }
 .mine-hero-bar > span { display: block; height: 100%; border-radius: 99px; background: #5fe3a1; }
 .mine-hero-note { font-size: .8rem; color: #b8c7e6; margin-top: .4rem; }
+
+/* ===== Sem internet / instalar ===== */
+.offline-bar { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 2000; background: #0b1426; color: #fff; border-radius: 99px; padding: .55rem 1.1rem; font-size: .85rem; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.25); white-space: nowrap; }
+.offline-bar::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #fdb022; margin-right: .5rem; vertical-align: middle; }
+.offline-bar.is-done::before { background: #32d583; }
+@media (min-width: 992px) { .offline-bar { bottom: 24px; } }
+.shortcuts-mine { grid-column: 1 / -1; }
+.fkeys-grid { display: grid; gap: .25rem 1.5rem; }
+@media (min-width: 768px) { .fkeys-grid { grid-template-columns: 1fr 1fr; } }
+.fkeys-grid .shortcut-row { gap: .75rem; }
+.fkeys-grid select { max-width: 220px; }
+
+/* ===== Ajuda e chamados ===== */
+.help-item { border-top: 1px solid var(--mc-line); padding: .85rem 1.25rem; }
+.help-item summary { cursor: pointer; display: flex; align-items: center; gap: .6rem; list-style: none; }
+.help-item summary::-webkit-details-marker { display: none; }
+.help-item ol { margin: .7rem 0 0; padding-left: 1.3rem; color: var(--mc-muted, #55627a); }
+.help-item ol li { margin-bottom: .3rem; }
+.ticket-row { padding: .85rem 1.25rem; border-top: 1px solid var(--mc-line); }
+.feedback-reply { font-size: .85rem; background: var(--mc-soft); border: 1px solid var(--mc-line); border-radius: 10px; padding: .5rem .7rem; }

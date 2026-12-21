@@ -30,11 +30,28 @@ class ToolMenu
         ];
     }
 
-    /** Categorias com os itens que esta pessoa pode ver. */
-    public static function visible(bool $admin): array
+    /** A página Ferramentas: os cartões de todas as categorias, com títulos curtos. */
+    public static function hub(bool $admin): array
+    {
+        $groups = self::groups();
+        $groups['produtos'][0] = 'Produtos e estoque';
+        array_splice($groups['produtos'][2], 5, 0, [['Inventário', 'stock.inventory', 'stock.inventory*', 'layers', 'Conta o estoque pelo leitor ou pela câmera.', false]]);
+        $groups['vendas'][0] = 'Vendas e caixa';
+        $groups['equipe'] = ['Equipe e metas', 'team', [
+            ['Metas e comissões', 'sellers.index', 'sellers.index', 'chart', 'Meta e comissão por vendedor e por categoria.', true],
+            ['Minhas vendas', 'sellers.mine', 'sellers.mine', 'trend-up', 'Suas vendas, comissão e meta do mês.', false],
+        ]];
+        $groups['ajuda'] = ['Ajuda e aplicativo', 'note', [
+            ['Ajuda e suporte', 'help.index', 'help.*', 'note', 'Passo a passo das telas e seus chamados.', false],
+        ]];
+
+        return self::filter($groups, $admin);
+    }
+
+    private static function filter(array $groups, bool $admin): array
     {
         $out = [];
-        foreach (self::groups() as $key => [$title, $icon, $items]) {
+        foreach ($groups as $key => [$title, $icon, $items]) {
             $items = array_values(array_filter($items, fn ($i) => $admin || ! $i[5]));
             if ($items) {
                 $out[$key] = [$title, $icon, $items];
@@ -42,6 +59,12 @@ class ToolMenu
         }
 
         return $out;
+    }
+
+    /** Categorias com os itens que esta pessoa pode ver. */
+    public static function visible(bool $admin): array
+    {
+        return self::filter(self::groups(), $admin);
     }
 
     /** Categoria da página aberta agora (para as abas). */

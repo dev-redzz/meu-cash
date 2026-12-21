@@ -2,7 +2,6 @@
 @php
     $isAdmin = auth()->user()->isAdmin();
     [$groupTitle, $groupIcon, $toolTabs, $groupKey] = \App\Support\ToolMenu::current($isAdmin) ?? ['Ferramentas', 'wrench', [], null];
-    $other = collect(\App\Support\ToolMenu::visible($isAdmin))->except($groupKey)->first();
 @endphp
 <nav class="mb-3" aria-label="{{ $groupTitle }}">
     <ul class="nav nav-tabs-plain tools-tabs">
@@ -15,8 +14,6 @@
         @endforeach
     </ul>
 </nav>
-@if ($other)
-    @push('page-actions')
-        <a href="{{ route($other[2][0][1]) }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon :name="$other[1]" width="16" height="16" /></span>{{ $other[0] }}</a>
-    @endpush
-@endif
+@push('page-actions')
+    <a href="{{ route('tools.index') }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="wrench" width="16" height="16" /></span>Todas as ferramentas</a>
+@endpush

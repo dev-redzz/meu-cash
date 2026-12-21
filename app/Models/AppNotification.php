@@ -28,6 +28,8 @@ class AppNotification extends Model
         'produto_manutencao' => ['Produto em manutenção', 'secondary'],
         'estoque_baixo' => ['Estoque baixo', 'warning'],
         'pedido_loja' => ['Pedido da loja online', 'primary'],
+        'aprovacao' => ['Pedido de aprovação', 'warning'],
+        'chamado' => ['Resposta do suporte', 'info'],
     ];
 
     public function typeLabel(): string

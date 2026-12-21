@@ -78,6 +78,28 @@ class TodayService
             ];
         }
 
+        // Pós-venda: perguntar se deu tudo certo, no dia marcado na venda.
+        $followups = \App\Models\Sale::with(['customer', 'items'])->completed()->whereDate('followup_at', $today->toDateString())->whereNotNull('customer_id')->limit(5)->get();
+        foreach ($followups as $sale) {
+            $phone = $sale->customer?->whatsappNumber();
+            $first = $sale->items->first()?->description ?? 'a compra';
+            $product = $sale->items->count() > 1 ? $first.' e os outros itens' : $first;
+            $text = strtr((string) \App\Models\Setting::get('whatsapp_template_posvenda'), [
+                '{cliente}' => str($sale->customer->name)->explode(' ')->first(),
+                '{produto}' => mb_strtolower(mb_substr($product, 0, 1)) === mb_substr($product, 0, 1) ? $product : 'o '.$product,
+                '{empresa}' => tenant()->company()?->name ?? '',
+            ]);
+            $key = 'followup-'.$sale->id;
+            $tasks[] = [
+                'key' => $key, 'tone' => 'today',
+                'title' => 'Pós-venda: '.$sale->customer->name,
+                'text' => 'Comprou '.$first.' em '.$sale->sale_date->format('d/m').'. Pergunte se deu tudo certo.',
+                'action' => $phone ? ['label' => 'Perguntar', 'url' => app(WhatsAppService::class)->link($phone, $text), 'external' => true, 'whatsapp' => true] : ['label' => 'Ver venda', 'url' => route('sales.show', $sale)],
+                'done' => $checks->get($key),
+                'doneLabel' => 'Feito',
+            ];
+        }
+
         // Atrasadas.
         $late = Installment::open()->whereDate('due_date', '<', $today->toDateString());
         $lateCount = (clone $late)->count();

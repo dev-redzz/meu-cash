@@ -3,6 +3,8 @@
 @section('title', 'Financeiro')
 
 @section('actions')
+    <a href="{{ route('reports.pdf', $period->query() + ['tipo' => 'resumo']) }}" target="_blank" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="receipt" width="16" height="16" /></span>Relatório do período</a>
+    <a href="{{ route('cash.index') }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="wallet" width="16" height="16" /></span>{{ $cash ? 'Caixa aberto' : 'Abrir caixa' }}</a>
     <x-period :period="$period" :keep="['tipo', 'origem', 'q']" />
     <button type="button" class="btn btn-cta" data-bs-toggle="modal" data-bs-target="#transactionModal"><span class="btn-cta-icon"><x-icon name="plus" width="16" height="16" /></span>Novo lançamento</button>
 @endsection
@@ -19,6 +21,52 @@
             <div class="col-6"><x-stat class="h-100" label="Saldo do período" icon="wallet" accent="blue" :value="money($s['net'])" :tone="$s['net'] >= 0 ? 'positive' : 'negative'" /></div>
             <div class="col-6"><x-stat class="h-100" label="Lucro" icon="trend-up" accent="violet" :value="money($s['profit'])" hint="Lucro das vendas" /></div>
         </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><x-stat class="h-100" label="Taxas do cartão" icon="dollar" accent="amber" :value="'− '.money($fees['fees'])" tone="negative" :hint="'De '.money($fees['gross']).' em cartão, cai na conta '.money($fees['net'])" /></div>
+    <div class="col-md-4"><x-stat class="h-100" label="Lucro líquido" icon="trend-up" accent="green" :value="money($net['net'])" :tone="$net['net'] >= 0 ? 'positive' : 'negative'" :hint="'Lucro '.money($net['gross']).' − taxas − comissões '.money($net['commissions']).' − despesas '.money($net['expenses'])" /></div>
+    <div class="col-md-4"><x-stat class="h-100" label="Atrasado" icon="clock" accent="rose" :value="money($overdue['total'])" :tone="$overdue['total'] > 0 ? 'negative' : null" :hint="$overdue['count'] ? $overdue['count'].' '.($overdue['count'] === 1 ? 'parcela' : 'parcelas').' · em média '.$overdue['avgDays'].' dias de atraso' : 'Nenhuma parcela atrasada'" /></div>
+</div>
+
+@php
+    $fp = $forecast['points']; $fMax = max(1, max(array_map(fn ($p) => abs($p['balance']), $fp)));
+@endphp
+<div class="row g-3 mb-3">
+    <div class="col-lg-7">
+        <section class="panel h-100">
+            <div class="panel-header"><h2 class="panel-title">Caixa dos próximos 30 dias</h2><span class="small text-muted-2">previsão</span></div>
+            <div class="panel-body">
+                <div class="forecast-bars" role="img" aria-label="Saldo previsto: começa em {{ money($forecast['start']) }} e termina em {{ money($forecast['end']) }}; mais baixo em {{ $forecast['low']['date'] }}: {{ money($forecast['low']['balance']) }}">
+                    @foreach ($fp as $pt)
+                        <span @class(['is-low' => $pt['balance'] < 0 || $pt === $forecast['low'], 'has-in' => $pt['in'] > 0]) style="height: {{ max(3, round(abs($pt['balance']) / $fMax * 100)) }}%" title="{{ $pt['date'] }}: {{ money($pt['balance']) }}{{ $pt['in'] > 0 ? ' · entra '.money($pt['in']) : '' }}"></span>
+                    @endforeach
+                </div>
+                <div class="d-flex justify-content-between small text-muted-2 mt-1"><span>hoje</span><span>{{ end($fp)['date'] }}</span></div>
+                <div class="forecast-notes">
+                    <div><span>Hoje</span><strong>{{ money($forecast['start']) }}</strong></div>
+                    <div><span>Parcelas a receber</span><strong class="text-positive">+ {{ money($forecast['in']) }}</strong></div>
+                    <div><span>Saídas (média {{ money($forecast['outPerDay']) }}/dia)</span><strong class="text-negative">− {{ money($forecast['outPerDay'] * count($fp)) }}</strong></div>
+                    <div><span>Em 30 dias</span><strong @class(['text-negative' => $forecast['end'] < 0])>{{ money($forecast['end']) }}</strong></div>
+                </div>
+                <p @class(['small mt-2 mb-0', 'text-negative fw-semibold' => $forecast['low']['balance'] < 0, 'text-muted-2' => $forecast['low']['balance'] >= 0])>
+                    Ponto mais baixo: {{ $forecast['low']['date'] }}, com {{ money($forecast['low']['balance']) }}.{{ $forecast['low']['balance'] < 0 ? ' Vai faltar dinheiro: cobre os atrasados ou adie uma compra.' : '' }}
+                </p>
+            </div>
+        </section>
+    </div>
+    <div class="col-lg-5">
+        <section class="panel h-100">
+            <div class="panel-header"><h2 class="panel-title">Quem está atrasado</h2>@if ($overdue['count'])<span class="small text-muted-2">{{ $overdue['topShare'] }}% em {{ $overdue['top']->count() }} {{ $overdue['top']->count() === 1 ? 'cliente' : 'clientes' }}</span>@endif</div>
+            @forelse ($overdue['top'] as $c)
+                <div class="list-row"><span class="min-w-0 text-truncate">{{ $c['name'] }} <span class="small text-muted-2">· {{ $c['count'] }} {{ $c['count'] === 1 ? 'parcela' : 'parcelas' }}</span></span><span class="num text-negative fw-semibold">{{ money($c['total']) }}</span></div>
+            @empty
+                <x-empty icon="check" message="Ninguém atrasado." />
+            @endforelse
+            @if ($overdue['customers'] > 3)<div class="panel-body small text-muted-2 pt-2">E mais {{ $overdue['customers'] - 3 }} {{ $overdue['customers'] - 3 === 1 ? 'cliente' : 'clientes' }}.</div>@endif
+            <div class="panel-body pt-2"><a href="{{ route('dashboard') }}#cobrancas" class="small fw-semibold">Cobrar no WhatsApp</a></div>
+        </section>
     </div>
 </div>
 

@@ -92,15 +92,15 @@ class DuasEtapasTest extends TestCase
     {
         $this->actingAs($this->admin)->put('/minha-conta/duas-etapas', ['enabled' => '1'])->assertSessionHas('success');
         $this->assertTrue($this->admin->fresh()->two_factor);
-        $this->put('/minha-conta/duas-etapas', ['enabled' => '0', 'current_password' => 'errada'])->assertSessionHasErrors('current_password');
-        $this->put('/minha-conta/duas-etapas', ['enabled' => '0', 'current_password' => 'senhaBoa123'])->assertSessionHas('success');
+        $this->put('/minha-conta/duas-etapas', ['enabled' => '0', 'two_factor_password' => 'errada'])->assertSessionHasErrors('two_factor_password');
+        $this->put('/minha-conta/duas-etapas', ['enabled' => '0', 'two_factor_password' => 'senhaBoa123'])->assertSessionHas('success');
         $this->assertFalse($this->admin->fresh()->two_factor);
 
         $this->get('/equipe')->assertOk()->assertSee('Exigir de toda a equipe');
         $this->put('/equipe/duas-etapas', ['require_two_factor' => '1'])->assertSessionHas('success');
         $this->assertSame('1', $this->in(fn () => Setting::get('require_two_factor')));
-        $this->get('/minha-conta')->assertSee('sua empresa exige');
-        $this->put('/minha-conta/duas-etapas', ['enabled' => '0', 'current_password' => 'senhaBoa123'])->assertSessionHas('error');
+        $this->get('/minha-conta')->assertSee('Sua empresa exige')->assertSee('data-tf-switch', false);
+        $this->put('/minha-conta/duas-etapas', ['enabled' => '0', 'two_factor_password' => 'senhaBoa123'])->assertSessionHas('error');
 
         // Vendedor também passa a precisar do código.
         Mail::fake();

@@ -21,6 +21,25 @@
                 <x-input name="target_markup" type="number" min="0" max="1000" label="Lucro desejado sobre o custo (%)" :value="$settings['target_markup']" help="Usado para sugerir o preço de venda no cadastro de produtos. Ex.: 40% sobre um custo de R$ 100 sugere R$ 140." />
             </div>
         </div>
+        <div class="panel mt-3" id="taxas">
+            <div class="panel-header"><h2 class="panel-title">Taxas da maquininha</h2></div>
+            <div class="panel-body">
+                <p class="small text-muted-2">Usadas no simulador de cartão da venda, no lucro líquido do produto e no valor que cai na conta no financeiro. Confira no app da sua maquininha.</p>
+                <div class="row gx-3">
+                    <div class="col-sm-4"><x-input name="card_fee_debit" label="Débito (%)" :value="number_format((float) $settings['card_fee_debit'], 2, ',', '.')" inputmode="decimal" /></div>
+                    <div class="col-sm-4"><x-input name="card_fee_credit" label="Crédito à vista (%)" :value="number_format((float) $settings['card_fee_credit'], 2, ',', '.')" inputmode="decimal" /></div>
+                    <div class="col-sm-4"><x-input name="card_fee_installment" label="A mais por parcela (%)" :value="number_format((float) $settings['card_fee_installment'], 2, ',', '.')" inputmode="decimal" help="Soma a cada parcela depois da 1ª." /></div>
+                </div>
+            </div>
+        </div>
+        <div class="panel mt-3" id="vendas">
+            <div class="panel-header"><h2 class="panel-title">Vendas</h2></div>
+            <div class="panel-body">
+                <x-input name="max_discount" type="number" min="0" max="100" label="Desconto máximo sem aprovação (%)" :value="$settings['max_discount']" help="Acima disso, o funcionário pede aprovação e você aprova pelo celular. Administradores não precisam." />
+                <x-input name="followup_days" type="number" min="0" max="60" label="Pós-venda: mandar mensagem depois de quantos dias" :value="$settings['followup_days']" help="Aparece em Hoje na sua loja com o botão do WhatsApp. Deixe 0 para não usar." />
+                <x-textarea name="whatsapp_template_posvenda" label="Mensagem de pós-venda" rows="3" :value="$settings['whatsapp_template_posvenda']" help="Use {cliente}, {produto} e {empresa}." />
+            </div>
+        </div>
         @php $docLogo = \App\Support\DocumentLogo::path(); @endphp
         <div class="panel mt-3" id="logo">
             <div class="panel-header"><h2 class="panel-title">Logo no termo e no comprovante</h2></div>

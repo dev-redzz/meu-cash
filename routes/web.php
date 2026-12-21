@@ -76,6 +76,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::post('/desfazer/{token}', \App\Http\Controllers\UndoController::class)->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('undo');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::put('/dashboard/personalizar', [DashboardController::class, 'customize'])->name('dashboard.customize');
     Route::get('/fotos/{path}', PhotoController::class)->where('path', '.*')->name('photos.show');
 
     Route::resource('customers', CustomerController::class)->except('destroy');
@@ -104,9 +105,12 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::get('/etiquetas/imprimir', [\App\Http\Controllers\LabelController::class, 'print'])->name('labels.print');
     Route::resource('products', ProductController::class)->except('destroy');
     Route::post('/products/{product}/repor', [ProductController::class, 'restock'])->name('products.restock');
+    Route::post('/products/{product}/perda', [ProductController::class, 'loss'])->name('products.loss');
     Route::post('/products/{product}/grade', [ProductController::class, 'addVariant'])->name('products.variants.store');
     Route::post('/products/{product}/expenses', [ProductExpenseController::class, 'store'])->name('products.expenses.store');
     Route::get('/estoque', StockController::class)->name('stock.index');
+    Route::get('/estoque/inventario', [StockController::class, 'inventory'])->name('stock.inventory');
+    Route::post('/estoque/inventario', [StockController::class, 'applyInventory'])->name('stock.inventory.apply');
 
     Route::get('/buscar', \App\Http\Controllers\SearchController::class)->name('search');
     Route::resource('sales', SaleController::class)->except('destroy');
@@ -153,13 +157,27 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/plataforma/novidades/{announcement}', [\App\Http\Controllers\Platform\AnnouncementController::class, 'destroy'])->name('platform.news.destroy');
         Route::get('/plataforma/sugestoes', [PlatformController::class, 'feedback'])->name('platform.feedback');
         Route::post('/plataforma/sugestoes/lidas', [PlatformController::class, 'feedbackRead'])->name('platform.feedback.read');
+        Route::post('/plataforma/sugestoes/{feedback}/responder', [PlatformController::class, 'feedbackReply'])->name('platform.feedback.reply');
         Route::post('/plataforma/empresas/{company}/cortesia', [PlatformController::class, 'courtesy'])->name('platform.courtesy');
         Route::patch('/plataforma/empresas/{company}/isencao', [PlatformController::class, 'exempt'])->name('platform.exempt');
         Route::patch('/plataforma/erros/{report}/resolver', [PlatformController::class, 'resolveError'])->name('platform.errors.resolve');
         Route::delete('/plataforma/erros/resolvidos', [PlatformController::class, 'clearResolved'])->name('platform.errors.clear');
     });
 
+    Route::get('/ajuda', [\App\Http\Controllers\HelpController::class, 'index'])->name('help.index');
+    Route::get('/minhas-vendas', [SellerController::class, 'mine'])->name('sellers.mine');
+    Route::get('/caixa', [\App\Http\Controllers\CashController::class, 'index'])->name('cash.index');
+    Route::post('/caixa/abrir', [\App\Http\Controllers\CashController::class, 'open'])->name('cash.open');
+    Route::post('/caixa/movimento', [\App\Http\Controllers\CashController::class, 'move'])->name('cash.move');
+    Route::post('/caixa/fechar', [\App\Http\Controllers\CashController::class, 'close'])->name('cash.close');
+    Route::post('/aprovacoes/desconto', [\App\Http\Controllers\ApprovalController::class, 'discount'])->middleware('throttle:20,1')->name('approvals.discount');
+    Route::get('/aprovacoes/{approval}/status', [\App\Http\Controllers\ApprovalController::class, 'status'])->name('approvals.status');
+    Route::post('/sales/{sale}/pedir-cancelamento', [\App\Http\Controllers\ApprovalController::class, 'cancelSale'])->name('sales.cancel.request');
+
     Route::middleware('role:admin')->group(function () {
+        Route::get('/aprovacoes', [\App\Http\Controllers\ApprovalController::class, 'index'])->name('approvals.index');
+        Route::post('/aprovacoes/{approval}/aprovar', [\App\Http\Controllers\ApprovalController::class, 'approve'])->name('approvals.approve');
+        Route::post('/aprovacoes/{approval}/recusar', [\App\Http\Controllers\ApprovalController::class, 'refuse'])->name('approvals.refuse');
         Route::delete('/customers/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
         Route::post('/customers/{customer}/codigo', [\App\Http\Controllers\CustomerAccessController::class, 'regenerate'])->name('customers.access.regenerate');
         Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
@@ -183,6 +201,7 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/sales/{sale}', [SaleController::class, 'destroy'])->name('sales.destroy');
 
         Route::get('/vendedores', SellerController::class)->name('sellers.index');
+        Route::put('/vendedores/categorias', [SellerController::class, 'categories'])->name('sellers.categories');
         Route::get('/financeiro', [FinanceController::class, 'index'])->name('finance.index');
         Route::post('/financeiro/lancamentos', [FinanceController::class, 'store'])->name('finance.store');
         Route::delete('/financeiro/lancamentos/{transaction}', [FinanceController::class, 'destroy'])->name('finance.destroy');

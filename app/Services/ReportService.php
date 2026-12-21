@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 class ReportService
 {
     public const TYPES = [
+        'resumo' => 'Resumo do período',
         'vendas' => 'Vendas',
         'lucros' => 'Lucros',
         'despesas' => 'Despesas',
@@ -36,6 +37,50 @@ class ReportService
         $report = $this->{'report'.str_replace('_', '', ucwords($type, '_'))}($period);
 
         return $report + ['type' => $type, 'title' => self::TYPES[$type], 'period' => $period->label()];
+    }
+
+    /** Resumo completo: vendas, lucro bruto e líquido, taxas, comissões, despesas, caixa e atrasos, com o período anterior ao lado. */
+    private function reportResumo(Period $period): array
+    {
+        $insights = app(\App\Services\FinanceInsightService::class);
+        $previous = $period->comparable();
+        $build = function (Period $p) use ($insights) {
+            $s = $this->finance->summary($p);
+            $fees = $insights->cardFees($p);
+            $net = $insights->netProfit($p, $fees);
+            $discount = (float) Sale::completed()->whereBetween('sale_date', [$p->startDate(), $p->endDate()])->sum('discount');
+
+            return [
+                'Vendas' => [$s['sales_count'], false],
+                'Faturamento' => [$s['revenue'], true],
+                'Ticket médio' => [$s['sales_count'] ? $s['revenue'] / $s['sales_count'] : 0, true],
+                'Descontos dados' => [$discount, true],
+                'Lucro das vendas' => [$net['gross'], true],
+                'Taxas do cartão' => [-$net['fees'], true],
+                'Comissões' => [-$net['commissions'], true],
+                'Despesas da loja' => [-$net['expenses'], true],
+                'Lucro líquido' => [$net['net'], true],
+                'Entrou no caixa' => [$s['received'], true],
+                'Saiu do caixa' => [-$s['spent'], true],
+            ];
+        };
+        $now = $build($period);
+        $before = $build($previous);
+        $rows = [];
+        foreach ($now as $label => [$value, $isMoney]) {
+            $old = $before[$label][0];
+            $change = abs($old) >= 0.01 ? round(($value - $old) / abs($old) * 100) : null;
+            $rows[] = [$label, $isMoney ? money($value) : (string) $value, $isMoney ? money($old) : (string) $old, $change === null ? '—' : ($change >= 0 ? '+' : '').$change.'%'];
+        }
+        $overdue = $insights->overdue();
+        $rows[] = ['Atrasado hoje', money($overdue['total']), '—', $overdue['count'].' parcelas'];
+
+        return [
+            'columns' => ['Indicador', 'Neste período', 'Período anterior', 'Variação'],
+            'align' => [1 => 'end', 2 => 'end', 3 => 'end'],
+            'rows' => $rows,
+            'totals' => ['Lucro líquido' => money($now['Lucro líquido'][0]), 'Faturamento' => money($now['Faturamento'][0]), 'Comparado com' => $previous->label()],
+        ];
     }
 
     private function reportVendas(Period $period): array

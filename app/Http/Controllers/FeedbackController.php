@@ -39,6 +39,6 @@ class FeedbackController extends Controller
             })->afterResponse();
         }
 
-        return back()->with('success', 'Obrigado! Sua mensagem chegou para a equipe do Meu Cash.');
+        return back()->with('success', 'Chamado #'.$feedback->id.' aberto. A resposta aparece em Ajuda e suporte.');
     }
 }

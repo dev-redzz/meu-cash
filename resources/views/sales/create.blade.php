@@ -17,9 +17,19 @@
         @if ($quoteWarnings)<span class="w-100 small text-warning-emphasis">Atenção: {{ implode('; ', $quoteWarnings) }}.</span>@endif
     </div>
 @endif
-<form method="POST" action="{{ route('sales.store') }}" x-data="saleForm()" x-init="init()" @submit="submitting = true">
+<form method="POST" action="{{ route('sales.store') }}" data-offline-queue="venda" x-data="saleForm()" x-init="init()" @submit="submitting = true">
     @csrf
     @if ($quote)<input type="hidden" name="quote_id" value="{{ $quote->id }}">@endif
+    <input type="hidden" name="approval_id" :value="approval && approval.status === 'aprovado' ? approval.id : ''">
+    <div class="held-bar" x-show="held.length" x-cloak>
+        <span class="held-bar-title"><x-icon name="clock" width="16" height="16" /> Em espera</span>
+        <template x-for="(h, i) in held" :key="h.id">
+            <span class="held-chip">
+                <button type="button" @click="restoreHeld(i)" :title="'Voltar para esta venda'"><strong x-text="h.label"></strong> <span x-text="brl(h.total) + ' · ' + h.time"></span></button>
+                <button type="button" class="held-chip-x" @click="dropHeld(i)" :aria-label="'Descartar venda em espera de ' + h.label"><x-icon name="x" width="12" height="12" /></button>
+            </span>
+        </template>
+    </div>
     <div class="row g-3">
         <div class="col-xl-8">
             <div class="panel mb-3">
@@ -116,8 +126,31 @@
             <div class="panel">
                 <div class="form-section-head"><span class="stat-icon accent-green"><x-icon name="wallet" width="18" height="18" /></span><div class="min-w-0"><h2 class="panel-title">Pagamento</h2><p class="form-section-desc">Forma de pagamento, entrada e parcelas.</p></div></div>
                 <div class="panel-body">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" role="switch" id="split_toggle" x-model="split" @change="splitChanged()">
+                        <label class="form-check-label fw-semibold" for="split_toggle">Pagar em mais de uma forma</label>
+                    </div>
+                    <div class="split-box mb-3" x-show="split" x-cloak>
+                        <template x-for="(row, i) in splits" :key="row.key">
+                            <div class="split-row">
+                                <select class="form-select form-select-sm" :name="split ? `splits[${i}][method]` : ''" x-model="row.method" :aria-label="`Forma ${i + 1}`">
+                                    @foreach ($receivingMethods as $value => $label)
+                                        <option value="{{ $value }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="text" inputmode="decimal" class="form-control form-control-sm" :name="split ? `splits[${i}][amount]` : ''" x-model="row.amount" placeholder="0,00" :aria-label="`Valor da forma ${i + 1}`">
+                                <button type="button" class="icon-btn icon-btn-danger" @click="splits.splice(i, 1)" x-show="splits.length > 2" :aria-label="`Remover forma ${i + 1}`"><x-icon name="trash" width="15" height="15" /></button>
+                            </div>
+                        </template>
+                        <div class="split-foot">
+                            <button type="button" class="chip" @click="addSplit()" x-show="splits.length < 6">+ Outra forma</button>
+                            <button type="button" class="chip" @click="fillLastSplit()">Completar com o que falta</button>
+                            <span class="ms-auto">Falta <strong :class="splitMissing() > 0.004 ? 'text-negative' : 'text-positive'" x-text="brl(Math.max(0, splitMissing()))"></strong>
+                                <span x-show="splitMissing() > 0.004 && customer" class="small text-muted-2">(vira parcela)</span></span>
+                        </div>
+                    </div>
                     <div class="row gx-3">
-                        <div class="col-md-4">
+                        <div class="col-md-4" x-show="!split">
                             <label class="form-label" for="payment_method">Forma de pagamento</label>
                             <select name="payment_method" id="payment_method" class="form-select" x-model="method" @change="methodChanged()">
                                 @foreach ($methods as $value => $label)
@@ -128,7 +161,15 @@
                         <div class="col-md-4">
                             <x-input name="discount" label="Desconto" inputmode="decimal" placeholder="0,00" x-model="discount" />
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-4" x-show="usesCredit()">
+                            <label class="form-label" for="card_installments">Parcelas no cartão</label>
+                            <select name="card_installments" id="card_installments" class="form-select" x-model.number="cardInstallments">
+                                @foreach (range(1, 12) as $n)
+                                    <option value="{{ $n }}">{{ $n === 1 ? 'À vista' : $n.'x' }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4" x-show="!split">
                             <label class="form-label" for="down_payment">Valor pago agora (entrada)</label>
                             <input type="text" name="down_payment" id="down_payment" inputmode="decimal" class="form-control @error('down_payment') is-invalid @enderror" x-model="down" placeholder="0,00">
                             @error('down_payment')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -172,6 +213,13 @@
                         <div class="installments-box-foot" x-text="`${count}x de ${brl(remaining() / Math.max(1, count || 1))}`"></div>
                     </div>
 
+                    @if ($followupDays > 0)
+                        <div class="form-check form-switch mt-3" x-show="customer">
+                            <input type="hidden" name="followup" value="0">
+                            <input class="form-check-input" type="checkbox" role="switch" name="followup" id="followup" value="1" checked>
+                            <label class="form-check-label" for="followup">Pós-venda: lembrar de mandar mensagem em {{ $followupDays }} {{ $followupDays === 1 ? 'dia' : 'dias' }} perguntando se deu tudo certo</label>
+                        </div>
+                    @endif
                     <div class="mt-3"><x-textarea name="notes" label="Observações" rows="2" :value="$quote?->notes" /></div>
                 </div>
             </div>
@@ -188,10 +236,46 @@
                     <div class="d-flex justify-content-between"><span>A receber</span><span class="num text-negative" x-text="brl(remaining())"></span></div>
                     <div class="d-flex justify-content-between small text-muted-2 mt-2"><span>Lucro estimado</span><span class="num" x-text="brl(total() - totalCost())"></span></div>
                 </div>
+                <div class="discount-alert" x-show="needsApproval()" x-cloak>
+                    <div class="fw-bold" x-text="`Desconto de ${discountPct().toLocaleString('pt-BR', { maximumFractionDigits: 1 })}% passa do limite (${maxDiscount}%)`"></div>
+                    <template x-if="!approval">
+                        <div>
+                            <div class="small mb-2">O dono recebe o pedido no celular e aprova na hora.</div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button type="button" class="btn btn-sm btn-warning" @click="askApproval()" :disabled="asking">Pedir aprovação</button>
+                                <button type="button" class="btn btn-sm btn-light" @click="useMaxDiscount()" x-text="`Usar ${maxDiscount}%`"></button>
+                            </div>
+                        </div>
+                    </template>
+                    <template x-if="approval && approval.status === 'pendente'"><div class="small">Esperando o dono responder…</div></template>
+                    <template x-if="approval && approval.status === 'aprovado'"><div class="small text-positive fw-semibold" x-text="`Aprovado${approval.by ? ' por ' + approval.by : ''}. Pode confirmar.`"></div></template>
+                    <template x-if="approval && approval.status === 'recusado'"><div class="small fw-semibold">Recusado. Ajuste o desconto. <button type="button" class="btn btn-link btn-sm p-0" @click="approval = null">Pedir de novo</button></div></template>
+                </div>
                 <div class="summary-actions">
-                    <button type="submit" class="btn btn-cta w-100 justify-content-start" :disabled="submitting || total() <= 0"><span class="btn-cta-icon"><x-icon name="check" width="16" height="16" /></span>Confirmar venda</button>
+                    <button type="submit" class="btn btn-cta w-100 justify-content-start" :disabled="submitting || total() <= 0 || blockedByDiscount()"><span class="btn-cta-icon"><x-icon name="check" width="16" height="16" /></span>Confirmar venda</button>
+                    <button type="button" class="btn btn-light w-100" @click="hold()" :disabled="subtotal() <= 0"><x-icon name="clock" width="15" height="15" /> Deixar em espera</button>
                     <a href="{{ route('sales.index') }}" class="btn btn-light w-100">Cancelar</a>
                 </div>
+            </div>
+
+            <div class="panel mt-3" x-show="total() > 0">
+                <div class="panel-header"><h2 class="panel-title">Quanto sobra desta venda</h2></div>
+                <div class="list-row"><span>Total</span><span class="num" x-text="brl(total())"></span></div>
+                <div class="list-row"><span>Custo dos produtos</span><span class="num" x-text="'− ' + brl(totalCost())"></span></div>
+                <div class="list-row"><span x-text="`Taxa do cartão${feeLabel()}`"></span><span class="num" x-text="'− ' + brl(cardFee())"></span></div>
+                <div class="list-row"><span x-text="`Comissão${sellerRate() ? ' (' + sellerRate().toLocaleString('pt-BR') + '%)' : ''}`"></span><span class="num" x-text="'− ' + brl(commission())"></span></div>
+                <div class="list-row fw-bold"><span>Sobra para a loja</span><span class="num" :class="leftover() >= 0 ? 'text-positive' : 'text-negative'" x-text="brl(leftover())"></span></div>
+            </div>
+
+            <div class="panel mt-3" x-show="total() > 0">
+                <div class="panel-header"><h2 class="panel-title">Simular cartão</h2><span class="small text-muted-2" x-text="brl(total())"></span></div>
+                <template x-for="row in simulate()" :key="row.label">
+                    <div class="list-row sim-row">
+                        <span><span class="fw-semibold" x-text="row.label"></span><small x-show="row.n > 1" x-text="`${row.n}x de ${brl(total() / row.n)}`"></small></span>
+                        <span class="text-end"><strong class="num" x-text="brl(total() - row.fee)"></strong><small x-text="'taxa ' + brl(row.fee)"></small></span>
+                    </div>
+                </template>
+                <div class="panel-body pt-2 small text-muted-2">Valor que cai na conta. @can('admin')<a href="{{ route('settings.edit') }}#taxas">Ajustar taxas</a>@endcan</div>
             </div>
         </div>
     </div>
@@ -219,7 +303,24 @@ function saleForm() {
         interval: @json((string) old('interval_days', '0')),
         submitting: false,
         nextKey: 100,
+        fees: @json($fees),
+        sellers: @json($sellers->map(fn ($u) => ['id' => $u->id, 'rate' => (float) $u->commission_rate])),
+        me: {{ auth()->id() }},
+        isAdmin: @json(auth()->user()->isAdmin()),
+        maxDiscount: {{ $maxDiscount }},
+        split: @json(count(old('splits', [])) >= 2),
+        splits: (@json(array_values(old('splits', []))).length ? @json(array_values(old('splits', []))) : [{ method: 'dinheiro', amount: '' }, { method: 'pix', amount: '' }]).map((r, i) => ({ key: i + 1, method: r.method, amount: r.amount })),
+        cardInstallments: Number(@json(old('card_installments', 1))) || 1,
+        approval: null,
+        asking: false,
+        sellerId: {{ auth()->id() }},
+        held: [],
+        heldKey: 'mc-espera-{{ tenant_id() }}-{{ auth()->id() }}',
         init() {
+            const sellerSel = document.getElementById('user_id');
+            if (sellerSel) { this.sellerId = Number(sellerSel.value); sellerSel.addEventListener('change', () => { this.sellerId = Number(sellerSel.value); }); }
+            try { this.held = JSON.parse(localStorage.getItem(this.heldKey) || '[]') || []; } catch (e) { this.held = []; }
+            this.$watch('splits', () => { if (this.split) this.down = this.format(this.splitSum()); }, { deep: true });
             this.items.forEach(item => { if (item.product_id && item.unit_price === '') this.pickProduct(item); });
             if (this.down === '' || this.down === null) this.down = this.method === 'parcelado' ? '0,00' : this.format(this.total());
             this.$watch('items', () => this.syncDown(), { deep: true });
@@ -300,8 +401,104 @@ function saleForm() {
         },
         addItem() { this.items.push({ key: this.nextKey++, product_id: '', description: '', quantity: 1, unit_price: '' }); },
         removeItem(i) { this.items.splice(i, 1); },
+        // Várias formas de pagamento
+        splitSum() { return this.splits.reduce((s, r) => s + this.toNumber(r.amount), 0); },
+        splitMissing() { return Math.round((this.total() - this.splitSum()) * 100) / 100; },
+        addSplit() { this.splits.push({ key: this.nextKey++, method: 'credito', amount: '' }); },
+        fillLastSplit() { const last = this.splits[this.splits.length - 1]; last.amount = this.format(Math.max(0, this.toNumber(last.amount) + this.splitMissing())); },
+        splitChanged() {
+            if (this.split) { if (!this.splitSum()) { this.splits[0].amount = this.format(this.total()); } this.down = this.format(this.splitSum()); }
+            else { this.syncDown(); }
+        },
+        usesCredit() { return this.split ? this.splits.some(r => r.method === 'credito' && this.toNumber(r.amount) > 0) : this.method === 'credito'; },
+        // Taxa da maquininha e o que sobra
+        rate(method, n) {
+            if (method === 'debito') return this.fees.debit;
+            if (method === 'credito') return this.fees.credit + Math.max(0, (n || 1) - 1) * this.fees.perInstallment;
+            return 0;
+        },
+        cardFee() {
+            if (this.split) return this.splits.reduce((s, r) => s + this.toNumber(r.amount) * this.rate(r.method, this.cardInstallments) / 100, 0);
+            return Math.min(this.toNumber(this.down), this.total()) * this.rate(this.method, this.cardInstallments) / 100;
+        },
+        feeLabel() {
+            const methods = this.split ? this.splits.filter(r => this.toNumber(r.amount) > 0).map(r => r.method) : [this.method];
+            if (methods.includes('credito')) return this.cardInstallments > 1 ? ` (crédito ${this.cardInstallments}x)` : ' (crédito)';
+            if (methods.includes('debito')) return ' (débito)';
+            return '';
+        },
+        sellerRate() {
+            const s = this.sellers.find(x => x.id === Number(this.sellerId));
+            return s ? s.rate : 0;
+        },
+        commission() { return this.total() * this.sellerRate() / 100; },
+        leftover() { return this.total() - this.totalCost() - this.cardFee() - this.commission(); },
+        simulate() {
+            const rows = [{ label: 'Débito', n: 1, rate: this.fees.debit }];
+            [1, 2, 3, 6, 10, 12].forEach(n => rows.push({ label: n === 1 ? 'Crédito à vista' : `Crédito ${n}x`, n, rate: this.rate('credito', n) }));
+            return rows.map(r => ({ ...r, fee: this.total() * r.rate / 100 }));
+        },
+        // Desconto com aprovação
+        discountPct() { return this.subtotal() > 0 ? this.toNumber(this.discount) / this.subtotal() * 100 : 0; },
+        needsApproval() { return !this.isAdmin && this.discountPct() > this.maxDiscount + 0.01; },
+        blockedByDiscount() { return this.needsApproval() && !(this.approval && this.approval.status === 'aprovado' && this.approval.percent + 0.01 >= this.discountPct()); },
+        useMaxDiscount() { this.discount = this.format(Math.floor(this.subtotal() * this.maxDiscount) / 100); },
+        async askApproval() {
+            this.asking = true;
+            try {
+                const sel = document.getElementById('customer_id');
+                const res = await fetch(@json(route('approvals.discount')), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content },
+                    body: JSON.stringify({ percent: Math.round(this.discountPct() * 10) / 10, amount: this.toNumber(this.discount), total: this.total(), customer: sel && sel.value ? sel.options[sel.selectedIndex].text.split(' · ')[0] : null }),
+                });
+                const data = await res.json();
+                this.approval = { id: data.id, status: data.status, percent: Math.round(this.discountPct() * 10) / 10 };
+                this.poll();
+            } catch (e) { alert('Não foi possível enviar o pedido. Tente de novo.'); }
+            this.asking = false;
+        },
+        poll() {
+            if (!this.approval || this.approval.status !== 'pendente') return;
+            setTimeout(async () => {
+                try {
+                    const res = await fetch(@json(url('/aprovacoes')) + '/' + this.approval.id + '/status', { headers: { 'Accept': 'application/json' } });
+                    const data = await res.json();
+                    this.approval = { ...this.approval, status: data.status, by: data.by };
+                } catch (e) {}
+                this.poll();
+            }, 4000);
+        },
+        // Venda em espera (fica neste aparelho)
+        hold() {
+            const sel = document.getElementById('customer_id');
+            const label = sel && sel.value ? sel.options[sel.selectedIndex].text.split(' · ')[0] : 'Cliente sem cadastro';
+            const notes = document.getElementById('notes');
+            this.held.push({
+                id: Date.now(), label, total: this.total(), time: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
+                state: { items: this.items.map(i => ({ product_id: i.product_id, description: i.description, quantity: i.quantity, unit_price: i.unit_price })), customer: this.customer, method: this.method, discount: this.discount, notes: notes ? notes.value : '' },
+            });
+            this.saveHeld();
+            this.items = [{ key: this.nextKey++, product_id: '', description: '', quantity: 1, unit_price: '' }];
+            this.customer = ''; this.discount = ''; this.approval = null; this.split = false;
+            if (notes) notes.value = '';
+            this.$nextTick(() => { this.syncDown(); const s = document.getElementById('barcode_scan'); if (s) s.focus(); });
+        },
+        restoreHeld(i) {
+            const h = this.held[i];
+            if (this.subtotal() > 0 && !confirm('A venda atual vai para a espera. Continuar?')) return;
+            if (this.subtotal() > 0) { this.held.splice(i, 1); this.hold(); } else { this.held.splice(i, 1); }
+            const st = h.state;
+            this.items = st.items.map(it => ({ key: this.nextKey++, ...it }));
+            this.customer = st.customer; this.method = st.method; this.discount = st.discount;
+            const notes = document.getElementById('notes'); if (notes) notes.value = st.notes || '';
+            this.saveHeld();
+            this.$nextTick(() => this.syncDown());
+        },
+        dropHeld(i) { if (confirm('Descartar esta venda em espera?')) { this.held.splice(i, 1); this.saveHeld(); } },
+        saveHeld() { try { localStorage.setItem(this.heldKey, JSON.stringify(this.held)); } catch (e) {} },
         methodChanged() { this.down = this.method === 'parcelado' ? '0,00' : this.format(this.total()); },
-        syncDown() { if (this.method !== 'parcelado') this.down = this.format(this.total()); },
+        syncDown() { if (this.split) { this.down = this.format(this.splitSum()); return; } if (this.method !== 'parcelado') this.down = this.format(this.total()); },
     };
 }
 </script>

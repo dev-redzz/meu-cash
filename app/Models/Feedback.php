@@ -10,7 +10,9 @@ class Feedback extends Model
 {
     protected $table = 'feedback';
 
-    protected $fillable = ['company_id', 'user_id', 'type', 'message', 'page', 'read_at'];
+    protected $fillable = ['company_id', 'user_id', 'type', 'message', 'page', 'read_at', 'status', 'reply', 'replied_at'];
+
+    public const STATUSES = ['aberto' => ['Aberto', 'warning'], 'respondido' => ['Respondido', 'info'], 'resolvido' => ['Resolvido', 'success']];
 
     public const TYPES = [
         'sugestao' => ['Sugestão', 'info'],
@@ -20,7 +22,7 @@ class Feedback extends Model
 
     protected function casts(): array
     {
-        return ['read_at' => 'datetime'];
+        return ['read_at' => 'datetime', 'replied_at' => 'datetime'];
     }
 
     public function company(): BelongsTo
@@ -41,5 +43,15 @@ class Feedback extends Model
     public function typeColor(): string
     {
         return self::TYPES[$this->type][1] ?? 'secondary';
+    }
+
+    public function statusLabel(): string
+    {
+        return self::STATUSES[$this->status ?? 'aberto'][0] ?? $this->status;
+    }
+
+    public function statusColor(): string
+    {
+        return self::STATUSES[$this->status ?? 'aberto'][1] ?? 'secondary';
     }
 }

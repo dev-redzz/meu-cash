@@ -216,6 +216,7 @@
 
     // Preço sugerido: custo por unidade (compra + despesas divididas) + lucro desejado, arredondado para ,90
     const markup = document.getElementById('suggest_markup');
+    const feeRate = {{ (float) \App\Support\CardFees::averageRate() }};
     const out = document.getElementById('suggest-value');
     const note = document.getElementById('suggest-note');
     const use = document.getElementById('suggest-use');
@@ -230,7 +231,8 @@
             note.className = 'suggest-note';
             return;
         }
-        const raw = cost * (1 + pct / 100);
+        // Soma a taxa média do cartão que a loja paga, para o lucro desejado sobrar depois da taxa.
+        const raw = cost * (1 + pct / 100) / (1 - Math.min(feeRate, 50) / 100);
         suggested = raw < 10 ? Math.ceil(raw * 10) / 10 : Math.ceil(raw - 0.9) + 0.9;
         out.textContent = brl(suggested);
         use.disabled = false;
@@ -242,7 +244,7 @@
                 : 'Com o preço atual, seu lucro é de ' + real.toLocaleString('pt-BR', { maximumFractionDigits: 0 }) + '% sobre o custo de ' + brl(cost) + '.';
             note.className = 'suggest-note ' + (price < cost ? 'is-bad' : (real + 0.5 < pct ? 'is-warn' : 'is-good'));
         } else {
-            note.textContent = 'Custo por unidade: ' + brl(cost) + '.';
+            note.textContent = 'Custo por unidade: ' + brl(cost) + (feeRate > 0 ? '. Já conta ' + feeRate.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '% de taxa média do cartão.' : '.');
             note.className = 'suggest-note';
         }
     }

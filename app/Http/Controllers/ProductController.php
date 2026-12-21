@@ -20,7 +20,7 @@ class ProductController extends Controller
 
     public function index(Request $request): View
     {
-        $filters = $request->only(['q', 'category_id', 'brand', 'status', 'min_price', 'max_price', 'date_from', 'date_to', 'repor']);
+        $filters = $request->only(['q', 'category_id', 'brand', 'status', 'min_price', 'max_price', 'date_from', 'date_to', 'repor', 'parados']);
 
         $view = $request->query('view') === 'grade' ? 'grade' : 'lista';
 
@@ -81,12 +81,124 @@ class ProductController extends Controller
         $showWaits = $product->quantity <= 0 || $waits->isNotEmpty();
 
         return view('products.show', [
+            'insights' => $this->insights($product),
+            'timeline' => $this->timeline($product),
+            'priceHistory' => $this->priceHistory($product),
             'product' => $product,
             'grade' => $product->isVariant() ? $product->gradeProducts() : collect(),
             'waits' => $waits,
             'showWaits' => $showWaits,
             'waitCustomers' => $showWaits ? \App\Models\Customer::orderBy('name')->get(['id', 'name', 'whatsapp']) : collect(),
         ]);
+    }
+
+    /** Lucro líquido por unidade, quanto o estoque dura e a última venda. */
+    private function insights(Product $product): array
+    {
+        $feeRate = \App\Support\CardFees::averageRate();
+        $price = (float) $product->sale_price;
+        $cost = $product->unitCost();
+        $fee = round($price * $feeRate / 100, 2);
+        $since = now()->subDays(30)->toDateString();
+        $sold30 = (int) \App\Models\SaleItem::query()->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->where('sale_items.product_id', $product->id)->where('sales.status', 'concluida')
+            ->where('sales.sale_date', '>=', $since)->sum('sale_items.quantity');
+        $perDay = $sold30 / 30;
+        $days = $perDay > 0 ? (int) floor($product->quantity / $perDay) : null;
+        $last = $product->lastSoldAt();
+
+        return [
+            'net' => round($price - $cost - $fee, 2),
+            'cost' => $cost,
+            'fee' => $fee,
+            'feeRate' => $feeRate,
+            'perDay' => $perDay,
+            'days' => $days,
+            'restockBy' => $days !== null ? now()->addDays(max(0, $days - 3)) : null,
+            'lastSold' => $last,
+            'staleDays' => $last ? (int) $last->diffInDays(today()) : (int) $product->created_at?->diffInDays(today()),
+        ];
+    }
+
+    /** Linha do tempo: cadastro, entradas, vendas, trocas, perdas, ajustes e preço. Mais recente primeiro. */
+    private function timeline(Product $product): \Illuminate\Support\Collection
+    {
+        $rows = collect();
+
+        foreach (\App\Models\ProductEvent::with('user')->where('product_id', $product->id)->latest('id')->limit(100)->get() as $e) {
+            $rows->push((object) match ($e->type) {
+                'cadastro' => ['at' => $e->created_at, 'kind' => 'cadastro', 'icon' => 'plus', 'title' => 'Cadastrado', 'text' => 'com '.$e->quantity.' un. a '.money($e->new_value), 'qty' => $e->quantity, 'user' => $e->user?->firstName(), 'url' => null],
+                'entrada' => ['at' => $e->created_at, 'kind' => 'entrada', 'icon' => 'box', 'title' => 'Entrada de mercadoria', 'text' => money($e->new_value).' por unidade', 'qty' => $e->quantity, 'user' => $e->user?->firstName(), 'url' => null],
+                'perda' => ['at' => $e->created_at, 'kind' => 'perda', 'icon' => 'alert', 'title' => 'Perda · '.$e->reasonLabel(), 'text' => trim(($e->note ? $e->note.' · ' : '').'custo perdido '.money($e->new_value)), 'qty' => $e->quantity, 'user' => $e->user?->firstName(), 'url' => null],
+                'ajuste' => ['at' => $e->created_at, 'kind' => 'ajuste', 'icon' => 'layers', 'title' => 'Ajuste de estoque', 'text' => $e->note, 'qty' => $e->quantity, 'user' => $e->user?->firstName(), 'url' => null],
+                'preco' => ['at' => $e->created_at, 'kind' => 'preco', 'icon' => 'tag', 'title' => 'Preço alterado', 'text' => money($e->old_value).' → '.money($e->new_value), 'qty' => null, 'user' => $e->user?->firstName(), 'url' => null],
+                default => ['at' => $e->created_at, 'kind' => $e->type, 'icon' => 'note', 'title' => $e->type, 'text' => $e->note, 'qty' => $e->quantity, 'user' => $e->user?->firstName(), 'url' => null],
+            });
+        }
+
+        foreach ($product->saleItems as $item) {
+            if ($item->sale) {
+                $at = $item->sale->sale_date->copy()->setTimeFrom($item->sale->created_at ?? now()->startOfDay());
+                $rows->push((object) ['at' => $at, 'kind' => 'venda', 'icon' => 'cart', 'title' => 'Vendido · '.$item->sale->code, 'text' => $item->sale->customerName().' · '.money($item->total), 'qty' => -$item->quantity, 'user' => null, 'url' => route('sales.show', $item->sale), 'canceled' => $item->sale->status->value !== 'concluida']);
+            }
+        }
+
+        $exchanges = \App\Models\SaleExchange::with('sale', 'user')->where(fn ($q) => $q
+            ->where('returned', 'like', '%"product_id":'.$product->id.',%')->orWhere('added', 'like', '%"product_id":'.$product->id.',%'))->latest('id')->limit(30)->get();
+        foreach ($exchanges as $x) {
+            $back = collect($x->returned)->where('product_id', $product->id)->sum('quantity');
+            $out = collect($x->added)->where('product_id', $product->id)->sum('quantity');
+            if ($back) {
+                $rows->push((object) ['at' => $x->created_at, 'kind' => 'troca', 'icon' => 'refresh', 'title' => 'Troca · cliente devolveu', 'text' => $x->sale?->code, 'qty' => (int) $back, 'user' => $x->user?->firstName(), 'url' => $x->sale ? route('sales.show', $x->sale) : null]);
+            }
+            if ($out) {
+                $rows->push((object) ['at' => $x->created_at, 'kind' => 'troca', 'icon' => 'refresh', 'title' => 'Troca · cliente levou', 'text' => $x->sale?->code, 'qty' => -(int) $out, 'user' => $x->user?->firstName(), 'url' => $x->sale ? route('sales.show', $x->sale) : null]);
+            }
+        }
+
+        return $rows->sortByDesc(fn ($r) => $r->at?->timestamp ?? 0)->values()->take(60);
+    }
+
+    /** Pontos do gráfico de preço: preço no cadastro, cada mudança e o preço de hoje. */
+    private function priceHistory(Product $product): array
+    {
+        $changes = \App\Models\ProductEvent::where('product_id', $product->id)->whereIn('type', ['cadastro', 'preco'])->oldest('id')->get();
+        $points = [];
+        foreach ($changes as $e) {
+            if ($e->type === 'preco' && ! $points) {
+                $points[] = ['date' => $product->created_at->format('d/m/y'), 'price' => (float) $e->old_value];
+            }
+            $points[] = ['date' => $e->created_at->format('d/m/y'), 'price' => (float) $e->new_value];
+        }
+        if (! $points || end($points)['price'] !== (float) $product->sale_price) {
+            $points[] = ['date' => 'hoje', 'price' => (float) $product->sale_price];
+        } else {
+            $points[count($points) - 1]['date'] .= ' (atual)';
+        }
+
+        return count($points) >= 3 || (count($points) === 2 && $points[0]['price'] !== $points[1]['price']) ? $points : [];
+    }
+
+    /** Perda ou quebra: tira do estoque com o motivo. */
+    public function loss(Request $request, Product $product): RedirectResponse
+    {
+        $data = $request->validate([
+            'loss_quantity' => ['required', 'integer', 'min:1', 'max:100000'],
+            'loss_reason' => ['required', \Illuminate\Validation\Rule::in(array_keys(\App\Models\ProductEvent::REASONS))],
+            'loss_note' => ['nullable', 'string', 'max:255'],
+        ], [], ['loss_quantity' => 'quantidade', 'loss_reason' => 'motivo']);
+
+        if (! $request->user()->isAdmin()) {
+            app(\App\Services\ApprovalService::class)->request($request->user(), 'estoque',
+                "Perda de {$data['loss_quantity']} un. de {$product->fullName()} (".\App\Models\ProductEvent::REASONS[$data['loss_reason']].')',
+                ['kind' => 'perda', 'product_id' => $product->id, 'quantity' => (int) $data['loss_quantity'], 'reason' => $data['loss_reason'], 'note' => $data['loss_note'] ?? null]);
+
+            return redirect()->route('products.show', $product)->with('success', 'Pedido enviado ao dono. A perda sai do estoque quando ele aprovar.');
+        }
+
+        $this->products->loss($product, (int) $data['loss_quantity'], $data['loss_reason'], $data['loss_note'] ?? null);
+
+        return redirect()->route('products.show', $product)->with('success', "Perda de {$data['loss_quantity']} un. registrada.");
     }
 
     public function edit(Product $product): View

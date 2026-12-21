@@ -47,6 +47,7 @@ class ProductService
                 );
             }
 
+            \App\Models\ProductEvent::record($product, 'cadastro', ['quantity' => (int) $product->initial_quantity, 'new_value' => $product->sale_price]);
             AuditService::log('produto_cadastrado', "Produto {$product->fullName()} cadastrado", $product);
 
             if ($product->status === ProductStatus::Manutencao) {
@@ -130,6 +131,7 @@ class ProductService
                 $this->finance->record(TransactionType::Saida, 'compra_produto', "Compra: {$quantity}x {$product->fullName()}", (float) $product->purchase_price * $quantity, now(), null, 'compras', $product);
             }
 
+            \App\Models\ProductEvent::record($product, 'cadastro', ['quantity' => (int) $product->initial_quantity, 'new_value' => $product->sale_price]);
             AuditService::log('produto_cadastrado', "Grade: {$product->fullName()} adicionado", $product);
 
             return $product;
@@ -162,11 +164,18 @@ class ProductService
             $data['status'] = ProductStatus::Disponivel->value;
         }
 
+        $oldPrice = (float) $product->sale_price;
+        $oldQty = (int) $product->quantity;
         $product->update($data);
+        $this->logEdit($product, $oldPrice, $oldQty);
 
         // Nome, preço, categoria e dados fiscais iguais em toda a grade.
         if ($applyToGrade) {
-            $product->siblings()->get()->each(fn (Product $other) => $other->update(collect($data)->only(Product::SHARED)->all()));
+            $product->siblings()->get()->each(function (Product $other) use ($data) {
+                $price = (float) $other->sale_price;
+                $other->update(collect($data)->only(Product::SHARED)->all());
+                $this->logEdit($other, $price, (int) $other->quantity);
+            });
         }
 
         AuditService::log('produto_editado', "Produto {$product->fullName()} editado".($applyToGrade ? ' (e o resto da grade)' : ''), $product);
@@ -202,6 +211,7 @@ class ProductService
                 $this->finance->record(TransactionType::Saida, 'compra_produto', "Reposição: {$quantity}x {$product->fullName()}", $unitCost * $quantity, $date ?? now(), null, 'compras', $product);
             }
 
+            \App\Models\ProductEvent::record($product, 'entrada', ['quantity' => $quantity, 'new_value' => $unitCost]);
             AuditService::log('produto_editado', "Reposição de {$quantity} un. de {$product->fullName()} a ".money($unitCost).'/un.', $product);
 
             return $product;
@@ -209,6 +219,71 @@ class ProductService
     }
 
     /** Exclui o produto e devolve a cópia para o botão Desfazer. As fotos só são apagadas quando a cópia vence. */
+    /** Registra no histórico a mudança de preço e o ajuste manual de quantidade feitos pela edição. */
+    private function logEdit(Product $product, float $oldPrice, int $oldQty): void
+    {
+        if (abs((float) $product->sale_price - $oldPrice) >= 0.005) {
+            \App\Models\ProductEvent::record($product, 'preco', ['old_value' => $oldPrice, 'new_value' => $product->sale_price]);
+        }
+        if ((int) $product->quantity !== $oldQty) {
+            \App\Models\ProductEvent::record($product, 'ajuste', ['quantity' => (int) $product->quantity - $oldQty, 'note' => 'Edição do produto']);
+        }
+    }
+
+    /**
+     * Perda ou quebra: tira unidades do estoque com o motivo. Não mexe no caixa
+     * (o dinheiro já saiu na compra); o custo perdido aparece no histórico.
+     */
+    public function loss(Product $product, int $quantity, string $reason, ?string $note = null): Product
+    {
+        return DB::transaction(function () use ($product, $quantity, $reason, $note) {
+            $product = Product::query()->lockForUpdate()->findOrFail($product->id);
+            $quantity = min($quantity, (int) $product->quantity);
+            if ($quantity <= 0) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['loss_quantity' => 'Este produto não tem unidades em estoque.']);
+            }
+
+            $product->quantity -= $quantity;
+            if ($product->quantity <= 0 && in_array($product->status->value, ProductStatus::inStock(), true)) {
+                $product->status = ProductStatus::Vendido;
+            }
+            $product->save();
+
+            \App\Models\ProductEvent::record($product, 'perda', ['quantity' => -$quantity, 'reason' => $reason, 'note' => $note, 'new_value' => round($product->unitCost() * $quantity, 2)]);
+            AuditService::log('produto_perda', "Perda de {$quantity} un. de {$product->fullName()} (".(\App\Models\ProductEvent::REASONS[$reason] ?? $reason).')', $product);
+
+            return $product;
+        });
+    }
+
+    /** Ajuste do inventário: deixa a quantidade igual à contada. Retorna a diferença aplicada. */
+    public function adjustStock(Product $product, int $counted, string $note = 'Inventário'): int
+    {
+        return DB::transaction(function () use ($product, $counted, $note) {
+            $product = Product::query()->lockForUpdate()->findOrFail($product->id);
+            $diff = max(0, $counted) - (int) $product->quantity;
+            if ($diff === 0) {
+                return 0;
+            }
+
+            $product->quantity = max(0, $counted);
+            if ($product->quantity > $product->initial_quantity) {
+                $product->initial_quantity = $product->quantity;
+            }
+            if ($product->quantity <= 0 && in_array($product->status->value, ProductStatus::inStock(), true)) {
+                $product->status = ProductStatus::Vendido;
+            } elseif ($product->quantity > 0 && $product->status === ProductStatus::Vendido) {
+                $product->status = ProductStatus::Disponivel;
+            }
+            $product->save();
+
+            \App\Models\ProductEvent::record($product, 'ajuste', ['quantity' => $diff, 'note' => $note]);
+            AuditService::log('produto_editado', "{$note}: {$product->fullName()} ".($diff > 0 ? '+' : '').$diff.' un.', $product);
+
+            return $diff;
+        });
+    }
+
     public function delete(Product $product): \App\Models\UndoSnapshot
     {
         return DB::transaction(function () use ($product) {

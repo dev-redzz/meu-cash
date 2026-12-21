@@ -10,6 +10,9 @@
     @if (in_array($product->status->value, ['disponivel', 'reservado']) && $product->quantity > 0)
         <a href="{{ route('sales.create', ['product_id' => $product->id]) }}" class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="cart" width="16" height="16" /></span>Vender</a>
     @endif
+    @if ($product->quantity > 0)
+        <button type="button" class="btn btn-cta btn-cta-light btn-cta-warn" data-bs-toggle="modal" data-bs-target="#lossModal"><span class="btn-cta-icon"><x-icon name="minus" width="16" height="16" /></span>Registrar perda</button>
+    @endif
     <button type="button" class="btn btn-cta btn-cta-light" data-bs-toggle="modal" data-bs-target="#restockModal"><span class="btn-cta-icon"><x-icon name="box" width="16" height="16" /></span>Repor estoque</button>
     <a href="{{ route('labels.index', ['ids' => $product->isVariant() ? $grade->pluck('id')->join(',') : $product->id]) }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="barcode" width="16" height="16" /></span>Etiquetas</a>
     <a href="{{ route('products.edit', $product) }}" class="btn btn-cta btn-cta-light"><span class="btn-cta-icon"><x-icon name="pencil" width="16" height="16" /></span>Editar</a>
@@ -123,16 +126,89 @@
     @include('products._waits')
 @endif
 
+@php $i = $insights; @endphp
 <div class="row g-3 mb-3">
-    <div class="col-6 col-xl-3"><x-stat label="Total investido" icon="arrow-out" accent="amber" :value="money($product->totalInvested())" :hint="'Compra '.money((float) $product->purchase_price * max(1, $product->initial_quantity)).' + despesas '.money($product->expenses_total)" /></div>
-    <div class="col-6 col-xl-3"><x-stat label="Faturamento esperado" icon="dollar" accent="blue" :value="money((float) $product->sale_price * max(1, $product->initial_quantity))" :hint="max(1, $product->initial_quantity).' × '.money($product->sale_price)" /></div>
-    <div class="col-6 col-xl-3"><x-stat label="Lucro esperado" icon="trend-up" accent="green" :value="money($profit)" :tone="$profit >= 0 ? 'positive' : 'negative'" :hint="$margin !== null ? 'Margem de '.number_format($margin, 1, ',', '.').'% sobre o custo' : null" /></div>
-    <div class="col-6 col-xl-3"><x-stat label="Despesas extras" icon="wrench" accent="violet" :value="money($product->expenses_total)" :hint="$product->expenses->count().' '.($product->expenses->count() === 1 ? 'lançamento' : 'lançamentos')" /></div>
+    <div class="col-6 col-xl-3"><x-stat label="Lucro líquido por unidade" icon="trend-up" accent="green" :value="money($i['net'])" :tone="$i['net'] >= 0 ? 'positive' : 'negative'" :hint="'Venda '.money($product->sale_price).' − custo '.money($i['cost']).' − taxa '.money($i['fee']).' ('.number_format($i['feeRate'], 1, ',', '.').'% média)'" /></div>
+    <div class="col-6 col-xl-3">
+        @if ($product->quantity <= 0)
+            <x-stat label="O estoque dura" icon="clock" accent="amber" value="Esgotado" tone="negative" hint="Sem unidades em estoque" />
+        @elseif ($i['days'] === null)
+            <x-stat label="O estoque dura" icon="clock" accent="amber" value="—" hint="Sem vendas nos últimos 30 dias" />
+        @else
+            <x-stat label="O estoque dura" icon="clock" accent="amber" :value="$i['days'] > 365 ? 'Mais de 1 ano' : '≈ '.$i['days'].' '.($i['days'] === 1 ? 'dia' : 'dias')" :tone="$i['days'] <= 14 ? 'negative' : null" :hint="'Vende '.number_format($i['perDay'], 1, ',', '.').' por dia'.($i['days'] <= 60 ? ' · repor até '.$i['restockBy']->format('d/m') : '')" />
+        @endif
+    </div>
+    <div class="col-6 col-xl-3"><x-stat label="Última venda" icon="cart" accent="blue" :value="$i['lastSold'] ? ($i['staleDays'] === 0 ? 'Hoje' : 'Há '.$i['staleDays'].' '.($i['staleDays'] === 1 ? 'dia' : 'dias')) : 'Nunca'" :tone="$i['staleDays'] >= 60 && $product->quantity > 0 ? 'negative' : null" :hint="$i['staleDays'] >= 60 && $product->quantity > 0 ? 'Produto parado: pense numa promoção' : ($i['lastSold'] ? $i['lastSold']->format('d/m/Y') : 'Cadastrado há '.$i['staleDays'].' dias')" /></div>
+    <div class="col-6 col-xl-3"><x-stat label="Lucro esperado" icon="dollar" accent="violet" :value="money($profit)" :tone="$profit >= 0 ? 'positive' : 'negative'" :hint="'Investido '.money($product->totalInvested()).($margin !== null ? ' · margem '.number_format($margin, 1, ',', '.').'%' : '')" /></div>
 </div>
 
 <div class="row g-3">
     <div class="col-xl-7">
         <section class="panel h-100">
+            <header class="form-section-head">
+                <span class="stat-icon accent-blue"><x-icon name="clock" width="18" height="18" /></span>
+                <div class="min-w-0">
+                    <h2 class="panel-title">Histórico do produto</h2>
+                    <p class="form-section-desc">Compras, vendas, trocas, perdas e preço numa linha só.</p>
+                </div>
+            </header>
+            @if ($timeline->isEmpty())
+                <x-empty icon="clock" message="Nada aconteceu com este produto ainda." />
+            @else
+                <ul class="entry-list history-list">
+                    @foreach ($timeline as $row)
+                        <li @class(['is-'.$row->kind, 'is-canceled' => $row->canceled ?? false])>
+                            <span class="history-icon"><x-icon :name="$row->icon" width="15" height="15" /></span>
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="fw-semibold text-truncate">
+                                    @if ($row->url)<a href="{{ $row->url }}" class="text-body">{{ $row->title }}</a>@else{{ $row->title }}@endif
+                                    @if ($row->canceled ?? false)<span class="pill pill-danger ms-1">cancelada</span>@endif
+                                </div>
+                                <div class="small text-muted-2 text-truncate">{{ $row->at?->format('d/m/Y H:i') }}@if ($row->text) · {{ $row->text }}@endif @if ($row->user) · {{ $row->user }}@endif</div>
+                            </div>
+                            @if ($row->qty !== null)
+                                <span @class(['history-qty', 'is-in' => $row->qty > 0, 'is-out' => $row->qty < 0])>{{ $row->qty > 0 ? '+' : '' }}{{ $row->qty }}</span>
+                            @endif
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </section>
+    </div>
+
+    <div class="col-xl-5 d-flex flex-column gap-3">
+        <section class="panel">
+            <header class="form-section-head">
+                <span class="stat-icon accent-green"><x-icon name="tag" width="18" height="18" /></span>
+                <div class="min-w-0">
+                    <h2 class="panel-title">Histórico de preço</h2>
+                    <p class="form-section-desc">Preço de venda ao longo do tempo.</p>
+                </div>
+            </header>
+            @if ($priceHistory)
+                @php
+                    $prices = array_column($priceHistory, 'price');
+                    $pMin = min($prices) * 0.9; $pMax = max($prices) * 1.05; $span = max(0.01, $pMax - $pMin);
+                    $n = count($priceHistory); $W = 400; $H = 120;
+                    $pts = []; foreach ($priceHistory as $k => $pt) { $x = $n > 1 ? round($k / ($n - 1) * ($W - 20) + 10, 1) : $W / 2; $y = round($H - 10 - ($pt['price'] - $pMin) / $span * ($H - 30), 1); $pts[] = [$x, $y]; }
+                    $path = ''; foreach ($pts as $k => [$x, $y]) { $path .= $k === 0 ? "M{$x},{$y}" : 'H'.$x.'V'.$y; }
+                @endphp
+                <div class="panel-body pt-0">
+                    <svg viewBox="0 0 {{ $W }} {{ $H }}" class="price-chart" role="img" aria-label="Preço de venda de {{ money($prices[0]) }} até {{ money(end($prices)) }}">
+                        <path d="{{ $path }}" class="price-line" />
+                        @foreach ($pts as $k => [$x, $y])
+                            <circle cx="{{ $x }}" cy="{{ $y }}" r="4" class="price-dot" />
+                            <text x="{{ $x }}" y="{{ $y - 9 }}" text-anchor="{{ $k === 0 ? 'start' : ($k === $n - 1 ? 'end' : 'middle') }}" class="price-label">{{ money($priceHistory[$k]['price']) }}</text>
+                        @endforeach
+                    </svg>
+                    <div class="d-flex justify-content-between small text-muted-2"><span>{{ $priceHistory[0]['date'] }}</span><span>{{ end($priceHistory)['date'] }}</span></div>
+                </div>
+            @else
+                <x-empty icon="tag" message="O preço ainda não mudou. Quando mudar, aparece aqui." />
+            @endif
+        </section>
+
+        <section class="panel">
             <header class="form-section-head">
                 <span class="stat-icon accent-violet"><x-icon name="wrench" width="18" height="18" /></span>
                 <div class="min-w-0">
@@ -211,38 +287,6 @@
             @endif
         </section>
     </div>
-
-    <div class="col-xl-5">
-        <section class="panel h-100">
-            <header class="form-section-head">
-                <span class="stat-icon accent-green"><x-icon name="cart" width="18" height="18" /></span>
-                <div class="min-w-0">
-                    <h2 class="panel-title">Vendas deste produto</h2>
-                    <p class="form-section-desc">{{ $product->saleItems->count() }} {{ $product->saleItems->count() === 1 ? 'venda registrada' : 'vendas registradas' }}</p>
-                </div>
-            </header>
-            @if ($product->saleItems->isEmpty())
-                <x-empty icon="cart" message="Este produto ainda não foi vendido." />
-            @else
-                <ul class="entry-list">
-                    @foreach ($product->saleItems as $item)
-                        <li>
-                            <span class="entry-date"><strong>{{ $item->sale->sale_date->format('d') }}</strong>{{ $item->sale->sale_date->translatedFormat('M') }}</span>
-                            <div class="min-w-0 flex-grow-1">
-                                <a href="{{ route('sales.show', $item->sale) }}" class="fw-semibold">{{ $item->sale->code }}</a>
-                                @if ($item->sale->status->value !== 'concluida') <x-status :value="$item->sale->status" />@endif
-                                <div class="small text-muted-2 text-truncate">{{ $item->sale->customerName() }} · {{ $item->quantity }} un.</div>
-                            </div>
-                            <div class="text-end text-nowrap">
-                                <div class="fw-semibold">{{ money($item->total) }}</div>
-                                <div class="small {{ $item->profit() >= 0 ? 'text-positive' : 'text-negative' }}">lucro {{ money($item->profit()) }}</div>
-                            </div>
-                        </li>
-                    @endforeach
-                </ul>
-            @endif
-        </section>
-    </div>
 </div>
 <div class="modal fade" id="restockModal" tabindex="-1" aria-labelledby="restockTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -281,6 +325,48 @@
         </form>
     </div>
 </div>
+<div class="modal fade" id="lossModal" tabindex="-1" aria-labelledby="lossTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" action="{{ route('products.loss', $product) }}" class="modal-content">
+            @csrf
+            <div class="modal-header">
+                <div class="modal-head"><span class="stat-icon accent-rose"><x-icon name="minus" width="18" height="18" /></span><h5 class="modal-title" id="lossTitle">Registrar perda</h5></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted-2">Produto que quebrou, sumiu ou foi usado na loja sai do estoque com o motivo. O caixa não muda: o custo perdido fica no histórico.</p>
+                <div class="row g-2">
+                    <div class="col-4">
+                        <label class="form-label" for="l_qty">Quantidade</label>
+                        <input type="number" name="loss_quantity" id="l_qty" min="1" max="{{ max(1, $product->quantity) }}" value="{{ old('loss_quantity', 1) }}" class="form-control @error('loss_quantity') is-invalid @enderror" required>
+                        @error('loss_quantity')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+                    <div class="col-8">
+                        <label class="form-label" for="l_reason">Motivo</label>
+                        <select name="loss_reason" id="l_reason" class="form-select" required>
+                            @foreach (\App\Models\ProductEvent::REASONS as $key => $label)
+                                <option value="{{ $key }}" @selected(old('loss_reason') === $key)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="l_note">Observação <span class="text-muted-2 fw-normal">(opcional)</span></label>
+                        <input type="text" name="loss_note" id="l_note" maxlength="255" value="{{ old('loss_note') }}" class="form-control" placeholder="Ex.: caixa amassada na entrega">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="check" width="16" height="16" /></span>Registrar perda</button>
+            </div>
+        </form>
+    </div>
+</div>
+@if ($errors->hasAny(['loss_quantity', 'loss_reason']))
+    @push('scripts')
+        <script>document.addEventListener('DOMContentLoaded', function () { bootstrap.Modal.getOrCreateInstance(document.getElementById('lossModal')).show(); });</script>
+    @endpush
+@endif
 @if ($errors->hasAny(['quantity', 'unit_cost']))
     @push('scripts')
         <script>document.addEventListener('DOMContentLoaded', function () { bootstrap.Modal.getOrCreateInstance(document.getElementById('restockModal')).show(); });</script>

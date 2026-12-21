@@ -119,7 +119,7 @@ class AccountController extends Controller
             if ($twoFactor->requiredByCompany($user->company_id)) {
                 return back()->with('error', 'Sua empresa exige o login em duas etapas. Só um administrador pode mudar isso em Configurações › Equipe.');
             }
-            $request->validate(['current_password' => ['required', 'current_password']], ['current_password.current_password' => 'A senha atual não confere.'], ['current_password' => 'senha atual']);
+            $request->validate(['two_factor_password' => ['required', 'current_password']], ['two_factor_password.current_password' => 'A senha não confere.', 'two_factor_password.required' => 'Digite sua senha para desligar.'], ['two_factor_password' => 'senha']);
         }
 
         $user->forceFill(['two_factor' => $enable])->save();

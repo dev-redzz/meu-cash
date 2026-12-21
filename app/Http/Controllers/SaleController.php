@@ -89,8 +89,11 @@ class SaleController extends Controller
             'quoteWarnings' => $quoteWarnings,
             'customers' => Customer::orderBy('name')->get(['id', 'name', 'whatsapp', 'phone']),
             'products' => $products,
-            'sellers' => User::where('company_id', tenant_id())->where('active', true)->orderBy('name')->get(['id', 'name']),
+            'sellers' => User::where('company_id', tenant_id())->where('active', true)->orderBy('name')->get(['id', 'name', 'commission_rate']),
             'methods' => PaymentMethod::options(),
+            'fees' => \App\Support\CardFees::config(),
+            'maxDiscount' => (float) \App\Models\Setting::get('max_discount'),
+            'followupDays' => (int) \App\Models\Setting::get('followup_days'),
             'receivingMethods' => PaymentMethod::receiving(),
             'selectedCustomer' => $request->integer('customer_id') ?: $quote?->customer_id,
             'selectedProduct' => $request->integer('product_id') ?: null,
@@ -105,7 +108,22 @@ class SaleController extends Controller
             $data['user_id'] = $request->user()->id;
         }
 
+        // Desconto acima do limite: funcionário só confirma com a aprovação do dono.
+        $subtotal = collect($data['items'])->sum(fn ($i) => (float) $i['unit_price'] * (int) $i['quantity']);
+        $percent = $subtotal > 0 ? (float) $data['discount'] / $subtotal * 100 : 0;
+        $limit = (float) \App\Models\Setting::get('max_discount');
+        $approved = null;
+        if (! $request->user()->isAdmin() && $percent > $limit + 0.01) {
+            $approved = \Illuminate\Support\Facades\DB::transaction(fn () => app(\App\Services\ApprovalService::class)->useDiscount($request->integer('approval_id') ?: null, $request->user(), $percent));
+            if (! $approved) {
+                return back()->withInput()->withErrors(['discount' => 'Desconto de '.number_format($percent, 1, ',', '.').'% passa do limite de '.number_format($limit, 0, ',', '.').'%. Peça a aprovação do dono.']);
+            }
+        }
+
         $sale = $this->sales->create($data);
+        if ($approved) {
+            \App\Services\AuditService::log('venda_editada', 'Desconto de '.number_format($percent, 1, ',', '.').'% aprovado por '.($approved->decider?->firstName() ?? 'administrador'), $sale);
+        }
 
         if ($request->integer('quote_id') && ($quote = \App\Models\Quote::open()->find($request->integer('quote_id')))) {
             app(\App\Services\QuoteService::class)->convert($quote, $sale);
@@ -133,6 +151,7 @@ class SaleController extends Controller
         }
 
         return view('sales.show', [
+            'history' => \App\Models\AuditLog::with('user')->where('auditable_type', $sale->getMorphClass())->where('auditable_id', $sale->id)->latest('id')->limit(30)->get(),
             'sale' => $sale,
             'receivingMethods' => PaymentMethod::receiving(),
             'invoice' => $invoice,

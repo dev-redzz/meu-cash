@@ -5,6 +5,7 @@
 @section('subtitle', 'Abra com o troco, registre retiradas e feche conferindo cada forma de pagamento.')
 
 @section('content')
+@include('tools._tabs')
 @if (! $session)
     <div class="row g-3">
         <div class="col-lg-5">

@@ -5,6 +5,7 @@
 @section('subtitle', 'O que a equipe pediu para você liberar: desconto acima do limite, cancelamento de venda e ajuste de estoque.')
 
 @section('content')
+@include('tools._tabs')
 <section class="panel mb-3">
     <div class="panel-header"><h2 class="panel-title">Esperando você</h2><span class="pill {{ $pending->count() ? 'pill-warning' : 'pill-success' }}">{{ $pending->count() }}</span></div>
     @forelse ($pending as $a)

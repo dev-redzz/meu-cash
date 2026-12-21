@@ -68,9 +68,9 @@ class CodigoBarrasTest extends TestCase
     {
         $this->actingAs($this->admin);
         foreach (['/ferramentas/codigos', '/etiquetas', '/categories', '/products/importar', '/ferramentas/garantia'] as $url) {
-            $this->get($url)->assertOk()->assertSee('Ferramentas de produtos')->assertSee('Termo de garantia');
+            $this->get($url)->assertOk()->assertSee('Produtos e estoque')->assertSee('Termo de garantia');
         }
-        $this->get('/ferramentas')->assertRedirect('/ferramentas/codigos');
+        $this->get('/ferramentas')->assertOk()->assertSee('Produtos e estoque')->assertSee('Vendas e caixa')->assertSee('Taxas da maquininha');
         $this->get('/configuracoes')->assertDontSee('Termo de garantia');
         $this->get('/configuracoes/garantia')->assertNotFound();
     }

@@ -69,6 +69,8 @@ class PortalController extends Controller
             ->latest('id')
             ->get();
 
+        // A parcela conhece a própria venda sem ir de novo ao banco.
+        $sales->each(fn ($sale) => $sale->installments->each->setRelation('sale', $sale));
         $installments = $sales->flatMap->installments;
         $open = $installments->filter->isOpen();
         $overdue = $open->filter(fn ($i) => $i->due_date->lt(today()));

@@ -276,7 +276,7 @@
                         <span class="text-end"><strong class="num" x-text="brl(total() - row.fee)"></strong><small x-text="'taxa ' + brl(row.fee)"></small></span>
                     </div>
                 </template>
-                <div class="panel-body pt-2 small text-muted-2">Valor que cai na conta. @can('admin')<a href="{{ route('settings.edit') }}#taxas">Ajustar taxas</a>@endcan</div>
+                <div class="panel-body pt-2 small text-muted-2">Valor que cai na conta. @can('admin')<a href="{{ route('tools.fees') }}">Ajustar taxas</a>@endcan</div>
             </div>
           </div>
         </div>

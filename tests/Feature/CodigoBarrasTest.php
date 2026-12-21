@@ -64,14 +64,18 @@ class CodigoBarrasTest extends TestCase
         $this->assertNotNull($p->fresh()->barcode);
     }
 
-    public function test_abas_das_ferramentas_e_garantia_saiu_das_configuracoes(): void
+    public function test_ferramentas_foi_dividida_em_lugares_proprios(): void
     {
         $this->actingAs($this->admin);
-        foreach (['/ferramentas/codigos', '/etiquetas', '/categories', '/products/importar', '/ferramentas/garantia'] as $url) {
-            $this->get($url)->assertOk()->assertSee('Ferramentas de produtos')->assertSee('Termo de garantia');
+        foreach (['/ferramentas/codigos', '/etiquetas'] as $url) {
+            $this->get($url)->assertOk()->assertSee('Etiquetas e códigos')->assertSee('Código de barras')->assertDontSee('Ferramentas');
         }
-        $this->get('/ferramentas')->assertRedirect('/ferramentas/codigos');
-        $this->get('/configuracoes')->assertDontSee('Termo de garantia');
-        $this->get('/configuracoes/garantia')->assertNotFound();
+        $this->get('/categories')->assertOk()->assertSee('Categorias')->assertDontSee('Ferramentas');
+        $this->get('/products/importar')->assertOk()->assertSee('Importar planilha');
+        $this->get('/ferramentas/garantia')->assertOk()->assertSee('Documentos')->assertSee('Termo de garantia');
+        $this->get('/ferramentas/campos')->assertOk()->assertSee('Campos do produto');
+        $this->get('/ferramentas')->assertRedirect('/etiquetas');
+        $this->get('/configuracoes')->assertDontSee('Mensagens do WhatsApp');
+        $this->get('/configuracoes/documentos')->assertOk()->assertSee('Mensagens do WhatsApp')->assertSee('Cláusulas do comprovante');
     }
 }

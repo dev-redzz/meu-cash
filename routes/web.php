@@ -56,6 +56,9 @@ Route::get('/recibo/{sale}', [ReceiptController::class, 'public'])->middleware([
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [PasswordLoginController::class, 'store'])->name('login.store');
+    Route::get('/login/codigo', [\App\Http\Controllers\Auth\TwoFactorController::class, 'create'])->name('login.code');
+    Route::post('/login/codigo', [\App\Http\Controllers\Auth\TwoFactorController::class, 'store'])->middleware('throttle:10,1')->name('login.code.store');
+    Route::post('/login/codigo/reenviar', [\App\Http\Controllers\Auth\TwoFactorController::class, 'resend'])->middleware('throttle:6,1')->name('login.code.resend');
     Route::get('/criar-conta', [RegisterController::class, 'create'])->name('register');
     Route::post('/criar-conta', [RegisterController::class, 'store'])->middleware('throttle:6,1')->name('register.store');
     Route::get('/esqueci-minha-senha', [PasswordResetController::class, 'request'])->name('password.request');
@@ -88,8 +91,9 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::post('/minha-conta/email', [\App\Http\Controllers\AccountController::class, 'email'])->middleware('throttle:4,1')->name('account.email');
     Route::get('/minha-conta/email/{user}/confirmar', [\App\Http\Controllers\AccountController::class, 'confirmEmail'])->middleware('signed')->name('account.email.confirm');
     Route::post('/minha-conta/sair-dos-outros', [\App\Http\Controllers\AccountController::class, 'logoutOthers'])->name('account.logout-others');
+    Route::put('/minha-conta/duas-etapas', [\App\Http\Controllers\AccountController::class, 'twoFactor'])->middleware('throttle:6,1')->name('account.two-factor');
     Route::delete('/minha-conta/aparelhos/{key}', [\App\Http\Controllers\AccountController::class, 'logoutDevice'])->where('key', '[a-f0-9]{20}')->name('account.logout-device');
-    Route::redirect('/ferramentas', '/ferramentas/codigos')->name('tools.index');
+    Route::redirect('/ferramentas', '/etiquetas')->name('tools.index');
     Route::get('/ferramentas/codigos', [\App\Http\Controllers\Tools\BarcodeController::class, 'index'])->name('tools.barcodes');
     Route::get('/ferramentas/catalogo-pdf', [\App\Http\Controllers\Tools\CatalogPdfController::class, 'index'])->name('tools.catalog-pdf');
     Route::get('/ferramentas/catalogo-pdf/dados', [\App\Http\Controllers\Tools\CatalogPdfController::class, 'data'])->middleware('throttle:30,1')->name('tools.catalog-pdf.data');
@@ -126,6 +130,7 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::get('/notas/{invoice}/{kind}', [\App\Http\Controllers\InvoiceController::class, 'download'])->whereIn('kind', ['pdf', 'xml'])->name('invoices.download');
     Route::get('/sales/{sale}/recibo/whatsapp', [ReceiptController::class, 'whatsapp'])->name('receipts.whatsapp');
 
+    Route::get('/fiado', [\App\Http\Controllers\ReceivableController::class, 'index'])->name('receivables.index');
     Route::post('/installments/{installment}/pay', [InstallmentController::class, 'pay'])->name('installments.pay');
     Route::patch('/installments/{installment}/due-date', [InstallmentController::class, 'updateDueDate'])->name('installments.due-date');
     Route::get('/installments/{installment}/whatsapp', [WhatsAppController::class, 'installment'])->name('installments.whatsapp');
@@ -194,12 +199,17 @@ Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
         Route::delete('/configuracoes/recebimentos', [\App\Http\Controllers\Settings\PaymentSettingController::class, 'destroy'])->name('settings.payments.destroy');
         Route::get('/configuracoes', [SettingController::class, 'edit'])->name('settings.edit');
         Route::put('/configuracoes', [SettingController::class, 'update'])->name('settings.update');
+        Route::get('/configuracoes/documentos', [SettingController::class, 'documents'])->name('settings.documents');
+        Route::put('/configuracoes/documentos', [SettingController::class, 'updateDocuments'])->name('settings.documents.update');
         Route::post('/configuracoes/resumo-semanal/previa', [SettingController::class, 'previewSummary'])->middleware('throttle:5,10')->name('settings.summary.preview');
         Route::get('/equipe', [UserController::class, 'index'])->name('users.index');
         Route::post('/equipe/convites', [UserController::class, 'invite'])->name('users.invite');
         Route::delete('/equipe/convites/{invitation}', [UserController::class, 'cancelInvite'])->name('users.invite.cancel');
         Route::patch('/equipe/{user}', [UserController::class, 'update'])->name('users.update');
         Route::get('/auditoria', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::get('/configuracoes/seguranca', [\App\Http\Controllers\Settings\SecurityController::class, 'index'])->name('settings.security');
+        Route::put('/configuracoes/seguranca', [\App\Http\Controllers\Settings\SecurityController::class, 'update'])->name('settings.security.update');
+        Route::post('/configuracoes/seguranca/{user}/sair', [\App\Http\Controllers\Settings\SecurityController::class, 'logoutUser'])->whereNumber('user')->name('settings.security.logout');
         Route::get('/exportar', [ExportController::class, 'index'])->name('export.index');
         Route::get('/exportar/tudo', [ExportController::class, 'all'])->middleware('throttle:10,1')->name('export.all');
         Route::get('/exportar/{dataset}', [ExportController::class, 'one'])->middleware('throttle:30,1')->name('export.one');

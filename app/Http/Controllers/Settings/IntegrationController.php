@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Services\CatalogService;
 use App\Services\Fiscal\InvoiceService;
 use App\Services\Payments\PixService;
 use Illuminate\View\View;
@@ -11,7 +10,7 @@ use Illuminate\View\View;
 /** Configurações › Integrações: tudo o que a loja conecta ao Meu Cash, num lugar só. */
 class IntegrationController extends Controller
 {
-    public function index(PixService $pix, InvoiceService $invoices, CatalogService $catalog): View
+    public function index(PixService $pix, InvoiceService $invoices): View
     {
         $fiscalMissing = $invoices->missing();
         $company = tenant()->company();
@@ -32,14 +31,6 @@ class IntegrationController extends Controller
                 'on' => $fiscalMissing === [],
                 'status' => $fiscalMissing === [] ? 'Pronta para emitir' : count($fiscalMissing).' '.(count($fiscalMissing) === 1 ? 'passo faltando' : 'passos faltando'),
                 'url' => route('settings.fiscal'),
-            ],
-            [
-                'name' => 'Loja online',
-                'desc' => 'Catálogo com link próprio e pedidos pelo WhatsApp.',
-                'icon' => 'store', 'accent' => 'amber',
-                'on' => $catalog->settings()['enabled'],
-                'status' => $catalog->settings()['enabled'] ? 'No ar' : 'Desligada',
-                'url' => route('settings.catalog'),
             ],
             [
                 'name' => 'WhatsApp',

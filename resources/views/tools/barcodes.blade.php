@@ -1,9 +1,9 @@
 @extends('layouts.app')
 
-@section('title', 'Ferramentas de produtos')
+@section('title', 'Etiquetas e códigos')
 
 @section('content')
-@include('tools._tabs')
+@include('labels._tabs')
 <div class="row g-3">
     <div class="col-xl-8">
         <section class="panel mb-3">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\TwoFactorService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -13,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class PasswordLoginController extends Controller
 {
-    public function store(Request $request, LoginController $login): RedirectResponse
+    public function store(Request $request, LoginController $login, TwoFactorService $twoFactor): RedirectResponse
     {
         $data = $request->validate([
             'email' => ['required', 'email'],
@@ -44,6 +45,17 @@ class PasswordLoginController extends Controller
 
         if (! $user->active) {
             throw ValidationException::withMessages(['email' => 'Seu acesso foi desativado. Fale com o administrador da sua empresa.']);
+        }
+
+        if ($twoFactor->needsCode($request, $user)) {
+            try {
+                $twoFactor->start($request, $user, $request->boolean('remember'));
+            } catch (\Throwable $e) {
+                report($e);
+                throw ValidationException::withMessages(['email' => 'Não conseguimos mandar o código para o seu e-mail agora. Tente de novo em alguns minutos.']);
+            }
+
+            return redirect()->route('login.code');
         }
 
         return $login->loginAndRedirect($request, $user, $request->boolean('remember'), 'com e-mail e senha');

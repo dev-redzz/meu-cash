@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Ferramentas de produtos › Termo de garantia. */
+/** Configurações › Documentos › Termo de garantia. */
 class WarrantySettingController extends Controller
 {
     public function __construct(private readonly WarrantyService $warranty)

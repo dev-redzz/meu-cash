@@ -1,10 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Configurações')
+@section('title', 'Loja online')
+
+@section('subtitle', 'Sua vitrine na internet: os clientes veem os produtos com estoque e pedem pelo WhatsApp.')
 
 @section('content')
-@include('settings._tabs')
-<a href="{{ route('settings.integrations') }}" class="back-link d-inline-flex mb-3"><x-icon name="chevron-left" width="16" height="16" /> Integrações</a>
 @php
     $url = route('catalog.show', $slug);
     $highlightsText = implode("\n", $s['highlights']);

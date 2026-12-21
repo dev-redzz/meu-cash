@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Ferramentas › Campos do produto: a loja cria os campos que precisa (IMEI, nº de série...). */
+/** Configurações › Produtos › Campos do produto: a loja cria os campos que precisa (IMEI, nº de série...). */
 class ProductFieldController extends Controller
 {
     public function edit(): View

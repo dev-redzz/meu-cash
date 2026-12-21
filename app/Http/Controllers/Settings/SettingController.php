@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DocumentSettingRequest;
 use App\Http\Requests\SettingRequest;
 use App\Mail\WeeklySummaryMail;
 use App\Models\Setting;
@@ -23,6 +24,27 @@ class SettingController extends Controller
         }
 
         return view('settings.edit', ['settings' => $settings, 'company' => tenant()->company()]);
+    }
+
+    public function documents(): View
+    {
+        $settings = [];
+        foreach (array_keys(Setting::DEFAULTS) as $key) {
+            $settings[$key] = Setting::get($key);
+        }
+
+        return view('settings.documents', ['settings' => $settings]);
+    }
+
+    public function updateDocuments(DocumentSettingRequest $request): RedirectResponse
+    {
+        foreach ($request->validated() as $key => $value) {
+            Setting::put($key, (string) ($value ?? ''));
+        }
+
+        AuditService::log('configuracoes', 'Documentos e mensagens atualizados');
+
+        return back()->with('success', 'Documentos e mensagens salvos.');
     }
 
     public function update(SettingRequest $request): RedirectResponse

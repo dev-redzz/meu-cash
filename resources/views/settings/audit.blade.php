@@ -4,6 +4,7 @@
 
 @section('content')
 @include('settings._tabs')
+@include('settings._security-nav')
 <div class="panel">
     <div class="panel-header flex-wrap">
         <x-period align="start" :period="$period" :keep="['user_id', 'action']" />

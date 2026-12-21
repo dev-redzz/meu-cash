@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Ferramentas › Catálogo em PDF: a loja escolhe as categorias e o navegador monta um PDF
+ * Divulgar › Catálogo em PDF: a loja escolhe as categorias e o navegador monta um PDF
  * com foto, nome e preço para mandar no WhatsApp. O PDF é feito no navegador (jsPDF),
  * porque as fotos podem ser PNG/WebP e o servidor não tem GD para colocá-las no dompdf.
  */

@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Ferramentas de produtos')
+@section('title', 'Configurações')
 
 @php
     $rows = collect($fields)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values()->all();
@@ -12,7 +12,7 @@
 @endphp
 
 @section('content')
-@include('tools._tabs')
+@include('settings._tabs')
 <div class="row g-3">
     <div class="col-xl-8">
         <form method="POST" action="{{ route('tools.fields.update') }}" class="panel">

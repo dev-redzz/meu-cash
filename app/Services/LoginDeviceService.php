@@ -21,7 +21,13 @@ class LoginDeviceService
 {
     public const COOKIE = 'mc_aparelho';
 
-    public function register(Request $request, User $user): ?UserDevice
+    /** Dias que um aparelho confirmado com código fica sem pedir código de novo. */
+    public const TRUST_DAYS = 30;
+
+    /**
+     * @param  bool  $verified  entrou com o código do e-mail: o aparelho fica confirmado e não gera o aviso de acesso novo
+     */
+    public function register(Request $request, User $user, bool $verified = false): ?UserDevice
     {
         $token = (string) $request->cookie(self::COOKIE);
         if (! preg_match('/^[A-Za-z0-9]{40}$/', $token)) {
@@ -35,16 +41,17 @@ class LoginDeviceService
         $known = UserDevice::where('user_id', $user->id)->where('token_hash', $hash)->first();
 
         if ($known) {
-            $known->update(['ip' => $request->ip(), 'last_used_at' => now(), 'name' => $name]);
+            $known->update(['ip' => $request->ip(), 'last_used_at' => now(), 'name' => $name] + ($verified ? ['verified_at' => now()] : []));
 
             return null;
         }
 
         $firstEver = ! UserDevice::where('user_id', $user->id)->exists();
-        $device = UserDevice::create(['user_id' => $user->id, 'token_hash' => $hash, 'name' => $name, 'ip' => $request->ip(), 'last_used_at' => now()]);
+        $device = UserDevice::create(['user_id' => $user->id, 'token_hash' => $hash, 'name' => $name, 'ip' => $request->ip(), 'last_used_at' => now(), 'verified_at' => $verified ? now() : null]);
 
         // O primeiro aparelho (cadastro, ou primeiro login depois desta função existir) não gera aviso.
-        if (! $firstEver) {
+        // Quem acabou de digitar o código do e-mail também não precisa de outro e-mail.
+        if (! $firstEver && ! $verified) {
             try {
                 Mail::to($user->email, $user->name)->send(new NewLoginMail($user, $device, $this->protectUrl($user)));
             } catch (\Throwable $e) {
@@ -53,6 +60,18 @@ class LoginDeviceService
         }
 
         return $device;
+    }
+
+    /** Este navegador já foi confirmado com código nos últimos 30 dias? */
+    public function trusted(Request $request, User $user): bool
+    {
+        $token = (string) $request->cookie(self::COOKIE);
+        if (! preg_match('/^[A-Za-z0-9]{40}$/', $token)) {
+            return false;
+        }
+
+        return UserDevice::where('user_id', $user->id)->where('token_hash', hash('sha256', $token))
+            ->where('verified_at', '>=', now()->subDays(self::TRUST_DAYS))->exists();
     }
 
     public function protectUrl(User $user): string

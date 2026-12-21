@@ -1,9 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Ferramentas de produtos')
+@section('title', 'Catálogo em PDF')
 
 @section('content')
-@include('tools._tabs')
 <div class="row g-3">
     <div class="col-xl-7">
         <form class="panel" data-catalog-pdf data-url="{{ route('tools.catalog-pdf.data') }}">

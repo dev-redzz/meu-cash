@@ -2339,3 +2339,20 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .pdf-file-icon { width: 46px; height: 56px; border-radius: 8px; display: grid; place-items: center; flex-shrink: 0; background: #fef3f2; color: #d92d20; font-weight: 800; font-size: .78rem; border: 1px solid #fecdca; }
 .device-out { color: #b42318; font-weight: 600; }
 .device-out:hover { background: #fef3f2; color: #b42318; }
+
+/* Fiado a receber */
+.debtor-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.debtor-list li { display: flex; align-items: center; gap: .75rem; padding: .7rem 1.25rem; border-top: 1px solid var(--mc-line); }
+@media (min-width: 1400px) { .debtor-list { display: block; } .debtor-list li:first-child { border-top: 0; } }
+.debtor-list a { color: var(--mc-ink, #0f172a); text-decoration: none; }
+.debtor-list a:hover { color: var(--mc-primary, #155eef); }
+.nav-count-warn { background: #f04438; color: #fff; }
+
+/* Segunda linha de abas em Configurações */
+.settings-subnav { display: flex; flex-wrap: wrap; gap: .4rem; }
+.settings-subnav a { padding: .38rem .8rem; border-radius: 999px; font-size: .84rem; font-weight: 600; color: var(--mc-muted); text-decoration: none; border: 1px solid var(--mc-line); background: var(--mc-surface, #fff); }
+.settings-subnav a:hover { color: var(--mc-ink, #0f172a); }
+.settings-subnav a.active { background: var(--mc-ink, #0f172a); border-color: var(--mc-ink, #0f172a); color: #fff; }
+.two-factor-state { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; font-size: .9rem; padding: .35rem .7rem; border-radius: 999px; }
+.two-factor-state.is-on { background: #dcfae6; color: #067647; }
+.two-factor-code { font-size: 1.5rem; letter-spacing: .4em; text-align: center; font-weight: 700; }

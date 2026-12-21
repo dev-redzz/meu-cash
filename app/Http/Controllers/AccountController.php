@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Mail\ConfirmEmailChangeMail;
 use App\Models\User;
 use App\Services\AuditService;
+use App\Services\LoginDeviceService;
+use App\Services\TwoFactorService;
 use App\Support\DeviceName;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,6 +29,7 @@ class AccountController extends Controller
             : collect();
 
         return view('account.edit', [
+            'twoFactorRequired' => app(TwoFactorService::class)->requiredByCompany($request->user()->company_id),
             'user' => $request->user(),
             'sessions' => $sessions,
             'currentSession' => $request->session()->getId(),
@@ -100,6 +103,35 @@ class AccountController extends Controller
         $request->user()->forceFill(['remember_token' => Str::random(60)])->save();
 
         return back()->with('success', $others ? "Pronto: saímos da sua conta em {$others} ".($others === 1 ? 'outro aparelho' : 'outros aparelhos').'.' : 'Nenhum outro aparelho estava conectado.');
+    }
+
+    /** Liga ou desliga o login em duas etapas da própria conta. */
+    public function twoFactor(Request $request, TwoFactorService $twoFactor, LoginDeviceService $devices): RedirectResponse
+    {
+        $user = $request->user();
+        $enable = $request->boolean('enabled');
+
+        if (! $user->hasPassword()) {
+            return back()->with('error', 'Você entra com o Google, que já pede a verificação dele. Crie uma senha primeiro se quiser entrar também com e-mail e senha.');
+        }
+
+        if (! $enable) {
+            if ($twoFactor->requiredByCompany($user->company_id)) {
+                return back()->with('error', 'Sua empresa exige o login em duas etapas. Só um administrador pode mudar isso em Configurações › Segurança.');
+            }
+            $request->validate(['current_password' => ['required', 'current_password']], ['current_password.current_password' => 'A senha atual não confere.'], ['current_password' => 'senha atual']);
+        }
+
+        $user->forceFill(['two_factor' => $enable])->save();
+        if ($enable) {
+            // Este aparelho já está com a pessoa: fica confirmado e não pede código agora.
+            $devices->register($request, $user, true);
+        }
+        AuditService::log('conta', $enable ? 'Ligou o login em duas etapas' : 'Desligou o login em duas etapas', $user);
+
+        return back()->with('success', $enable
+            ? 'Login em duas etapas ligado. Em aparelho novo, vamos pedir um código enviado para '.$user->email.'.'
+            : 'Login em duas etapas desligado.');
     }
 
     /** Tira a conta de um aparelho só. O aparelho é identificado por uma chave derivada da sessão. */

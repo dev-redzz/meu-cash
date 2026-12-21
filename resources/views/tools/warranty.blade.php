@@ -1,9 +1,10 @@
 @extends('layouts.app')
 
-@section('title', 'Ferramentas de produtos')
+@section('title', 'Configurações')
 
 @section('content')
-@include('tools._tabs')
+@include('settings._tabs')
+@include('settings._documents-nav')
 <div class="row g-3">
     <div class="col-xl-8">
         <form method="POST" action="{{ route('tools.warranty.update') }}">

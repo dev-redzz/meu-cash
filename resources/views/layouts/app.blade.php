@@ -15,34 +15,44 @@
 <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
 @php
     $user = auth()->user();
+    $settingsPattern = 'settings.edit|settings.documents*|settings.integrations|settings.payments*|settings.fiscal*|settings.security*|users.*|audit.*|export.*|billing.*|tools.fields*|tools.warranty*';
     $groups = [
-        'Operação' => [
-            ['Dashboard', 'dashboard', 'dashboard', 'home', false],
+        '' => [
+            ['Início', 'dashboard', 'dashboard', 'home', false],
+        ],
+        'Vender' => [
             ['Vendas', 'sales.index', 'sales.*', 'cart', false],
             ['Orçamentos', 'quotes.index', 'quotes.*', 'receipt', false],
             ...($showOrders ? [['Pedidos online', 'orders.index', 'orders.*', 'bag', false]] : []),
+        ],
+        'Clientes' => [
             ['Clientes', 'customers.index', 'customers.*', 'users', false],
+            ['Fiado a receber', 'receivables.index', 'receivables.*', 'clock', false],
         ],
-        'Estoque' => [
-            ['Produtos', 'products.index', 'products.index|products.create|products.show|products.edit', 'box', false],
+        'Produtos' => [
+            ['Produtos', 'products.index', 'products.index|products.create|products.show|products.edit|products.import.*', 'box', false],
             ['Estoque', 'stock.index', 'stock.*', 'layers', false],
-            ['Ferramentas', 'tools.index', 'tools.*|labels.*|categories.*|products.import.*', 'wrench', false],
+            ['Categorias', 'categories.index', 'categories.*', 'tag', false],
+            ['Etiquetas e códigos', 'labels.index', 'labels.*|tools.barcodes*', 'barcode', false],
         ],
-        'Gestão' => [
-            ['Vendedores', 'sellers.index', 'sellers.*', 'team', true],
+        'Divulgar' => [
+            ['Loja online', 'settings.catalog', 'settings.catalog*', 'store', true],
+            ['Catálogo em PDF', 'tools.catalog-pdf', 'tools.catalog-pdf*', 'whatsapp', false],
+        ],
+        'Dinheiro' => [
             ['Financeiro', 'finance.index', 'finance.*', 'wallet', true],
             ['Relatórios', 'reports.index', 'reports.*', 'chart', true],
+            ['Vendedores', 'sellers.index', 'sellers.*', 'team', true],
         ],
-        'Sistema' => [
-            ['Notificações', 'notifications.index', 'notifications.*', 'bell', false],
-            ['Configurações', 'settings.edit', 'settings.*|users.*|audit.*|export.*|billing.*', 'gear', true],
+        'Conta' => [
+            ['Configurações', 'settings.edit', $settingsPattern, 'gear', true],
         ],
     ];
     $tabs = [
         ['Início', 'dashboard', 'dashboard', 'home'],
         ['Vendas', 'sales.index', 'sales.*|quotes.*', 'cart'],
-        ['Produtos', 'products.index', 'products.*|categories.*|stock.*|tools.*|labels.*', 'box'],
-        ['Clientes', 'customers.index', 'customers.*', 'users'],
+        ['Produtos', 'products.index', 'products.*|categories.*|stock.*|labels.*|tools.barcodes*', 'box'],
+        ['Clientes', 'customers.index', 'customers.*|receivables.*', 'users'],
     ];
 @endphp
 <aside class="app-sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Menu">
@@ -56,7 +66,7 @@
             @php $visible = collect($items)->reject(fn ($i) => $i[4] && ! $user->isAdmin()); @endphp
             @continue($visible->isEmpty())
             <div class="side-group">
-                <div class="side-group-title">{{ $group }}</div>
+                @if ($group !== '')<div class="side-group-title">{{ $group }}</div>@endif
                 <ul class="nav flex-column">
                     @foreach ($visible as [$label, $route, $pattern, $icon])
                         <li class="nav-item">
@@ -66,8 +76,8 @@
                                 @if ($route === 'orders.index' && $pendingOrders > 0)
                                     <span class="nav-count ms-auto">{{ $pendingOrders }}<span class="visually-hidden"> esperando</span></span>
                                 @endif
-                                @if ($route === 'notifications.index' && $unreadNotifications > 0)
-                                    <span class="nav-count ms-auto">{{ $unreadNotifications > 99 ? '99+' : $unreadNotifications }}</span>
+                                @if ($route === 'receivables.index' && $overdueInstallments > 0)
+                                    <span class="nav-count nav-count-warn ms-auto" title="Parcelas vencidas">{{ $overdueInstallments > 99 ? '99+' : $overdueInstallments }}<span class="visually-hidden"> vencidas</span></span>
                                 @endif
                             </a>
                         </li>

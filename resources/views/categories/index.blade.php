@@ -1,10 +1,9 @@
 @extends('layouts.app')
 
-@section('title', 'Ferramentas de produtos')
+@section('title', 'Categorias')
 
 
 @section('content')
-@include('tools._tabs')
 <div class="form-grid has-aside cat-layout">
     <div class="form-main">
         @foreach ($types as $type)

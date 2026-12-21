@@ -12,7 +12,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
-/** Ferramentas de produtos › Código de barras próprio da loja. */
+/** Produtos › Etiquetas e códigos › Código de barras próprio da loja. */
 class BarcodeController extends Controller
 {
     public function __construct(private readonly BarcodeService $barcodes)

@@ -56,7 +56,7 @@ class IntegracoesLogoCamposTest extends TestCase
         $this->post('/configuracoes/logo', ['logo' => 'data:image/jpeg;base64,'.base64_encode('nao e imagem')])->assertSessionHasErrors('logo');
         $this->post('/configuracoes/logo', ['logo' => self::JPEG])->assertSessionHasNoErrors();
         $this->get('/configuracoes/logo')->assertOk()->assertHeader('content-type', 'image/jpeg');
-        $this->get('/configuracoes')->assertSee('Usar a logo do Meu Cash');
+        $this->get('/configuracoes/documentos')->assertSee('Usar a logo do Meu Cash');
 
         $sale = $this->in(function () {
             $p = Product::create(['name' => 'Celular X', 'purchase_price' => 500, 'sale_price' => 900, 'initial_quantity' => 1, 'quantity' => 0, 'status' => 'vendido']);

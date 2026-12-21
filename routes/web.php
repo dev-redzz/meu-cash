@@ -76,6 +76,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])->middleware('auth')-
 Route::middleware(['auth', 'company', 'alerts', 'plan'])->group(function () {
     Route::post('/desfazer/{token}', \App\Http\Controllers\UndoController::class)->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:20,1')->name('undo');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+    Route::put('/dashboard/personalizar', [DashboardController::class, 'customize'])->name('dashboard.customize');
     Route::get('/fotos/{path}', PhotoController::class)->where('path', '.*')->name('photos.show');
 
     Route::resource('customers', CustomerController::class)->except('destroy');

@@ -222,10 +222,35 @@ class Product extends Model
         return $query->whereNotNull('min_stock')->whereColumn('quantity', '<=', 'min_stock')->where('status', '!=', ProductStatus::Cancelado->value);
     }
 
+    /** Em estoque e sem nenhuma venda nos últimos $days dias (e cadastrado antes disso). */
+    public function scopeStale(Builder $query, int $days): Builder
+    {
+        $since = now()->subDays(max(1, $days))->toDateString();
+
+        return $query->where('quantity', '>', 0)
+            ->whereNotIn('status', [ProductStatus::Cancelado->value, ProductStatus::Vendido->value])
+            ->whereDate('created_at', '<=', $since)
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('sale_items')
+                ->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+                ->whereColumn('sale_items.product_id', 'products.id')
+                ->where('sales.status', 'concluida')
+                ->where('sales.sale_date', '>=', $since));
+    }
+
+    /** Data da última venda concluída deste produto (ou null). */
+    public function lastSoldAt(): ?\Illuminate\Support\Carbon
+    {
+        $date = \App\Models\SaleItem::query()->join('sales', 'sales.id', '=', 'sale_items.sale_id')
+            ->where('sale_items.product_id', $this->id)->where('sales.status', 'concluida')->max('sales.sale_date');
+
+        return $date ? \Illuminate\Support\Carbon::parse($date) : null;
+    }
+
     public function scopeFilter(Builder $query, array $filters): Builder
     {
         return $query
             ->when($filters['repor'] ?? null, fn ($q) => $q->lowStock())
+            ->when((int) ($filters['parados'] ?? 0), fn ($q, $days) => $q->stale($days))
             ->when($filters['q'] ?? null, fn ($q, $term) => $q->where(fn ($w) => $w->where('name', 'like', "%{$term}%")->orWhere('model', 'like', "%{$term}%")->orWhere('brand', 'like', "%{$term}%")->orWhere('color', 'like', "%{$term}%")->orWhere('barcode', $term)->orWhere('extra', 'like', '%'.addcslashes($term, '%_\\').'%')))
             ->when($filters['category_id'] ?? null, fn ($q, $v) => $q->where('category_id', $v))
             ->when($filters['brand'] ?? null, fn ($q, $v) => $q->where('brand', $v))

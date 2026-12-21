@@ -12,8 +12,9 @@
 
 @php
     $statusValue = $filters['status'] ?? '';
-    $baseQuery = collect(request()->query())->except(['status', 'page', 'repor'])->all();
+    $baseQuery = collect(request()->query())->except(['status', 'page', 'repor', 'parados'])->all();
     $restock = (bool) ($filters['repor'] ?? false);
+    $staleDays = (int) ($filters['parados'] ?? 0);
     $allCount = $statusCounts->sum();
     $viewUrl = fn ($v) => request()->fullUrlWithQuery(['view' => $v === 'lista' ? null : $v, 'page' => null]);
 @endphp
@@ -29,10 +30,15 @@
 <div class="panel">
     <div class="panel-toolbar">
         <nav class="status-chips" aria-label="Filtrar por status">
-            <a href="{{ route('products.index', $baseQuery) }}" @class(['status-chip', 'active' => $statusValue === '' && ! $restock])>Todos <span>{{ $allCount }}</span></a>
+            <a href="{{ route('products.index', $baseQuery) }}" @class(['status-chip', 'active' => $statusValue === '' && ! $restock && ! $staleDays])>Todos <span>{{ $allCount }}</span></a>
             @if ($lowStockCount > 0 || $restock)
                 <a href="{{ route('products.index', $restock ? $baseQuery : $baseQuery + ['repor' => 1]) }}" @class(['status-chip', 'dot-warning', 'active' => $restock])>Repor <span>{{ $lowStockCount }}</span></a>
             @endif
+            @foreach ([30, 60, 90] as $days)
+                @if ($days === 60 || $staleDays === $days)
+                    <a href="{{ route('products.index', $staleDays === $days ? $baseQuery : $baseQuery + ['parados' => $days]) }}" @class(['status-chip', 'dot-info', 'active' => $staleDays === $days]) title="Em estoque e sem vender há {{ $days }} dias ou mais">Parados {{ $days }}+ dias @if ($staleDays === $days)<span>{{ $products->total() }}</span>@endif</a>
+                @endif
+            @endforeach
             @foreach (\App\Enums\ProductStatus::cases() as $status)
                 <a href="{{ route('products.index', $baseQuery + ['status' => $status->value]) }}" @class(['status-chip', 'dot-'.$status->color(), 'active' => $statusValue === $status->value])>
                     {{ $status->label() }} <span>{{ $statusCounts[$status->value] ?? 0 }}</span>

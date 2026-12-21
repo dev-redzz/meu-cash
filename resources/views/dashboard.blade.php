@@ -6,6 +6,7 @@
 
 @section('actions')
     <x-period :period="$period" />
+    <button type="button" class="btn btn-cta btn-cta-light" data-bs-toggle="modal" data-bs-target="#customizeModal"><span class="btn-cta-icon"><x-icon name="sliders" width="16" height="16" /></span>Personalizar</button>
 @endsection
 
 @php
@@ -15,6 +16,7 @@
     $hasSeries = collect($series)->contains(fn ($p) => $p['revenue'] > 0 || $p['profit'] != 0 || $p['previous'] > 0);
     $methodsTotal = $methods->sum('total');
     $soldMax = max(1, $sold->max('revenue') ?? 0);
+    $show = fn ($key) => ! in_array($key, $hidden, true);
     $change = fn ($value, $inverse = false) => $value === null ? null : ['value' => $value, 'good' => $inverse ? $value <= 0 : $value >= 0];
 @endphp
 
@@ -29,6 +31,16 @@
             </div>
             <a href="{{ route('news.index') }}" class="btn btn-light btn-sm flex-shrink-0">Ver novidades</a>
             <form method="POST" action="{{ route('news.seen') }}" class="flex-shrink-0">@csrf<button class="btn-close" aria-label="Fechar novidade"></button></form>
+        </div>
+    @endif
+
+    @if ($headline && $show('resumo'))
+        <div class="dash-headline is-{{ $headline['tone'] }}">
+            <x-icon :name="$headline['tone'] === 'success' ? 'trend-up' : ($headline['tone'] === 'info' ? 'sparkles' : 'trend-down')" width="18" height="18" />
+            <div class="min-w-0">
+                <div class="dash-headline-title">{{ $headline['title'] }}</div>
+                @if ($headline['details'])<div class="dash-headline-text">{{ $headline['details'] }}</div>@endif
+            </div>
         </div>
     @endif
 
@@ -151,6 +163,7 @@
         $open = $total - $doneCount;
         $iconFor = ['late' => 'alert', 'today' => 'calendar', 'stock' => 'box', 'setup' => 'sparkles', 'order' => 'bag'];
     @endphp
+    @if ($show('hoje'))
     <section @class(['today-board', 'is-clear' => ! $open]) aria-labelledby="today-title" data-today>
         <div class="today-date" aria-hidden="true">
             <span class="today-day">{{ $now->format('d') }}</span>
@@ -229,10 +242,33 @@
             @endif
         </div>
     </section>
+    @endif
+
+    @if ($show('atencao') && $attention)
+        <section class="panel dash-attention" aria-labelledby="attention-title">
+            <header class="dash2-card-head">
+                <h2 class="panel-title" id="attention-title">Precisa de atenção</h2>
+                <span class="small text-muted-2">agora</span>
+            </header>
+            <div class="dash-attention-list">
+                @foreach ($attention as $item)
+                    <a href="{{ $item['url'] }}" class="dash-attention-item is-{{ $item['tone'] }}">
+                        <span class="dash-attention-icon"><x-icon :name="$item['icon']" width="16" height="16" /></span>
+                        <span class="dash-attention-title">{{ $item['title'] }}</span>
+                        <span class="dash-attention-value">{{ $item['value'] }}</span>
+                        <x-icon name="chevron-right" width="16" height="16" class="text-muted-2 flex-none" />
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
 
     {{-- Desempenho + saldo --}}
     {{-- Cobranças, mais vendidos, formas de pagamento --}}
-    <div class="dash2-row dash2-row-3">
+    @php $row3 = collect(['cobrancas', 'vendidos', 'pagamentos'])->filter($show)->count(); $row2 = collect(['recentes', 'movimentacoes'])->filter($show)->count(); @endphp
+    @if ($row3)
+    <div class="dash2-row dash2-row-3 is-{{ $row3 }}">
+        @if ($show('cobrancas'))
         <section class="panel dash2-card" data-tabs id="cobrancas" tabindex="-1">
             <header class="dash2-card-head">
                 <h2 class="panel-title">Cobranças</h2>
@@ -280,7 +316,9 @@
                 @endforelse
             </div>
         </section>
+        @endif
 
+        @if ($show('vendidos'))
         <section class="panel dash2-card">
             <header class="dash2-card-head">
                 <h2 class="panel-title">Mais vendidos</h2>
@@ -311,7 +349,9 @@
                 <x-empty icon="box" message="Nenhum produto vendido no período." />
             @endforelse
         </section>
+        @endif
 
+        @if ($show('pagamentos'))
         <section class="panel dash2-card">
             <header class="dash2-card-head">
                 <h2 class="panel-title">Formas de pagamento</h2>
@@ -330,10 +370,14 @@
                 <x-empty icon="wallet" message="Sem vendas no período." />
             @endforelse
         </section>
+        @endif
     </div>
+    @endif
 
     {{-- Vendas recentes e movimentações --}}
-    <div class="dash2-row dash2-row-2">
+    @if ($row2)
+    <div class="dash2-row dash2-row-2 is-{{ $row2 }}">
+        @if ($show('recentes'))
         <section class="panel dash2-card">
             <header class="dash2-card-head">
                 <h2 class="panel-title">Vendas recentes</h2>
@@ -356,7 +400,9 @@
                 </x-empty>
             @endforelse
         </section>
+        @endif
 
+        @if ($show('movimentacoes'))
         <section class="panel dash2-card">
             <header class="dash2-card-head">
                 <h2 class="panel-title">Movimentações</h2>
@@ -376,10 +422,40 @@
                 <x-empty icon="wallet" message="Nenhuma movimentação ainda." />
             @endforelse
         </section>
+        @endif
+    </div>
+    @endif
+</div>
+
+<div class="modal fade" id="customizeModal" tabindex="-1" aria-labelledby="customizeTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <form method="POST" action="{{ route('dashboard.customize') }}" class="modal-content">
+            @csrf
+            @method('PUT')
+            <div class="modal-header">
+                <div class="modal-head"><span class="stat-icon accent-blue"><x-icon name="sliders" width="18" height="18" /></span><h5 class="modal-title" id="customizeTitle">Personalizar painel</h5></div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small text-muted-2">Escolha os quadros que aparecem no seu painel. Vale só para você; o faturamento e o saldo ficam sempre.</p>
+                <div class="customize-list">
+                    @foreach ($blocks as $key => $label)
+                        <label class="customize-item">
+                            <span>{{ $label }}</span>
+                            <span class="form-check form-switch m-0"><input class="form-check-input" type="checkbox" role="switch" name="blocks[]" value="{{ $key }}" @checked($show($key))></span>
+                        </label>
+                    @endforeach
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-cta"><span class="btn-cta-icon"><x-icon name="check" width="16" height="16" /></span>Salvar</button>
+            </div>
+        </form>
     </div>
 </div>
 @endsection
 
 @push('scripts')
-<script src="{{ asset('js/dashboard.js') }}?v=2" defer></script>
+<script src="{{ asset('js/dashboard.js') }}?v=3" defer></script>
 @endpush

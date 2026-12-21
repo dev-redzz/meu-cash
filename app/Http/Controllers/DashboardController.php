@@ -53,7 +53,13 @@ class DashboardController extends Controller
         $today = Carbon::today();
         $todaySales = Sale::completed()->whereDate('sale_date', $today);
 
+        $user = $request->user();
+
         return view('dashboard', [
+            'hidden' => $user->dashboard_hidden ?? [],
+            'blocks' => self::BLOCKS,
+            'headline' => $this->headline($summary, $before, $previous, $period),
+            'attention' => $this->attention($user),
             'latestNews' => \App\Models\Announcement::unseenFor($request->user())->first(),
             'period' => $period,
             'compare' => $previous,
@@ -88,6 +94,105 @@ class DashboardController extends Controller
         ]);
     }
 
+    /** Quadros do painel que cada pessoa pode esconder. */
+    public const BLOCKS = [
+        'resumo' => 'Resumo do período em uma frase',
+        'hoje' => 'Hoje na sua loja',
+        'atencao' => 'Precisa de atenção',
+        'cobrancas' => 'Cobranças',
+        'vendidos' => 'Mais vendidos',
+        'pagamentos' => 'Formas de pagamento',
+        'recentes' => 'Vendas recentes',
+        'movimentacoes' => 'Movimentações',
+    ];
+
+    /** Salva os quadros que a pessoa quer ver no painel. */
+    public function customize(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $shown = array_intersect(array_keys(self::BLOCKS), (array) $request->input('blocks', []));
+        $request->user()->forceFill(['dashboard_hidden' => array_values(array_diff(array_keys(self::BLOCKS), $shown))])->save();
+
+        return redirect()->route('dashboard')->with('success', 'Painel atualizado.');
+    }
+
+    /**
+     * Uma frase em português dizendo se a loja cresceu ou caiu em relação ao período anterior.
+     * Retorna null quando não há venda em nenhum dos dois períodos.
+     */
+    private function headline(array $now, array $before, Period $previous, Period $period): ?array
+    {
+        if ($now['revenue'] <= 0 && $before['revenue'] <= 0) {
+            return null;
+        }
+
+        $pct = fn ($a, $b) => $b != 0 ? ($a - $b) / abs($b) * 100 : null;
+        $fmt = fn ($v) => ($v >= 0 ? '+' : '−').number_format(abs($v), 0, ',', '.').'%';
+        $revenue = $pct($now['revenue'], $before['revenue']);
+        $profit = $pct($now['profit'], $before['profit']);
+        $label = $previous->shortLabel();
+
+        if ($revenue === null) {
+            $title = 'Primeiras vendas registradas: nada para comparar com '.$label.'.';
+            $tone = 'info';
+        } else {
+            $up = $revenue >= 0;
+            $profitUp = $profit === null || $profit >= 0;
+            $lead = match (true) {
+                $up && $profitUp => 'A loja está crescendo: ',
+                $up => 'A loja vendeu mais, mas lucrou menos: ',
+                $profitUp => 'A loja vendeu menos, mas lucrou mais: ',
+                default => 'A loja vendeu e lucrou menos: ',
+            };
+            $title = $lead.$fmt($revenue).' de faturamento'.($profit !== null ? ' e '.$fmt($profit).' de lucro' : '').' em relação a '.$label.'.';
+            $tone = $up && $profitUp ? 'success' : ($up || $profitUp ? 'warning' : 'danger');
+        }
+
+        $details = [];
+        $ticketNow = $now['sales_count'] > 0 ? $now['revenue'] / $now['sales_count'] : null;
+        $ticketBefore = $before['sales_count'] > 0 ? $before['revenue'] / $before['sales_count'] : null;
+        if ($ticketNow !== null && $ticketBefore !== null && abs($ticketNow - $ticketBefore) >= 0.5) {
+            $details[] = 'Ticket médio '.($ticketNow > $ticketBefore ? 'subiu' : 'caiu').' de '.money($ticketBefore).' para '.money($ticketNow).'.';
+        }
+        $discount = fn (Period $p) => Sale::completed()->whereBetween('sale_date', [$p->startDate(), $p->endDate()])
+            ->selectRaw('COALESCE(SUM(discount),0) as d, COALESCE(SUM(subtotal),0) as s')->first();
+        $dNow = $discount($period);
+        $dBefore = $discount($previous);
+        $rateNow = $dNow->s > 0 ? $dNow->d / $dNow->s * 100 : 0;
+        $rateBefore = $dBefore->s > 0 ? $dBefore->d / $dBefore->s * 100 : 0;
+        if (abs($rateNow - $rateBefore) >= 1) {
+            $details[] = 'Descontos '.($rateNow > $rateBefore ? 'subiram' : 'caíram').' de '.number_format($rateBefore, 0, ',', '.').'% para '.number_format($rateNow, 0, ',', '.').'% das vendas.';
+        }
+
+        return ['title' => $title, 'details' => implode(' ', $details), 'tone' => $tone];
+    }
+
+    /** Lista curta do que precisa de atenção agora, com link para resolver cada item. */
+    private function attention(\App\Models\User $user): array
+    {
+        $today = Carbon::today()->toDateString();
+        $items = [];
+
+        $late = Installment::open()->where('due_date', '<', $today);
+        if (($n = (clone $late)->count()) > 0) {
+            $items[] = ['icon' => 'alert', 'title' => 'Parcelas atrasadas', 'value' => $n.' · '.money((float) $late->sum('amount')), 'tone' => 'danger', 'url' => route('dashboard').'#cobrancas'];
+        }
+        if (($n = Product::lowStock()->count()) > 0) {
+            $items[] = ['icon' => 'box', 'title' => 'Estoque baixo', 'value' => $n.' '.($n === 1 ? 'produto' : 'produtos'), 'tone' => 'warning', 'url' => route('products.index', ['repor' => 1])];
+        }
+        if (($n = Product::stale(60)->count()) > 0) {
+            $items[] = ['icon' => 'clock', 'title' => 'Parados há 60 dias ou mais', 'value' => $n.' '.($n === 1 ? 'produto' : 'produtos'), 'tone' => 'info', 'url' => route('products.index', ['parados' => 60])];
+        }
+        if (($n = \App\Models\CatalogOrder::pending()->count()) > 0) {
+            $items[] = ['icon' => 'bag', 'title' => 'Pedidos online esperando', 'value' => (string) $n, 'tone' => 'warning', 'url' => route('orders.index')];
+        }
+        $expired = \App\Models\Quote::open()->whereDate('valid_until', '<', $today);
+        if (($n = $expired->count()) > 0) {
+            $items[] = ['icon' => 'note', 'title' => 'Orçamentos vencidos', 'value' => (string) $n, 'tone' => 'info', 'url' => route('quotes.index')];
+        }
+
+        return $items;
+    }
+
     /** Junta a cada ponto o faturamento do mesmo dia (ou mês) do período anterior. */
     private function withPrevious(array $current, array $previous): array
     {
@@ -120,6 +225,9 @@ class DashboardController extends Controller
         for ($cursor = $start->copy(); $cursor->lte($end); $cursor->addDay()) {
             $key = $monthly ? $cursor->format('Y-m') : $cursor->toDateString();
             $buckets[$key] ??= [
+                'url' => route('sales.index', ['periodo' => 'personalizado',
+                    'inicio' => $monthly ? $cursor->copy()->startOfMonth()->max($start)->toDateString() : $key,
+                    'fim' => $monthly ? $cursor->copy()->endOfMonth()->min($end)->toDateString() : $key]),
                 'label' => $monthly ? ucfirst($cursor->translatedFormat('M')) : $cursor->format('d/m'),
                 'title' => $monthly ? ucfirst($cursor->translatedFormat('F \\d\\e Y')) : ucfirst($cursor->translatedFormat('D, d/m')),
                 'revenue' => 0.0, 'profit' => 0.0, 'count' => 0,

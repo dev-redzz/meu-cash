@@ -101,7 +101,8 @@
                 '<span><i class="is-revenue"></i>Faturamento <b>' + money(d.revenue) + diff + '</b></span>' +
                 '<span><i class="is-profit"></i>Lucro <b>' + money(d.profit) + '</b></span>' +
                 (d.previous !== null ? '<span><i class="is-previous"></i>' + (d.previous_title || 'Antes') + ' <b>' + money(d.previous) + '</b></span>' : '') +
-                '<small>' + d.count + (d.count === 1 ? ' venda' : ' vendas') + '</small>';
+                '<small>' + d.count + (d.count === 1 ? ' venda' : ' vendas') + '</small>' +
+                (d.url && d.count > 0 ? '<small class="dash2-tip-go">' + (touch ? 'Toque de novo para ver as vendas' : 'Clique para ver as vendas') + '</small>' : '');
             tip.hidden = false;
             var left = x(i) + 14, tw = tip.offsetWidth;
             if (left + tw > W) left = x(i) - tw - 14;
@@ -113,14 +114,26 @@
             bars.forEach(function (b) { if (b) b.classList.remove('is-dim'); });
             tip.hidden = true;
         };
-        var pick = function (e) {
+        var touch = false, shown = -1;
+        var indexAt = function (e) {
             var rect = svg.getBoundingClientRect();
-            var i = Math.floor((e.clientX - rect.left - M.l) / band);
-            if (i < 0 || i >= data.length) { hide(); return; }
-            showAt(i);
+            return Math.floor((e.clientX - rect.left - M.l) / band);
         };
-        svg.addEventListener('pointermove', pick);
-        svg.addEventListener('pointerdown', pick);
+        var pick = function (e) {
+            var i = indexAt(e);
+            if (i < 0 || i >= data.length) { hide(); shown = -1; return; }
+            showAt(i);
+            shown = i;
+        };
+        svg.classList.add('is-clickable');
+        svg.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') { touch = false; pick(e); } });
+        svg.addEventListener('pointerdown', function (e) {
+            var i = indexAt(e);
+            touch = e.pointerType !== 'mouse';
+            if (touch && i !== shown) { pick(e); return; }
+            var d = data[i];
+            if (d && d.url && d.count > 0) window.location.href = d.url;
+        });
         svg.addEventListener('pointerleave', hide);
     }
 

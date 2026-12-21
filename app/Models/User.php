@@ -13,7 +13,7 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    protected $fillable = ['company_id', 'name', 'email', 'email_verified_at', 'google_id', 'avatar', 'password', 'role', 'active', 'commission_rate', 'monthly_goal'];
+    protected $fillable = ['company_id', 'name', 'email', 'email_verified_at', 'google_id', 'avatar', 'password', 'role', 'active', 'commission_rate', 'monthly_goal', 'dashboard_hidden'];
 
     protected $hidden = ['password', 'remember_token', 'google_id'];
 
@@ -24,6 +24,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'active' => 'boolean',
+            'dashboard_hidden' => 'array',
             'two_factor' => 'boolean',
             'commission_rate' => 'decimal:2',
             'monthly_goal' => 'decimal:2',

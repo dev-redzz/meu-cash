@@ -77,14 +77,20 @@ window.addEventListener('pageshow', function (event) {
         const a = event.target.closest && event.target.closest('a[href]');
         if (!ok(a) || done.has(a.href) || done.size > 40) return;
         if (navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''))) return;
+        // Uma de cada vez: passar o mouse pelo menu inteiro não pode disparar dez páginas ao mesmo tempo no servidor.
+        if (busy) return;
+        busy = true;
         done.add(a.href);
         const link = document.createElement('link');
         link.rel = 'prefetch';
         link.href = a.href;
+        link.onload = link.onerror = function () { busy = false; };
+        setTimeout(function () { busy = false; }, 4000);
         document.head.appendChild(link);
     };
     let timer;
-    document.addEventListener('mouseover', function (event) { clearTimeout(timer); timer = setTimeout(function () { prefetch(event); }, 65); }, { passive: true });
+    let busy = false;
+    document.addEventListener('mouseover', function (event) { clearTimeout(timer); timer = setTimeout(function () { prefetch(event); }, 150); }, { passive: true });
     document.addEventListener('touchstart', prefetch, { passive: true });
 })();
 

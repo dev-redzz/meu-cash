@@ -89,5 +89,6 @@
             </tbody>
         </table>
     </div>
+    @if ($products->hasPages())<div class="panel-body border-top">{{ $products->links() }}</div>@endif
 </div>
 @endsection

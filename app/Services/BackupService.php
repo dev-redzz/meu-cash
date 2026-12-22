@@ -31,7 +31,7 @@ class BackupService
             mkdir($dir, 0700, true);
         }
 
-        $name = 'meucash-'.now()->format('Y-m-d-His');
+        $name = 'meucash-'.now()->format('Y-m-d-His').'-'.\Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(4));
         $sqlPath = $dir.'/'.$name.'.sql';
         $gz = fopen($sqlPath, 'wb');
 

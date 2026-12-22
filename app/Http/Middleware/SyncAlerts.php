@@ -20,7 +20,15 @@ class SyncAlerts
     {
         if ($request->isMethod('GET')) {
             try {
-                $this->notifications->syncIfDue();
+                if ($company = tenant()->company()) {
+                    dispatch(function () use ($company) {
+                        try {
+                            tenant()->run($company, fn () => app(NotificationService::class)->syncIfDue());
+                        } catch (\Throwable $e) {
+                            report($e);
+                        }
+                    })->afterResponse();
+                }
                 app(\App\Services\BackupService::class)->runIfDue();
 
                 if ($this->weeklySummary->isDue()) {

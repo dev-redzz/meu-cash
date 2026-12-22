@@ -93,16 +93,23 @@ class FinanceInsightService
     /** Atraso detalhado: total, quantas parcelas, média de dias e concentração nos maiores devedores. */
     public function overdue(): array
     {
-        $late = Installment::with('customer')->open()->where('due_date', '<', Carbon::today()->toDateString())->get();
-        $total = round((float) $late->sum('amount'), 2);
-        $byCustomer = $late->groupBy('customer_id')->map(fn ($rows) => ['name' => $rows->first()->customer?->name ?? 'Sem cliente', 'total' => round((float) $rows->sum('amount'), 2), 'count' => $rows->count()])
+        // Somas e contagens no banco: com muitas parcelas atrasadas, carregar uma por uma deixava a tela lenta.
+        $today = Carbon::today();
+        $base = Installment::open()->where('due_date', '<', $today->toDateString());
+        $groups = (clone $base)->selectRaw('customer_id, SUM(amount) as total, COUNT(*) as n')->groupBy('customer_id')->get();
+        $count = (int) $groups->sum('n');
+        $total = round((float) $groups->sum('total'), 2);
+        $diff = \Illuminate\Support\Facades\DB::getDriverName() === 'sqlite' ? 'julianday(?) - julianday(due_date)' : 'DATEDIFF(?, due_date)';
+        $days = $count ? (float) (clone $base)->selectRaw("AVG({$diff}) as d", [$today->toDateString()])->value('d') : 0;
+        $names = \App\Models\Customer::whereIn('id', $groups->sortByDesc('total')->take(3)->pluck('customer_id')->filter())->pluck('name', 'id');
+        $byCustomer = $groups->map(fn ($g) => ['name' => $names[$g->customer_id] ?? 'Sem cliente', 'total' => round((float) $g->total, 2), 'count' => (int) $g->n])
             ->sortByDesc('total')->values();
         $top = $byCustomer->take(3);
 
         return [
             'total' => $total,
-            'count' => $late->count(),
-            'avgDays' => $late->count() ? (int) round($late->avg(fn ($i) => $i->daysOverdue())) : 0,
+            'count' => $count,
+            'avgDays' => (int) round($days),
             'customers' => $byCustomer->count(),
             'top' => $top,
             'topShare' => $total > 0 ? (int) round($top->sum('total') / $total * 100) : 0,

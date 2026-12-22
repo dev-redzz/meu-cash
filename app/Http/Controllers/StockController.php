@@ -15,7 +15,7 @@ class StockController extends Controller
     {
         $filters = $request->only(['q', 'category_id', 'brand', 'status', 'min_price', 'max_price', 'date_from', 'date_to', 'repor', 'parados']);
 
-        $products = Product::with('category')->filter($filters)
+        $products = Product::filter($filters)
             ->when(empty($filters['status']), fn ($q) => $q->where('status', '!=', ProductStatus::Cancelado->value))
             ->get()
             // Status, nome e, dentro da grade, cor e tamanho em ordem (P, M, G... e 36, 38, 40...).
@@ -43,9 +43,16 @@ class StockController extends Controller
         ];
         $totals['potential'] = $totals['sale_value'] - $totals['invested'];
 
+        // A lista mostra 50 por página; os totais acima continuam somando todos os produtos do filtro.
+        $page = \Illuminate\Pagination\Paginator::resolveCurrentPage();
+        $list = new \Illuminate\Pagination\LengthAwarePaginator($products->forPage($page, 50)->values(), $products->count(), 50, $page, [
+            'path' => $request->url(), 'query' => $request->query(),
+        ]);
+        $list->getCollection()->loadMissing('category');
+
         return view('stock.index', [
             'stale' => $this->stale(),
-            'products' => $products,
+            'products' => $list,
             'byStatus' => $byStatus,
             'totals' => $totals,
             'filters' => $filters,

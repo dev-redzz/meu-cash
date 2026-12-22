@@ -141,9 +141,7 @@
                         </li>
                         <li><hr class="dropdown-divider"></li>
                         <li><a class="dropdown-item" href="{{ route('account.edit') }}"><x-icon name="user" width="16" height="16" /> Minha conta</a></li>
-                        <li><a class="dropdown-item" href="{{ route('sellers.mine') }}"><x-icon name="chart" width="16" height="16" /> Minhas vendas</a></li>
                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#feedbackModal"><x-icon name="note" width="16" height="16" /> Enviar sugestão</button></li>
-                        <li><a class="dropdown-item" href="{{ route('help.index') }}"><x-icon name="note" width="16" height="16" /> Ajuda e suporte</a></li>
                         <li><button type="button" class="dropdown-item" data-install-app hidden><x-icon name="download" width="16" height="16" /> Instalar o app</button></li>
                         <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#shortcutsModal"><x-icon name="monitor" width="16" height="16" /> Atalhos do teclado <kbd class="ms-auto">?</kbd></button></li>
                         @can('admin')

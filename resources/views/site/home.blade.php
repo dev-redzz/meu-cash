@@ -4,14 +4,20 @@
 
 @php
     $features = [
-        ['cart', 'blue', 'Vendas, crediário e trocas', 'Registre a venda em segundos, com entrada e parcelas. Trocou o tamanho? O estoque e as parcelas se ajustam sozinhos.'],
-        ['tag', 'violet', 'Preço sugerido', 'Informe quanto pagou e quanto quer lucrar: o sistema sugere um preço de venda justo, já arredondado.'],
-        ['barcode', 'green', 'Estoque e etiquetas', 'Lucro de cada produto, aviso de reposição e etiquetas com preço e código de barras para imprimir.'],
-        ['users', 'amber', 'Clientes e cobrança', 'Histórico de compras de cada cliente e lembrete de parcela pronto para enviar no WhatsApp.'],
-        ['wallet', 'rose', 'Caixa e financeiro', 'Entradas e saídas, saldo do caixa e o que ainda falta receber, sem planilha.'],
-        ['chart', 'slate', 'Relatórios e metas', 'Faturamento, lucro, produtos mais vendidos e meta do mês para a loja e para cada vendedor.'],
-        ['team', 'blue', 'Equipe com permissões', 'Funcionários vendem e cadastram; só o administrador vê o financeiro e exclui registros.'],
-        ['store', 'violet', 'Catálogo online', 'Um link com suas peças, fotos e preços. A cliente escolhe e o pedido chega no seu WhatsApp.'],
+        ['cart', 'blue', 'Vendas, crediário e trocas', 'Registre a venda em segundos, com entrada e parcelas. Trocou o produto? O estoque e as parcelas se ajustam sozinhos.'],
+        ['tag', 'violet', 'Preço sugerido', 'Informe quanto pagou e quanto quer lucrar: o sistema sugere um preço de venda justo, já arredondado, contando a taxa do cartão.'],
+        ['pix', 'green', 'Pix nas parcelas', 'O cliente paga a parcela por Pix na área dele e a baixa entra sozinha no Meu Cash, sem você conferir extrato.'],
+        ['barcode', 'amber', 'Estoque e etiquetas', 'Lucro de cada produto, aviso de reposição, inventário pelo leitor e etiquetas com preço e código de barras.'],
+        ['users', 'rose', 'Clientes e cobrança', 'Histórico de compras de cada cliente e lembrete de parcela pronto para enviar no WhatsApp.'],
+        ['wallet', 'slate', 'Caixa do dia', 'Abertura, sangria, reforço e fechamento com conferência. As taxas da maquininha já entram na conta do lucro.'],
+        ['chart', 'blue', 'Relatórios, metas e comissões', 'Faturamento, lucro, mais vendidos, meta do mês e a comissão de cada vendedor calculada sozinha.'],
+        ['store', 'violet', 'Catálogo online', 'Um link com suas peças, fotos e preços. O cliente escolhe e o pedido chega no seu WhatsApp.'],
+    ];
+    $extras = ['Orçamentos', 'Termo de garantia', 'Aprovação de desconto', 'Equipe com permissões', 'Importar planilha', 'Vendas sem internet', 'Modo escuro', 'Área do cliente', 'Backup diário'];
+    $shots = [
+        ['painel', 'Painel', 'Quanto vendeu, quanto lucrou e quanto tem para receber, assim que você entra.'],
+        ['vendas', 'Vendas', 'Cada venda com cliente, forma de pagamento e situação, com busca e filtros.'],
+        ['financeiro', 'Financeiro', 'Saldo, entradas, saídas, taxas do cartão e quem está atrasado.'],
     ];
     // Lojas que usam o Meu Cash (com autorização de cada uma). Logo em public/img/clientes/{arquivo}.webp e .jpg.
     $clients = [
@@ -20,7 +26,8 @@
     ];
     $faq = [
         ['O que quer dizer versão beta?', 'Que o sistema já está pronto para o dia a dia da loja e segue recebendo melhorias toda semana. Durante o beta o uso é grátis, e dentro do sistema tem o botão Enviar sugestão para você contar o que falta.'],
-        ['Preciso instalar alguma coisa?', 'Não. O Meu Cash funciona no navegador do celular, do tablet ou do computador. É só entrar com seu e-mail ou com a conta Google.'],
+        ['Quanto custa?', 'Durante a versão beta, nada. Você cria a conta e usa todos os recursos de graça.'],
+        ['Preciso instalar alguma coisa?', 'Não. O Meu Cash funciona no navegador do celular, do tablet ou do computador. Se quiser, instale como aplicativo direto pelo navegador: ele ganha ícone na tela e abre em tela cheia.'],
         ['Meus funcionários podem usar?', 'Sim. O administrador convida a equipe pelo e-mail. Cada pessoa tem seu próprio acesso, e funcionários não veem o financeiro nem excluem registros.'],
         ['Os dados da minha loja ficam separados?', 'Sim. Cada empresa só enxerga os próprios dados. O sistema separa as informações automaticamente em todas as telas, relatórios e exportações.'],
         ['Como o meu cliente acompanha as parcelas?', 'Cada cliente recebe um código de acesso, que sai no comprovante. Na área do cliente ele vê as compras, as parcelas e baixa o comprovante, sem ver nada de outros clientes.'],
@@ -46,7 +53,7 @@
             </div>
             <ul class="hero-checks">
                 <li><x-icon name="check" width="16" height="16" /> Funciona no celular e no computador</li>
-                <li><x-icon name="check" width="16" height="16" /> Nada para instalar</li>
+                <li><x-icon name="check" width="16" height="16" /> Instala como aplicativo</li>
                 <li><x-icon name="check" width="16" height="16" /> Seus dados separados e protegidos</li>
             </ul>
         </div>
@@ -110,7 +117,7 @@
         <div class="section-head" data-reveal>
             <span class="eyebrow">Recursos</span>
             <h2>Tudo o que a sua loja precisa no dia a dia</h2>
-            <p>Sem módulos escondidos: o que você usa para vender, cobrar e controlar já vem pronto.</p>
+            <p>Feito para lojas de celulares, acessórios, roupas, calçados e variedades. O que você usa para vender, cobrar e controlar já vem pronto.</p>
         </div>
         <div class="feature-grid">
             @foreach ($features as [$icon, $accent, $title, $text])
@@ -121,10 +128,50 @@
                 </article>
             @endforeach
         </div>
+        <div class="extras" data-reveal>
+            <span>E também:</span>
+            @foreach ($extras as $extra)<em>{{ $extra }}</em>@endforeach
+        </div>
     </div>
 </section>
 
-<section class="site-section site-section-soft" id="como-funciona">
+<section class="site-section site-section-soft" id="por-dentro">
+    <div class="site-container">
+        <div class="section-head" data-reveal>
+            <span class="eyebrow">Por dentro</span>
+            <h2>Veja como é usar o Meu Cash</h2>
+            <p>Telas de verdade do sistema, com dados de exemplo. No computador e no celular.</p>
+        </div>
+        <div class="showcase" data-reveal>
+            <div class="showcase-tabs" role="tablist">
+                @foreach ($shots as $i => [$file, $label, $text])
+                    <button type="button" role="tab" class="showcase-tab @if ($i === 0) is-active @endif" data-shot="{{ $file }}" aria-selected="{{ $i === 0 ? 'true' : 'false' }}">
+                        <b>{{ $label }}</b><span>{{ $text }}</span>
+                    </button>
+                @endforeach
+            </div>
+            <div class="showcase-stage">
+                <div class="showcase-window">
+                    <div class="mock-bar"><span></span><span></span><span></span><div class="mock-url">meucash · {{ strtolower($shots[0][1]) }}</div></div>
+                    @foreach ($shots as $i => [$file, $label])
+                        <picture class="showcase-shot @if ($i === 0) is-active @endif" data-shot="{{ $file }}">
+                            <source srcset="{{ asset('img/site/'.$file.'.webp') }}" type="image/webp">
+                            <img src="{{ asset('img/site/'.$file.'.jpg') }}" alt="Tela de {{ $label }} do Meu Cash" width="1440" height="900" loading="lazy" decoding="async">
+                        </picture>
+                    @endforeach
+                </div>
+                <div class="showcase-phone" aria-hidden="true">
+                    <picture>
+                        <source srcset="{{ asset('img/site/cel-venda.webp') }}" type="image/webp">
+                        <img src="{{ asset('img/site/cel-venda.jpg') }}" alt="" width="390" height="844" loading="lazy" decoding="async">
+                    </picture>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="site-section" id="como-funciona">
     <div class="site-container">
         <div class="section-head" data-reveal>
             <span class="eyebrow">Como funciona</span>
@@ -150,7 +197,7 @@
     </div>
 </section>
 
-<section class="site-section" id="area-do-cliente">
+<section class="site-section site-section-soft" id="area-do-cliente">
     <div class="site-container split">
         <div class="split-copy" data-reveal>
             <span class="eyebrow">Área do cliente</span>

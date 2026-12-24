@@ -2494,3 +2494,11 @@ a.integration-card:focus-visible { outline: 3px solid rgba(21, 94, 239, .35); ou
 .tool-card-icon { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--mc-soft); color: var(--mc-primary, #155eef); }
 .tool-card-title { display: block; font-weight: 700; }
 .tool-card-desc { display: block; font-size: .85rem; color: var(--mc-faint); margin-top: .15rem; line-height: 1.35; }
+
+/* Valor grande do painel não quebra o "R$" numa linha sozinho; no celular o botão desce para baixo do valor. */
+.dash2-hero-value { white-space: nowrap; }
+@media (max-width: 575.98px) {
+    .dash2-hero-value { font-size: 2.1rem; }
+    .dash2-perf-head { flex-wrap: wrap; }
+    .dash2-perf-head > .min-w-0 { flex: 1 1 100%; }
+}

@@ -67,4 +67,15 @@
         try { path = new URL(a.href, location.href).pathname; } catch (err) { return; }
         if (path === '/login' || path === '/criar-conta') { try { sessionStorage.setItem('mc-intro', '1'); } catch (err) {} }
     });
+
+    var tabs = document.querySelectorAll('.showcase-tab');
+    tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+            var shot = tab.dataset.shot;
+            tabs.forEach(function (t) { t.classList.toggle('is-active', t === tab); t.setAttribute('aria-selected', t === tab); });
+            document.querySelectorAll('.showcase-shot').forEach(function (p) { p.classList.toggle('is-active', p.dataset.shot === shot); });
+            var url = document.querySelector('.showcase-window .mock-url');
+            if (url) url.textContent = 'meucash · ' + tab.querySelector('b').textContent.toLowerCase();
+        });
+    });
 })();

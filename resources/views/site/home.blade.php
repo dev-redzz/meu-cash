@@ -5,7 +5,7 @@
 @php
     $features = [
         ['cart', 'blue', 'Vendas, crediário e trocas', 'Registre a venda em segundos, com entrada e parcelas. Trocou o produto? O estoque e as parcelas se ajustam sozinhos.'],
-        ['receipt', 'violet', 'Nota fiscal (NFC-e)', 'Emita a nota da venda com um toque, direto para a SEFAZ, sem abrir outro sistema. O cupom sai pronto para imprimir.'],
+        ['tag', 'violet', 'Preço sugerido', 'Informe quanto pagou e quanto quer lucrar: o sistema sugere um preço de venda justo, já arredondado, contando a taxa do cartão.'],
         ['pix', 'green', 'Pix nas parcelas', 'O cliente paga a parcela por Pix na área dele e a baixa entra sozinha no Meu Cash, sem você conferir extrato.'],
         ['barcode', 'amber', 'Estoque e etiquetas', 'Lucro de cada produto, aviso de reposição, inventário pelo leitor e etiquetas com preço e código de barras.'],
         ['users', 'rose', 'Clientes e cobrança', 'Histórico de compras de cada cliente e lembrete de parcela pronto para enviar no WhatsApp.'],
@@ -13,7 +13,7 @@
         ['chart', 'blue', 'Relatórios, metas e comissões', 'Faturamento, lucro, mais vendidos, meta do mês e a comissão de cada vendedor calculada sozinha.'],
         ['store', 'violet', 'Catálogo online', 'Um link com suas peças, fotos e preços. O cliente escolhe e o pedido chega no seu WhatsApp.'],
     ];
-    $extras = ['Orçamentos', 'Termo de garantia', 'Preço sugerido', 'Aprovação de desconto', 'Equipe com permissões', 'Importar planilha', 'Vendas sem internet', 'Modo escuro', 'Área do cliente', 'Backup diário'];
+    $extras = ['Orçamentos', 'Termo de garantia', 'Aprovação de desconto', 'Equipe com permissões', 'Importar planilha', 'Vendas sem internet', 'Modo escuro', 'Área do cliente', 'Backup diário'];
     $shots = [
         ['painel', 'Painel', 'Quanto vendeu, quanto lucrou e quanto tem para receber, assim que você entra.'],
         ['vendas', 'Vendas', 'Cada venda com cliente, forma de pagamento e situação, com busca e filtros.'],
@@ -28,7 +28,6 @@
         ['O que quer dizer versão beta?', 'Que o sistema já está pronto para o dia a dia da loja e segue recebendo melhorias toda semana. Durante o beta o uso é grátis, e dentro do sistema tem o botão Enviar sugestão para você contar o que falta.'],
         ['Quanto custa?', 'Durante a versão beta, nada. Você cria a conta e usa todos os recursos de graça.'],
         ['Preciso instalar alguma coisa?', 'Não. O Meu Cash funciona no navegador do celular, do tablet ou do computador. Se quiser, instale como aplicativo direto pelo navegador: ele ganha ícone na tela e abre em tela cheia.'],
-        ['Emite nota fiscal?', 'Sim, a NFC-e (nota do consumidor). Você configura uma vez com o certificado digital A1 da loja e o código CSC da SEFAZ, e depois emite a nota de cada venda com um toque.'],
         ['Meus funcionários podem usar?', 'Sim. O administrador convida a equipe pelo e-mail. Cada pessoa tem seu próprio acesso, e funcionários não veem o financeiro nem excluem registros.'],
         ['Os dados da minha loja ficam separados?', 'Sim. Cada empresa só enxerga os próprios dados. O sistema separa as informações automaticamente em todas as telas, relatórios e exportações.'],
         ['Como o meu cliente acompanha as parcelas?', 'Cada cliente recebe um código de acesso, que sai no comprovante. Na área do cliente ele vê as compras, as parcelas e baixa o comprovante, sem ver nada de outros clientes.'],
@@ -54,7 +53,7 @@
             </div>
             <ul class="hero-checks">
                 <li><x-icon name="check" width="16" height="16" /> Funciona no celular e no computador</li>
-                <li><x-icon name="check" width="16" height="16" /> Emite nota fiscal (NFC-e)</li>
+                <li><x-icon name="check" width="16" height="16" /> Instala como aplicativo</li>
                 <li><x-icon name="check" width="16" height="16" /> Seus dados separados e protegidos</li>
             </ul>
         </div>
